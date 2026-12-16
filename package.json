@@ -1,6 +1,37 @@
 {
-  "name":"papersnitch","private":true,"type":"module","packageManager":"pnpm@12.28.0",
-  "engines":{"node":"24.x"},
-  "scripts":{"typecheck":"tsc --noEmit","verify":"pnpm typecheck && python3 check_taxonomy.py"},
-  "devDependencies":{"typescript":"~5.9.3"}
+  "name": "papersnitch",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.28.0",
+  "engines": {
+    "node": "24.x"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "verify": "pnpm format:check && pnpm lint && pnpm verify:push && pnpm test:taxonomy",
+    "prepare": "husky",
+    "lint": "eslint . --max-warnings 0",
+    "format:check": "prettier --check .",
+    "check:boundaries": "node scripts/boundaries.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "test:taxonomy": "python3 check_taxonomy.py",
+    "verify:push": "pnpm typecheck && pnpm check:boundaries && pnpm test"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.17.0",
+    "husky": "^9.1.7",
+    "lint-staged": "^16.4.0",
+    "prettier": "^3.10.3",
+    "typescript": "~5.9.3",
+    "typescript-eslint": "^8.76.0"
+  },
+  "lint-staged": {
+    "*.{js,jsx,ts,tsx,mjs,cjs,mts,cts}": [
+      "eslint --fix --max-warnings 0",
+      "prettier --write"
+    ],
+    "*.{json,yaml}": "prettier --write",
+    "*.{csv,sql,py}": "python3 check_taxonomy.py"
+  }
 }

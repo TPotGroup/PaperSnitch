@@ -103,14 +103,14 @@ Use PostgreSQL for structured records and an S3-compatible bucket for original f
 | Documents | pdfjs-dist, @aws-sdk/client-s3 | Page extraction, PDF display and access to stored originals |
 | Providers | Built-in fetch, fast-xml-parser | JSON and XML retrieval. Validate responses before conversion |
 | Tests | Vitest, Playwright | Unit, integration and browser tests |
-| Quality | ESLint, typescript-eslint, eslint-config-next, Prettier, dependency-cruiser | Correctness, UI rules, formatting and package boundaries |
+| Quality | ESLint, typescript-eslint, Prettier, the TypeScript import checker | Correctness, UI rules, formatting and package boundaries |
 | Git | Husky, lint-staged | Local checks on staged files and pushes |
 
 Pin compatible versions and commit the lockfile during setup. Test PDF extraction and MCP transport in the target runtime before adding further providers. No model SDK is required.
 
 ## ESLint and TypeScript
 
-Use a root flat config. Apply ESLint recommended and typescript-eslint strictTypeChecked to typed source. Scope Next.js Core Web Vitals and React Hooks checks to web. Exclude generated files, build output and dependency directories. Use zero warnings in CI.
+Use a root flat config. Apply ESLint recommended and typescript-eslint strictTypeChecked to typed source. Add Next.js checks when the app is installed. Exclude generated files, build output and dependency directories. Use zero warnings in CI.
 
 | Rules | Policy |
 | --- | --- |
@@ -118,10 +118,10 @@ Use a root flat config. Apply ESLint recommended and typescript-eslint strictTyp
 | @typescript-eslint/no-floating-promises, @typescript-eslint/no-misused-promises | Handle asynchronous results and failures. |
 | @typescript-eslint/switch-exhaustiveness-check | Cover all job states and relation types. |
 | @typescript-eslint/consistent-type-imports, @typescript-eslint/no-unused-vars | Separate type imports and remove unused declarations. Disable the duplicate base no-unused-vars rule for TS. |
-| no-restricted-imports, no-debugger, eqeqeq | Restrict private imports, reject debugger statements and require strict comparisons. |
-| react-hooks/rules-of-hooks, react-hooks/exhaustive-deps | Enforce both as errors in React code. |
+| no-debugger, eqeqeq | Restrict private imports, reject debugger statements and require strict comparisons. |
+| no-restricted-syntax | Prohibit React and custom hooks across apps and packages. Reserve use and use-prefixed hook names. |
 
-Use dependency-cruiser for the complete import graph. Enable strict, noUncheckedIndexedAccess and exactOptionalPropertyTypes in TypeScript. Prettier owns formatting. Require a reason for local rule exceptions.
+Use the TypeScript import checker for the complete import graph. Enable strict, noUncheckedIndexedAccess and exactOptionalPropertyTypes in TypeScript. Prettier owns formatting. Require a reason for local rule exceptions.
 
 ## Git hooks
 
