@@ -1,0 +1,11 @@
+{
+  "name": "@papersnitch/web",
+  "private": true,
+  "type": "module",
+  "exports": "./src/index.ts",
+  "dependencies": {
+    "@papersnitch/core": "workspace:*",
+    "@papersnitch/db": "workspace:*",
+    "@papersnitch/documents": "workspace:*"
+  }
+}

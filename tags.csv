@@ -1,0 +1,49 @@
+id,group,category_id,label,emoji,color
+memory,topic,neuroscience,Memory,🧠,#6D28D9
+neuroimaging,topic,neuroscience,Neuroimaging,🧠,#6D28D9
+breast-cancer,topic,oncology,Breast cancer,🎗️,#BE185D
+lung-cancer,topic,oncology,Lung cancer,🎗️,#BE185D
+genomics,topic,genetics,Genomics,🧬,#0F766E
+gene-expression,topic,genetics,Gene expression,🧬,#0F766E
+cognition,topic,psychology,Cognition,💭,#1D4ED8
+perception,topic,psychology,Perception,💭,#1D4ED8
+dietary-fibre,topic,nutrition,Dietary fibre,🥗,#3F6212
+vitamins,topic,nutrition,Vitamins,🥗,#3F6212
+epidemiology,topic,public-health,Epidemiology,🌍,#0369A1
+health-policy,topic,public-health,Health policy,🌍,#0369A1
+machine-learning,topic,ai,Machine learning,🤖,#7C3AED
+computer-vision,topic,ai,Computer vision,🤖,#7C3AED
+databases,topic,computer-science,Databases,💻,#2563EB
+algorithms,topic,computer-science,Algorithms,💻,#2563EB
+quantum-mechanics,topic,physics,Quantum mechanics,⚛️,#4F46E5
+optics,topic,physics,Optics,⚛️,#4F46E5
+algebra,topic,mathematics,Algebra,🧮,#7E22CE
+number-theory,topic,mathematics,Number theory,🧮,#7E22CE
+ecology,topic,biology,Ecology,🧫,#15803D
+cell-biology,topic,biology,Cell biology,🧫,#15803D
+organic-chemistry,topic,chemistry,Organic chemistry,⚗️,#0E7490
+electrochemistry,topic,chemistry,Electrochemistry,⚗️,#0E7490
+climate-modelling,topic,climate-science,Climate modelling,🌱,#047857
+carbon-cycle,topic,climate-science,Carbon cycle,🌱,#047857
+macroeconomics,topic,economics,Macroeconomics,📈,#1E40AF
+labour-economics,topic,economics,Labour economics,📈,#1E40AF
+exoplanets,topic,astronomy,Exoplanets,🪐,#3730A3
+galaxies,topic,astronomy,Galaxies,🪐,#3730A3
+microbial-ecology,topic,microbiology,Microbial ecology,🦠,#4D7C0F
+microbiome,topic,microbiology,Microbiome,🦠,#4D7C0F
+heart-failure,topic,cardiology,Heart failure,🫀,#B91C1C
+arrhythmias,topic,cardiology,Arrhythmias,🫀,#B91C1C
+musculoskeletal-anatomy,topic,anatomy,Musculoskeletal anatomy,🦴,#57534E
+neuroanatomy,topic,anatomy,Neuroanatomy,🦴,#57534E
+pharmacokinetics,topic,pharmacology,Pharmacokinetics,💊,#BE185D
+pharmacodynamics,topic,pharmacology,Pharmacodynamics,💊,#BE185D
+anxiety,topic,mental-health,Anxiety,🧘,#0F766E
+depression,topic,mental-health,Depression,🧘,#0F766E
+sociology,topic,social-sciences,Sociology,🏛️,#92400E
+demography,topic,social-sciences,Demography,🏛️,#92400E
+robotics,topic,engineering,Robotics,⚙️,#475569
+materials-engineering,topic,engineering,Materials engineering,⚙️,#475569
+clinical-trial,design,,Clinical trial,🩺,#9F1239
+observational,design,,Observational study,🔎,#92400E
+lab-experiment,design,,Lab experiment,🧪,#4338CA
+simulation,design,,Simulation,💻,#475569

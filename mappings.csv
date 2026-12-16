@@ -1,0 +1,11 @@
+source,vocabulary,term_key,target_kind,target_id
+arxiv,category,cs.AI,category,ai
+arxiv,category,cs.LG,tag,machine-learning
+arxiv,category,cs.CV,tag,computer-vision
+arxiv,category,cs.DB,tag,databases
+arxiv,category,math.NT,tag,number-theory
+pmc,keyword,machine learning,tag,machine-learning
+europepmc,mesh-label,machine learning,tag,machine-learning
+pmc,keyword,neuroimaging,tag,neuroimaging
+pmc,keyword,neuroscience,category,neuroscience
+pmc,keyword,genomics,tag,genomics
