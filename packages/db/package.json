@@ -2,7 +2,6 @@
   "name": "@papersnitch/db",
   "private": true,
   "type": "module",
-  "exports": "./src/index.ts",
   "dependencies": {
     "@papersnitch/contracts": "workspace:*",
     "@papersnitch/core": "workspace:*",
@@ -12,8 +11,15 @@
   },
   "devDependencies": {
     "@types/pg": "^8.23.1",
-    "@viz-js/viz": "^3.32.0",
     "drizzle-kit": "~0.31.11",
     "tsx": "^4.23.16"
+  },
+  "exports": {
+    "./paper": "./src/paper.ts",
+    "./reference": "./src/reference.ts",
+    "./import": "./src/import.ts",
+    "./taxonomy": "./src/taxonomy.ts",
+    "./identity": "./src/identity.ts",
+    "./discussion": "./src/discussion.ts"
   }
 }

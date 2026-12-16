@@ -2,7 +2,6 @@
   "name": "@papersnitch/providers",
   "private": true,
   "type": "module",
-  "exports": "./src/index.ts",
   "dependencies": {
     "@papersnitch/core": "workspace:*"
   }

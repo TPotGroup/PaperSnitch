@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { pageNumber, versionId } from '../papers/index.js'
+import { pageNumber, versionId } from './paper.js'
 export const passageFields = {
   versionId,
   firstPage: pageNumber,

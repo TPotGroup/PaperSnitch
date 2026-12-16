@@ -1,24 +1,25 @@
+import * as discussionSchema from './src/discussion.ts'
+import * as identitySchema from './src/identity.ts'
+import * as importSchema from './src/import.ts'
+import * as paperSchema from './src/paper.ts'
+import * as referenceSchema from './src/reference.ts'
+import * as taxonomySchema from './src/taxonomy.ts'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readdirSync } from 'node:fs'
-import {
-  paperProposal,
-  importReceipt,
-  passageRange,
-} from '@papersnitch/contracts'
-import {
-  insertPassage,
-  insertPage,
-  insertImportJob,
-  insertTag,
-} from './src/index.ts'
+import { paperProposal, importReceipt } from '@papersnitch/contracts/import'
+import { passageRange } from '@papersnitch/contracts/reference'
+import { insertPassage } from './src/reference.ts'
+import { insertPage } from './src/paper.ts'
+import { insertImportJob } from './src/import.ts'
+import { insertTag } from './src/taxonomy.ts'
+const domains = (path) =>
+  readdirSync(path)
+    .filter((name) => name.endsWith('.ts'))
+    .sort()
 const id = '11111111-1111-4111-8111-111111111111'
 test('contract and database domains match', () => {
-  const domains = (path) =>
-    readdirSync(path, { withFileTypes: true })
-      .filter((f) => f.isDirectory())
-      .map((f) => f.name)
-      .sort()
+  assert.ok(!domains('src').includes('index.ts'))
   assert.deepEqual(domains('src'), domains('../contracts/src'))
 })
 test('one-based page range at both boundaries', () => {
@@ -73,7 +74,14 @@ test('topic needs category and hex colour', () => {
 test('Drizzle definitions match the latest generated migration', async () => {
   const { generateDrizzleJson, generateMigration } =
     await import('drizzle-kit/api')
-  const schema = await import('./src/index.ts')
+  const schema = {
+    ...discussionSchema,
+    ...identitySchema,
+    ...importSchema,
+    ...paperSchema,
+    ...referenceSchema,
+    ...taxonomySchema,
+  }
   const { readFileSync } = await import('node:fs')
   const meta = 'drizzle/meta/'
   const last = readdirSync(meta)

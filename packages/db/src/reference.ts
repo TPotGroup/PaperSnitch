@@ -15,9 +15,9 @@ import {
   passageFields,
   orderedPages,
   explanation,
-} from '@papersnitch/contracts'
-import { questions, replies } from '../discussion/index.js'
-import { pages, papers, paperVersions, sourceRecords } from '../papers/index.js'
+} from '@papersnitch/contracts/reference'
+import { questions, replies } from './discussion.js'
+import { pages, papers, paperVersions, sourceRecords } from './paper.js'
 
 export const passages = pgTable(
   'passages',

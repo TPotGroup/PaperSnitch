@@ -2,8 +2,15 @@
   "name": "@papersnitch/contracts",
   "private": true,
   "type": "module",
-  "exports": "./src/index.ts",
   "dependencies": {
     "zod": "^4.6.7"
+  },
+  "exports": {
+    "./paper": "./src/paper.ts",
+    "./reference": "./src/reference.ts",
+    "./import": "./src/import.ts",
+    "./taxonomy": "./src/taxonomy.ts",
+    "./identity": "./src/identity.ts",
+    "./discussion": "./src/discussion.ts"
   }
 }

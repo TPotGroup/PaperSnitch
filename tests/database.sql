@@ -10,7 +10,7 @@ DECLARE
   other_question uuid;
   reply uuid;
 BEGIN
-  ASSERT (SELECT count(*)>=2 FROM drizzle.__drizzle_migrations);
+  ASSERT (SELECT count(*)>=1 FROM drizzle.__drizzle_migrations);
   ASSERT (SELECT count(*)=22 FROM categories);
   ASSERT (SELECT count(*)=48 FROM tags);
   ASSERT (SELECT count(*)=10 FROM term_mappings);

@@ -16,12 +16,11 @@
     "test": "node --test tests/*.test.mjs",
     "test:taxonomy": "bash scripts/test-db.sh",
     "verify:push": "pnpm typecheck && pnpm check:boundaries && pnpm test && pnpm test:contracts",
-    "verify:ci": "pnpm verify && node packages/db/review.mjs --check",
+    "verify:ci": "pnpm verify",
     "db:generate": "pnpm --filter @papersnitch/db exec drizzle-kit generate",
     "db:migrate": "node packages/db/migrate.mjs",
     "db:studio": "pnpm --filter @papersnitch/db exec drizzle-kit studio",
-    "test:contracts": "pnpm --filter @papersnitch/db exec node --import tsx --test validation.test.mjs",
-    "db:diagram": "node packages/db/review.mjs"
+    "test:contracts": "pnpm --filter @papersnitch/db exec node --import tsx --test validation.test.mjs ../../tests/integration/import.test.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

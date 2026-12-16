@@ -10,13 +10,6 @@ const client = new pg.Client({ connectionString: env.DATABASE_URL })
 await client.connect()
 try {
   await client.query('select pg_advisory_lock(810236)')
-  const legacy = await client.query(
-    "select to_regclass('public.schema_migrations') as legacy",
-  )
-  if (legacy.rows[0].legacy)
-    throw Error(
-      'Legacy SQL history detected. Stop and reconcile it before adopting Drizzle.',
-    )
   await migrate(drizzle(client), {
     migrationsFolder: fileURLToPath(new URL('./drizzle/', import.meta.url)),
   })

@@ -19,7 +19,7 @@ import {
   documentHash,
   hashPattern,
   versionId,
-} from '@papersnitch/contracts'
+} from '@papersnitch/contracts/paper'
 export const papers = pgTable(
   'papers',
   {

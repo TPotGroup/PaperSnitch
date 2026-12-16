@@ -14,8 +14,8 @@ import {
   submissionChannel,
   successfulState,
   reference,
-} from '@papersnitch/contracts'
-import { papers } from '../papers/index.js'
+} from '@papersnitch/contracts/import'
+import { papers } from './paper.js'
 export const savedSearches = pgTable(
   'saved_searches',
   {

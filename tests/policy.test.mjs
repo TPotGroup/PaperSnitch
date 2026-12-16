@@ -1,7 +1,11 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { ESLint } from 'eslint'
-import { checkImport, checkCycles } from '../scripts/boundaries.mjs'
+import {
+  checkImport,
+  checkCycles,
+  checkDependency,
+} from '../scripts/boundaries.mjs'
 test('all workspace pairs and private imports', () => {
   const names = [
     'web',
@@ -22,7 +26,7 @@ test('all workspace pairs and private imports', () => {
         (['api', 'worker'].includes(from) &&
           ['db', 'documents'].includes(to)) ||
         (from === 'worker' && to === 'providers')
-      const check = () => checkImport(from, '@papersnitch/' + to)
+      const check = () => checkDependency(from, '@papersnitch/' + to)
       if (ok) check()
       else assert.throws(check)
       assert.throws(() => checkImport(from, '@papersnitch/' + to + '/src'))
@@ -65,4 +69,10 @@ test('allow state, refs, memoisation and custom hooks', async () => {
     { filePath: 'apps/web/src/example.js' },
   )
   assert.deepEqual(result.messages, [])
+})
+test('only declared public modules cross package boundaries', () => {
+  checkImport('web', '@papersnitch/contracts/import')
+  assert.throws(() => checkImport('web', '@papersnitch/contracts'))
+  assert.throws(() => checkImport('web', '@papersnitch/contracts/src/import'))
+  assert.throws(() => checkImport('web', '@papersnitch/db/import'))
 })

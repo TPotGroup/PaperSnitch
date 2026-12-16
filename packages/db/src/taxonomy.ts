@@ -14,8 +14,8 @@ import {
   tagGroup,
   targetKind,
   label,
-} from '@papersnitch/contracts'
-import { sourceRecords } from '../papers/index.js'
+} from '@papersnitch/contracts/taxonomy'
+import { sourceRecords } from './paper.js'
 const presentation = () => ({
   label: text().notNull(),
   emoji: text().notNull(),

@@ -14,11 +14,24 @@ export const allowed = {
   api: ['contracts', 'core', 'db', 'documents'],
   worker: ['contracts', 'core', 'db', 'documents', 'providers'],
 }
-export function checkImport(owner, spec) {
+const publicPaths = new Map(
+  globSync('packages/*/package.json').map((file) => {
+    const pkg = JSON.parse(readFileSync(file, 'utf8'))
+    return [pkg.name, new Set(Object.keys(pkg.exports ?? {}))]
+  }),
+)
+export function checkDependency(owner, spec) {
   if (!spec.startsWith('@papersnitch/')) return
-  const target = spec.slice('@papersnitch/'.length)
+  const [, target] = spec.split('/')
   if (!allowed[owner]?.includes(target))
     throw Error(owner + ' cannot import ' + spec)
+}
+export function checkImport(owner, spec) {
+  if (!spec.startsWith('@papersnitch/')) return
+  checkDependency(owner, spec)
+  const [, target, ...parts] = spec.split('/')
+  if (!publicPaths.get('@papersnitch/' + target)?.has('./' + parts.join('/')))
+    throw Error('Private import ' + spec)
 }
 export function checkCycles(graph) {
   const done = new Set(),
@@ -47,7 +60,7 @@ export function checkWorkspace() {
       ...pkg.peerDependencies,
       ...pkg.optionalDependencies,
     }
-    for (const name of Object.keys(deps)) checkImport(owner, name)
+    for (const name of Object.keys(deps)) checkDependency(owner, name)
     for (const file of globSync(
       root + '/**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}',
       { exclude: ['**/node_modules/**', '**/dist/**'] },
@@ -60,7 +73,10 @@ export function checkWorkspace() {
         true,
       ).importedFiles) {
         checkImport(owner, spec)
-        if (spec.startsWith('@papersnitch/') && !Object.hasOwn(deps, spec))
+        if (
+          spec.startsWith('@papersnitch/') &&
+          !Object.hasOwn(deps, spec.split('/').slice(0, 2).join('/'))
+        )
           throw Error('Undeclared ' + spec)
         if (!spec.startsWith('.') && !spec.startsWith('/')) continue
         const target = resolve(dirname(file), spec)

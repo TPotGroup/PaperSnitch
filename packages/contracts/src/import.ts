@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { paperId } from '../papers/index.js'
+import { paperId } from './paper.js'
 
 export const submissionChannel = z.enum(['web', 'mcp', 'csv', 'schedule'])
 export const successfulState = z.enum(['published', 'existing'])
@@ -17,3 +17,12 @@ export const importReceipt = z.union([
 ])
 export type ImportReceipt = z.infer<typeof importReceipt>
 export type PaperProposal = z.infer<typeof paperProposal>
+
+export type SubmissionChannel = z.infer<typeof submissionChannel>
+
+export const proposePaper = {
+  method: 'POST',
+  path: '/api/imports',
+  request: paperProposal,
+  response: importReceipt,
+} as const

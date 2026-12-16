@@ -5,7 +5,7 @@ description: Implement and review PaperSnitch browser features in apps/web. Use 
 
 # PaperSnitch client
 
-Read apps/web/README.md, PLAN.md, ENGINEERING.md and the web manifest from the repository root. Use the papersnitch-contracts skill before changing shared data. Inspect the existing route, its caller and its contract. Use TanStack Start with React, TanStack Router and TanStack Query. Check the installed versions before implementation. Treat the proposed layout as a guide. Create folders only when they have a consumer.
+Read PLAN.md, ENGINEERING.md and the web manifest from the repository root. Use the papersnitch-contracts skill before changing shared data. Inspect the existing route, its caller and its contract. Use TanStack Start with React, TanStack Router and TanStack Query. Check the installed versions before implementation. Treat the proposed layout as a guide. Create folders only when they have a consumer.
 
 ## Implement a user action
 

@@ -5,7 +5,7 @@ description: Implement or review PaperSnitch HTTP routes, MCP tools, background 
 
 # PaperSnitch backend
 
-Read ENGINEERING.md, IMPORT.md, apps/api/README.md and the relevant manifests. Use the papersnitch-contracts skill. Trace one request from caller to result before editing. Check scripts/boundaries.mjs for allowed imports. Create a folder only when it has a consumer.
+Read ENGINEERING.md, IMPORT.md, and the relevant manifests. Use the papersnitch-contracts skill. Trace one request from caller to result before editing. Check scripts/boundaries.mjs for allowed imports. Create a folder only when it has a consumer.
 
 Use Elysia on Bun for apps/api. Run apps/worker on Bun without Elysia. Keep pnpm for workspace management. Test backend behaviour under Bun when the entry points exist.
 

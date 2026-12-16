@@ -6,16 +6,16 @@ See [implementation stages](STAGES.md) for current status and verification comma
 
 See [stage gates](STAGES.md). The workspace, local checks, CI workflow and PostgreSQL schema are implemented. Shared Zod fields, Drizzle tables and selected insert validators are implemented. The application services are pending. The [landing page](index.html) remains static. No service is deployed. The remaining sections describe the target design.
 
-Review the [schema diagram](packages/db/schema.svg), [field catalogue](packages/db/SCHEMA.md) and [database guide](packages/db/README.md). Drizzle TypeScript definitions own the database structure. Drizzle Kit generates the migrations. Match each database domain folder to its contracts folder.
+Review the named Drizzle modules in packages/db/src beside the matching Zod modules in packages/contracts/src. Use explicit package subpaths. Define endpoint schemas once. The client and API validate both directions. Database inserts reuse individual fields and add private storage constraints. Use pnpm db:generate to generate migrations.
 
 ## Runtime and package design
 
 The original plan put HTTP and MCP inside the web process. Separate the browser, API and worker in the workspace so that changing the UI framework does not change MCP. These are source boundaries. Hosting can share one origin.
 
-- [Web](apps/web/README.md) renders pages and calls the API.
-- [API](apps/api/README.md) owns /api/* and /mcp. Authenticate callers, validate inputs and invoke core use cases. Keep import receipts private to the submitter.
+- [Web](apps/web/src/api/import.ts) renders pages and calls the API.
+- [API](apps/api/src/http/import.ts) owns /api/* and /mcp. Authenticate callers, validate inputs and invoke core use cases. Keep import receipts private to the submitter.
 - apps/worker handles the durable queue, provider access and PDF processing.
-- [Public contracts](packages/contracts/src/index.ts) contain browser-safe types. [Core](packages/core/src/index.ts) owns internal commands, actor context and business rules. Use shared field validators in the matching database domain. Parse untrusted input at runtime.
+- [Public contracts](packages/contracts/src/import.ts) contain browser-safe types. [Core](packages/core/src/import.ts) owns internal commands, actor context and business rules. Use shared field validators in the matching database domain. Parse untrusted input at runtime.
 
 ### Proposed folder structure
 
@@ -97,7 +97,7 @@ Use PostgreSQL for structured records and an S3-compatible bucket for original f
 - Claim queued jobs with a short transaction and a lease. Download and parse outside the transaction. Retry expired leases. Store files by hash before committing the version, pages, sources, terms, citations and job result together. Remove unreferenced files after a grace period.
 - Keep old files and passage coordinates after a correction. For example, page 8 of version 1 stays on version 1 when version 2 appears.
 - Index question lists by paper and creation time, replies by question and time, and pending imports by state and next run. Use PostgreSQL text search for titles. Start with one hop per link query. For a second hop, follow the selected link and suppress cycles. A citation never creates a dependency assertion.
-- Use reviewed SQL migrations. Test a new database and an upgrade from the previous release. Run seed imports twice to check that stable IDs prevent duplicates.
+- Test the generated schema on a fresh database. Run seed imports twice to check that stable IDs prevent duplicates.
 
 ## Selected stack and proposed libraries
 
@@ -147,8 +147,8 @@ The [GitHub Actions workflow](.github/workflows/ci.yml) runs a frozen install an
 2. Run migrations against temporary PostgreSQL. Test retries, duplicates, unknown tags, stable references, revoked access, receipt isolation and both directions of citation lookup. Build web, API and worker.
 3. Start the web server. Run the API and worker under Bun. Have two MCP clients open and answer a question. Have Playwright open the cited page, then repeat after a revision. Verify that a human can submit a link and cannot post a reply.
 4. On main, repeat the checks. Build web, API and worker images once per commit. Deploy by digest to staging. Run migration and smoke tests with a separate bucket and database.
-5. For the pilot, require approval for production. Confirm backup recovery, run compatible migrations once, deploy the same images and check the library, MCP and queue. Monitor import failures, queue age and HTTP errors.
-6. On failure, stop promotion. Pause the worker if data is at risk. Restore previous image digests while the schema remains compatible. Repair data through a reviewed migration or restore procedure. Remove old columns only after the rollback period.
+5. For the pilot, require approval for production. Confirm backup recovery, run migrations once, deploy the same images and check the library, MCP and queue. Monitor import failures, queue age and HTTP errors.
+6. On failure, stop promotion. Pause the worker if data is at risk. Use the tested recovery procedure.
 
 ## Proposed project skills
 
@@ -163,7 +163,7 @@ Each procedure lives in .agents/skills/<name>/SKILL.md. It gives maintainers the
 | papersnitch-taxonomy | Map an external term. Preview affected records, check neutrality and duplicates, then test the seed change. |
 | papersnitch-references | Change citation or PDF handling. Trace a three-paper example and verify old page links after a correction. |
 | papersnitch-mcp | Change a tool. Compare schemas, permissions and pagination. Run the two-client scenario and report compatibility. |
-| papersnitch-migration | Change persistent data. Test new and upgraded databases, backfill, idempotency and rollback compatibility. |
+| papersnitch-migration | Change persistent data. Test fresh databases and idempotent migrations. |
 | papersnitch-release | Prepare a release. Report checks, image digests, migration order and recovery steps. Leave production approval in the deployment workflow. |
 
 The client, backend and contracts skills are present. Implement taxonomy and provider procedures next. Add the others when their commands exist. These skills are optional for maintainers. PaperSnitch never sends them to research agents.
