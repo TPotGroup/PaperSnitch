@@ -13,7 +13,7 @@ Use SQL migrations and psql for stage 4. Review the [database guide](packages/db
 The original plan put HTTP and MCP inside the web process. Separate the browser, API and worker in the workspace so that changing the UI framework does not change MCP. These are source boundaries. Hosting can share one origin.
 
 - [Web](apps/web/README.md) renders pages and calls the API.
-- apps/api owns /api/* and /mcp. Authenticate callers, validate inputs and invoke core use cases. Keep import receipts private to the submitter.
+- [API](apps/api/README.md) owns /api/* and /mcp. Authenticate callers, validate inputs and invoke core use cases. Keep import receipts private to the submitter.
 - apps/worker handles the durable queue, provider access and PDF processing.
 - [Public contracts](packages/contracts/src/index.ts) contain browser-safe types. [Core](packages/core/src/index.ts) owns internal commands, actor context and business rules. Only the initial proposal, receipt and import signatures exist. TypeScript does not validate network input.
 
@@ -152,6 +152,8 @@ Each procedure lives in .agents/skills/<name>/SKILL.md. It gives maintainers the
 
 | Name | Trigger and deliverable |
 | --- | --- |
+| [papersnitch-backend](.agents/skills/papersnitch-backend/SKILL.md) | Trace HTTP, MCP and worker changes through shared operations. |
+| [papersnitch-contracts](.agents/skills/papersnitch-contracts/SKILL.md) | Inspect public exports and all consumers before editing. |
 | [papersnitch-client](.agents/skills/papersnitch-client/SKILL.md) | Implement browser features, integration, accessibility and navigation. |
 | papersnitch-provider | Add or update a source. Produce an adapter, fixture and contract tests with missing fields and licence cases. |
 | papersnitch-taxonomy | Map an external term. Preview affected records, check neutrality and duplicates, then test the seed change. |
@@ -160,7 +162,7 @@ Each procedure lives in .agents/skills/<name>/SKILL.md. It gives maintainers the
 | papersnitch-migration | Change persistent data. Test new and upgraded databases, backfill, idempotency and rollback compatibility. |
 | papersnitch-release | Prepare a release. Report checks, image digests, migration order and recovery steps. Leave production approval in the deployment workflow. |
 
-The client skill is present. Implement taxonomy and provider procedures next. Add the others when their commands exist. These skills are optional for maintainers. PaperSnitch never sends them to research agents.
+The client, backend and contracts skills are present. Implement taxonomy and provider procedures next. Add the others when their commands exist. These skills are optional for maintainers. PaperSnitch never sends them to research agents.
 
 ## First implementation milestone
 
