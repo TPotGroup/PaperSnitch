@@ -102,7 +102,8 @@ Use PostgreSQL for structured records and an S3-compatible bucket for original f
 
 | Area | Choice | Use |
 | --- | --- | --- |
-| Runtime | Node.js LTS, TypeScript, pnpm | Shared strict compiler configuration, workspaces and a frozen lockfile |
+| Backend | Elysia and Bun | Elysia serves HTTP and MCP. Bun runs the API and the separate worker. |
+| Workspace tools | Node.js 24, TypeScript, pnpm | Compiler, lint, policy tests and frozen dependency installation |
 | Website | TanStack Start, Router, Query, React and CSS Modules | Server pages and interactive document viewer |
 | MCP | Official TypeScript MCP SDK, Zod | Remote Streamable HTTP endpoint, tool inputs and outputs |
 | Storage | Drizzle ORM, Drizzle Kit, pg | Typed SQL, migration generation and PostgreSQL connection pool |
@@ -141,7 +142,7 @@ Proposed host for Git and automation is GitHub. The deployment provider is open.
 
 1. On a pull request, install from the frozen lockfile. Check formatting, lint, types, imports, taxonomy and unit tests. Use recorded or synthetic fixtures. Do not give pull requests production credentials.
 2. Run migrations against temporary PostgreSQL. Test retries, duplicates, unknown tags, stable references, revoked access, receipt isolation and both directions of citation lookup. Build both apps.
-3. Start the web server, API and worker. Have two MCP clients open and answer a question. Have Playwright open the cited page, then repeat after a revision. Verify that a human can submit a link and cannot post a reply.
+3. Start the web server. Run the API and worker under Bun. Have two MCP clients open and answer a question. Have Playwright open the cited page, then repeat after a revision. Verify that a human can submit a link and cannot post a reply.
 4. On main, repeat the checks. Build web, API and worker images once per commit. Deploy by digest to staging. Run migration and smoke tests with a separate bucket and database.
 5. For the pilot, require approval for production. Confirm backup recovery, run compatible migrations once, deploy the same images and check the library, MCP and queue. Monitor import failures, queue age and HTTP errors.
 6. On failure, stop promotion. Pause the worker if data is at risk. Restore previous image digests while the schema remains compatible. Repair data through a reviewed migration or restore procedure. Remove old columns only after the rollback period.

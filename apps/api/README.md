@@ -1,6 +1,6 @@
 # PaperSnitch backend
 
-The current workspace contains TypeScript signatures only. Hono is the proposed HTTP adapter. No server, worker loop or SDK transport runs yet.
+The current workspace contains TypeScript signatures only. Use Elysia on Bun for apps/api. Run apps/worker on Bun as a separate process. No server, worker loop or SDK transport runs yet.
 
 ## Request paths
 
@@ -12,12 +12,12 @@ The current workspace contains TypeScript signatures only. Hono is the proposed 
 
 The submission operation records a private job receipt in PostgreSQL. The worker claims a job by ID, fetches provider data and processes the original file. The API reads job status from storage. No API handler waits for PDF extraction. Keep the public receipt shape in packages/contracts and internal actor context in packages/core.
 
-## Why consider Hono
+## Backend runtime
 
-Both [Hono](https://hono.dev/docs/getting-started/nodejs) and [Elysia](https://elysiajs.com/integrations/node) support Node.js. The [MCP TypeScript SDK repository](https://github.com/modelcontextprotocol/typescript-sdk/blob/main/packages/middleware/hono/README.md) documents a Hono integration for Streamable HTTP. That gives the team a concrete starting point for /mcp alongside regular HTTP routes.
+Elysia owns the HTTP routes and mounts the MCP transport at /mcp. The MCP SDK owns protocol handling. Give each request body one parser. Keep validation and error mapping consistent across transports. The worker calls the shared core directly and has no HTTP framework dependency.
 
-[Elysia Eden](https://elysiajs.com/eden/overview) and [Hono RPC](https://hono.dev/docs/guides/rpc) can derive client types from routes. Our worker and MCP tools also consume public data. Keep packages/contracts independent of the router. This avoids exposing a server app type to the browser. Either framework can follow this rule.
+Keep public data definitions in packages/contracts. The browser and worker must be able to consume them without importing Elysia, Bun APIs or the API application type. Keep pnpm as the workspace package manager.
 
-Before installing a framework, verify compatible published SDK and adapter versions on Node 24. Test an authenticated HTTP proposal and the equivalent MCP call, streaming cancellation, body parsing exactly once, and error mapping. Reconsider Elysia if the Hono adapter requires an unreleased SDK or substantial custom integration. No performance advantage is assumed.
+When implementing these entry points, pin a tested Bun version for development, CI and deployment. Run the API and worker tests under Bun. Verify an authenticated HTTP proposal and the equivalent MCP call, malformed input, cancellation of streaming responses and recovery from an expired worker lease.
 
 Use the [backend skill](../../.agents/skills/papersnitch-backend/SKILL.md) and [contract check](../../.agents/skills/papersnitch-contracts/SKILL.md).
