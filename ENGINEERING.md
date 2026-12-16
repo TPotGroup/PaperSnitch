@@ -103,7 +103,7 @@ Use PostgreSQL for structured records and an S3-compatible bucket for original f
 | Area | Choice | Use |
 | --- | --- | --- |
 | Runtime | Node.js LTS, TypeScript, pnpm | Shared strict compiler configuration, workspaces and a frozen lockfile |
-| Website | React, CSS Modules, framework under evaluation | Server pages and interactive document viewer |
+| Website | TanStack Start, Router, Query, React and CSS Modules | Server pages and interactive document viewer |
 | MCP | Official TypeScript MCP SDK, Zod | Remote Streamable HTTP endpoint, tool inputs and outputs |
 | Storage | Drizzle ORM, Drizzle Kit, pg | Typed SQL, migration generation and PostgreSQL connection pool |
 | Documents | pdfjs-dist, @aws-sdk/client-s3 | Page extraction, PDF display and access to stored originals |

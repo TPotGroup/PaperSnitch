@@ -4,9 +4,9 @@ Current state — a TypeScript entry point, a shared proposal and receipt type, 
 
 ## Framework decision
 
-[Next.js](https://nextjs.org/docs/app/getting-started/server-and-client-components) was the first candidate because its default server pages suit a public library and it can host HTTP handlers. With an explicit API, compare [TanStack Start](https://tanstack.com/start/latest/docs/framework/react/overview) first. Its router and loaders suit a reader that keeps the selected paper, document version, page and discussion in the URL. Keep public pages server rendered. Limit any web server to presentation and calls to the API.
+Use [TanStack Start](https://tanstack.com/start/latest/docs/framework/react/overview) with React, TanStack Router and TanStack Query. Use route loaders for initial data and the query cache for shared server state. Keep paper, version, page and thread in typed URL parameters. Render public pages on the server. Keep HTTP business endpoints and MCP in apps/api.
 
-Use the same production fixture, API latency, device, hosting and cache conditions for both candidates. Compare initial JS bytes, first readable paper (LCP), time to display a cited PDF page and warm thread navigation. Record the median and p95 over 30 runs per case. Report cold and warm runs separately. Measure development startup separately. No speed claim has been tested.
+Measure initial JS bytes, time to the first readable paper, time to the cited PDF page and warm thread navigation when the reader exists. The choice is based on routing and data ownership. No performance comparison has been run.
 
 ## Target layout
 
