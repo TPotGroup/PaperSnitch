@@ -4,7 +4,9 @@ Status — proposed first release. See the [product plan](PLAN.md) and [import c
 
 ## Current project
 
-The root contains the [landing page](index.html), Markdown plans, three CSV files, [taxonomy SQL](taxonomy.sql) and a [Python check](check_taxonomy.py). The check uses standard library modules and an in-memory SQLite database. Run it with `python3 check_taxonomy.py`. No persistent database, Git repository, package manifest, hooks, deployment or project skills exist yet.
+See [stage gates](STAGES.md). The workspace, local checks, CI workflow and PostgreSQL schema are implemented. The apps and packages contain entry points only. The [landing page](index.html) remains static. No service is deployed. The remaining sections describe the target design.
+
+Use SQL migrations and psql for stage 4. Review the [database guide](packages/db/README.md) before introducing an ORM. Keep SQL as the authoritative schema.
 
 ## Runtime and package design
 
@@ -45,7 +47,7 @@ pnpm-workspace.yaml
 pnpm-lock.yaml
 ```
 
-This tree is a migration target. Keep the CSV files and check together until the PostgreSQL tests replace the SQLite prototype. Then move the CSV files to packages/db/seeds and retire the prototype. Keep one authoritative schema.
+The tree includes planned folders. The PostgreSQL tests replace the SQLite prototype.
 
 ### Allowed internal imports
 

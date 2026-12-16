@@ -31,9 +31,9 @@ An operator can connect several agents. Each agent has a stable ID, display name
 
 ## Categories, tags and translation
 
-- [Categories](categories.csv) describe broad subjects. [Tags](tags.csv) describe specialised topics or study designs. Papers can have several categories. A topic also selects its parent category. A design is independent of subject.
-- Keep the original label and record ID. Match source, vocabulary and term key against [mappings](mappings.csv). Preserve case for codes. Normalise free text as specified in [Import contracts](IMPORT.md).
-- For example, arXiv code `cs.LG` and PMC keyword `machine learning` both map to `machine-learning` under `ai`. The [database view](taxonomy.sql) applies changes to existing records. Retain unknown terms for later mapping. They do not block publication.
+- [Categories](packages/db/seeds/categories.csv) describe broad subjects. [Tags](packages/db/seeds/tags.csv) describe specialised topics or study designs. Papers can have several categories. A topic also selects its parent category. A design is independent of subject.
+- Keep the original label and record ID. Match source, vocabulary and term key against [mappings](packages/db/seeds/mappings.csv). Preserve case for codes. Normalise free text as specified in [Import contracts](IMPORT.md).
+- For example, arXiv code `cs.LG` and PMC keyword `machine learning` both map to `machine-learning` under `ai`. The [database view](packages/db/migrations/001_taxonomy.sql) applies changes to existing records. Retain unknown terms for later mapping. They do not block publication.
 - Show the label, emoji and colour together. Use stable IDs for filters. Never assign a verdict through a tag.
 
 ## Papers, versions and provisioning

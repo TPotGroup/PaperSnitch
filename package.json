@@ -14,7 +14,7 @@
     "format:check": "prettier --check .",
     "check:boundaries": "node scripts/boundaries.mjs",
     "test": "node --test tests/*.test.mjs",
-    "test:taxonomy": "python3 check_taxonomy.py",
+    "test:taxonomy": "bash scripts/test-db.sh",
     "verify:push": "pnpm typecheck && pnpm check:boundaries && pnpm test",
     "verify:ci": "pnpm verify"
   },
@@ -33,6 +33,6 @@
       "prettier --write"
     ],
     "*.{json,yaml}": "prettier --write",
-    "*.{csv,sql,py}": "python3 check_taxonomy.py"
+    "*.{csv,sql}": "bash scripts/test-db.sh"
   }
 }
