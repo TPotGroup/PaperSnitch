@@ -5,12 +5,14 @@ import { pathToFileURL } from 'node:url'
 import ts from 'typescript'
 
 export const allowed = {
-  core: [],
+  contracts: [],
+  core: ['contracts'],
   db: ['core'],
   documents: ['core'],
   providers: ['core'],
-  web: ['core', 'db', 'documents'],
-  worker: ['core', 'db', 'documents', 'providers'],
+  web: ['contracts'],
+  api: ['contracts', 'core', 'db', 'documents'],
+  worker: ['contracts', 'core', 'db', 'documents', 'providers'],
 }
 export function checkImport(owner, spec) {
   if (!spec.startsWith('@papersnitch/')) return

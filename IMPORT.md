@@ -7,17 +7,8 @@ The application owns the import process. A provider owns the details of its exte
 The abstraction is PaperImporter. It receives a registry of PaperSource implementations. Interactive and background imports use the same operation. The caller never parses a provider response.
 
 ```ts
-type RequestV1 = {
-  ref: string
-  channel: "web" | "mcp" | "csv" | "schedule"
-  actorId: string
-}
-type Receipt = {
-  jobId: string
-  state: "queued" | "published" | "existing" | "held" | "rejected" | "retry"
-  paperId?: string
-  reason?: string
-}
+import type { ImportReceipt as Receipt } from '@papersnitch/contracts'
+import type { ImportRequest as RequestV1 } from '@papersnitch/core'
 interface PaperImporter {
   importOne(request: RequestV1): Promise<Receipt>
   status(jobId: string): Promise<Receipt>

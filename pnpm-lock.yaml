@@ -207,8 +207,11 @@ importers:
         specifier: ^8.76.0
         version: 8.76.0(eslint@10.17.0)(typescript@5.9.3)
 
-  apps/web:
+  apps/api:
     dependencies:
+      '@papersnitch/contracts':
+        specifier: workspace:*
+        version: link:../../packages/contracts
       '@papersnitch/core':
         specifier: workspace:*
         version: link:../../packages/core
@@ -219,8 +222,17 @@ importers:
         specifier: workspace:*
         version: link:../../packages/documents
 
+  apps/web:
+    dependencies:
+      '@papersnitch/contracts':
+        specifier: workspace:*
+        version: link:../../packages/contracts
+
   apps/worker:
     dependencies:
+      '@papersnitch/contracts':
+        specifier: workspace:*
+        version: link:../../packages/contracts
       '@papersnitch/core':
         specifier: workspace:*
         version: link:../../packages/core
@@ -234,7 +246,13 @@ importers:
         specifier: workspace:*
         version: link:../../packages/providers
 
-  packages/core: {}
+  packages/contracts: {}
+
+  packages/core:
+    dependencies:
+      '@papersnitch/contracts':
+        specifier: workspace:*
+        version: link:../contracts
 
   packages/db:
     dependencies:

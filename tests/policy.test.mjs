@@ -3,12 +3,23 @@ import assert from 'node:assert/strict'
 import { ESLint } from 'eslint'
 import { checkImport, checkCycles } from '../scripts/boundaries.mjs'
 test('all workspace pairs and private imports', () => {
-  const names = ['web', 'worker', 'core', 'db', 'providers', 'documents']
+  const names = [
+    'web',
+    'api',
+    'contracts',
+    'worker',
+    'core',
+    'db',
+    'providers',
+    'documents',
+  ]
   for (const from of names)
     for (const to of names) {
       const ok =
-        (from !== 'core' && to === 'core') ||
-        (['web', 'worker'].includes(from) &&
+        (['api', 'web', 'worker', 'core'].includes(from) &&
+          to === 'contracts') ||
+        (!['web', 'core', 'contracts'].includes(from) && to === 'core') ||
+        (['api', 'worker'].includes(from) &&
           ['db', 'documents'].includes(to)) ||
         (from === 'worker' && to === 'providers')
       const check = () => checkImport(from, '@papersnitch/' + to)
@@ -25,14 +36,13 @@ test('all workspace pairs and private imports', () => {
     ),
   )
 })
-test('ban hooks including aliases, custom hooks and computed access', async () => {
+test('reject useEffect, including aliases and computed access', async () => {
   const lint = new ESLint()
   for (const code of [
-    "import {useState as state} from 'react'",
+    "import {useEffect as effect} from 'react'",
     'React.useEffect(fn)',
-    "React['useMemo'](fn)",
-    'function useCustom(){}',
-    'use(data)',
+    "React['useEffect'](fn)",
+    'const {useEffect: effect} = React',
   ]) {
     const [result] = await lint.lintText(code, {
       filePath: 'apps/web/src/example.js',
@@ -42,4 +52,17 @@ test('ban hooks including aliases, custom hooks and computed access', async () =
       code,
     )
   }
+})
+test('allow state, refs, memoisation and custom hooks', async () => {
+  const [result] = await new ESLint().lintText(
+    `
+ import {useState,useRef,useMemo} from 'react'
+ export function usePage(){
+ const [page]=useState(1)
+ const ref=useRef(null)
+ return useMemo(()=>({page,ref}),[page,ref])
+ }`,
+    { filePath: 'apps/web/src/example.js' },
+  )
+  assert.deepEqual(result.messages, [])
 })

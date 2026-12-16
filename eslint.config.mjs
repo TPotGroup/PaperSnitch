@@ -21,11 +21,12 @@ export default defineConfig(
       'no-restricted-syntax': [
         'error',
         ...[
-          'Identifier[name=/^use($|[A-Z0-9])/]',
-          'Literal[value=/^use($|[A-Z0-9])/][parent.computed=true]',
+          'Identifier[name="useEffect"]',
+          'Literal[value="useEffect"][parent.computed=true]',
         ].map((selector) => ({
           selector,
-          message: 'React and custom hooks are prohibited.',
+          message:
+            'useEffect is prohibited. Use route loaders, derived values or event handlers.',
         })),
         'ImportExpression[source.type!="Literal"]',
         'CallExpression[callee.name="require"]',

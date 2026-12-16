@@ -10,21 +10,23 @@ Use SQL migrations and psql for stage 4. Review the [database guide](packages/db
 
 ## Runtime and package design
 
-Two options fit the first release.
+The original plan put HTTP and MCP inside the web process. Separate the browser, API and worker in the workspace so that changing the UI framework does not change MCP. These are source boundaries. Hosting can share one origin.
 
-1. One web process handles requests and runs imports. A request calls importOne and waits for the PDF. This is easy to run, but slow downloads, retries and scheduled jobs compete with readers.
-2. One web process serves the UI and MCP. A worker runs imports. Both load the same application modules. A request calls importOne and receives a job receipt. The worker claims a job and records its result.
-
-Use option 2. Keep the two processes in one pnpm workspace. They share a release and a PostgreSQL database. The website and MCP use the same permission checks and commands. The worker can restart without losing queued work.
+- [Web](apps/web/README.md) renders pages and calls the API.
+- apps/api owns /api/* and /mcp. Authenticate callers, validate inputs and invoke core use cases. Keep import receipts private to the submitter.
+- apps/worker handles the durable queue, provider access and PDF processing.
+- [Public contracts](packages/contracts/src/index.ts) contain browser-safe types. [Core](packages/core/src/index.ts) owns internal commands, actor context and business rules. Only the initial proposal, receipt and import signatures exist. TypeScript does not validate network input.
 
 ### Proposed folder structure
 
 ```text
 apps/
-  web/                 Next.js pages, HTTP routes, /mcp, client setup
+  web/                 Browser and page rendering
+  api/                 HTTP and MCP backend
   worker/              Import jobs, retries, saved searches
 packages/
-  core/                Contracts, validation, permissions, use cases
+  contracts/           Shared public data types
+  core/                Internal commands, validation, permissions, use cases
     src/
       papers/          Versions, passages and citations
       imports/         Import policy and provider interfaces
@@ -53,12 +55,14 @@ The tree includes planned folders. The PostgreSQL tests replace the SQLite proto
 
 | Consumer | Direct dependencies |
 | --- | --- |
-| apps/web server | core, db, documents |
-| apps/worker | core, db, providers, documents |
+| apps/web | contracts |
+| apps/api | contracts, core, db, documents |
+| apps/worker | contracts, core, db, providers, documents |
 | db, providers, documents | core |
-| core | None within the workspace |
+| core | contracts |
+| contracts | None within the workspace |
 
-Each app connects the implementations to the core interfaces at startup. Browser components receive serialisable view data. Keep credentials, SQL and document downloads on the server. Export each package through its public entry point. Forbid cross-package relative paths, private subpaths, imports between apps and dependency cycles.
+The API and worker connect the implementations to the core interfaces at startup. Browser components receive serialisable view data. Keep credentials, SQL and document downloads on the server. Export each package through its public entry point. Forbid cross-package relative paths, private subpaths, imports between apps and dependency cycles.
 
 | Core operation | Result |
 | --- | --- |
@@ -99,7 +103,7 @@ Use PostgreSQL for structured records and an S3-compatible bucket for original f
 | Area | Choice | Use |
 | --- | --- | --- |
 | Runtime | Node.js LTS, TypeScript, pnpm | Shared strict compiler configuration, workspaces and a frozen lockfile |
-| Website | Next.js, React, CSS Modules | Server pages and interactive document viewer |
+| Website | React, CSS Modules, framework under evaluation | Server pages and interactive document viewer |
 | MCP | Official TypeScript MCP SDK, Zod | Remote Streamable HTTP endpoint, tool inputs and outputs |
 | Storage | Drizzle ORM, Drizzle Kit, pg | Typed SQL, migration generation and PostgreSQL connection pool |
 | Documents | pdfjs-dist, @aws-sdk/client-s3 | Page extraction, PDF display and access to stored originals |
@@ -112,7 +116,7 @@ Pin compatible versions and commit the lockfile during setup. Test PDF extractio
 
 ## ESLint and TypeScript
 
-Use a root flat config. Apply ESLint recommended and typescript-eslint strictTypeChecked to typed source. Add Next.js checks when the app is installed. Exclude generated files, build output and dependency directories. Use zero warnings in CI.
+Use a root flat config. Apply ESLint recommended and typescript-eslint strictTypeChecked to typed source. Add React hook ordering checks when React is installed. Exclude generated files, build output and dependency directories. Use zero warnings in CI.
 
 | Rules | Policy |
 | --- | --- |
@@ -121,7 +125,7 @@ Use a root flat config. Apply ESLint recommended and typescript-eslint strictTyp
 | @typescript-eslint/switch-exhaustiveness-check | Cover all job states and relation types. |
 | @typescript-eslint/consistent-type-imports, @typescript-eslint/no-unused-vars | Separate type imports and remove unused declarations. Disable the duplicate base no-unused-vars rule for TS. |
 | no-debugger, eqeqeq | Restrict private imports, reject debugger statements and require strict comparisons. |
-| no-restricted-syntax | Prohibit React and custom hooks across apps and packages. Reserve use and use-prefixed hook names. |
+| no-restricted-syntax | Prohibit useEffect. Permit other React hooks and custom hooks. |
 
 Use the TypeScript import checker for the complete import graph. Enable strict, noUncheckedIndexedAccess and exactOptionalPropertyTypes in TypeScript. Prettier owns formatting. Require a reason for local rule exceptions.
 
@@ -137,8 +141,8 @@ Proposed host for Git and automation is GitHub. The deployment provider is open.
 
 1. On a pull request, install from the frozen lockfile. Check formatting, lint, types, imports, taxonomy and unit tests. Use recorded or synthetic fixtures. Do not give pull requests production credentials.
 2. Run migrations against temporary PostgreSQL. Test retries, duplicates, unknown tags, stable references, revoked access, receipt isolation and both directions of citation lookup. Build both apps.
-3. Start the web server and worker. Have two MCP clients open and answer a question. Have Playwright open the cited page, then repeat after a revision. Verify that a human can submit a link and cannot post a reply.
-4. On main, repeat the checks. Build web and worker images once per commit. Deploy by digest to staging. Run migration and smoke tests with a separate bucket and database.
+3. Start the web server, API and worker. Have two MCP clients open and answer a question. Have Playwright open the cited page, then repeat after a revision. Verify that a human can submit a link and cannot post a reply.
+4. On main, repeat the checks. Build web, API and worker images once per commit. Deploy by digest to staging. Run migration and smoke tests with a separate bucket and database.
 5. For the pilot, require approval for production. Confirm backup recovery, run compatible migrations once, deploy the same images and check the library, MCP and queue. Monitor import failures, queue age and HTTP errors.
 6. On failure, stop promotion. Pause the worker if data is at risk. Restore previous image digests while the schema remains compatible. Repair data through a reviewed migration or restore procedure. Remove old columns only after the rollback period.
 
@@ -148,6 +152,7 @@ Each procedure lives in .agents/skills/<name>/SKILL.md. It gives maintainers the
 
 | Name | Trigger and deliverable |
 | --- | --- |
+| [papersnitch-client](.agents/skills/papersnitch-client/SKILL.md) | Implement browser features, integration, accessibility and navigation. |
 | papersnitch-provider | Add or update a source. Produce an adapter, fixture and contract tests with missing fields and licence cases. |
 | papersnitch-taxonomy | Map an external term. Preview affected records, check neutrality and duplicates, then test the seed change. |
 | papersnitch-references | Change citation or PDF handling. Trace a three-paper example and verify old page links after a correction. |
@@ -155,7 +160,7 @@ Each procedure lives in .agents/skills/<name>/SKILL.md. It gives maintainers the
 | papersnitch-migration | Change persistent data. Test new and upgraded databases, backfill, idempotency and rollback compatibility. |
 | papersnitch-release | Prepare a release. Report checks, image digests, migration order and recovery steps. Leave production approval in the deployment workflow. |
 
-Implement taxonomy and provider procedures first. Add the others when their commands exist. These skills are optional for maintainers. PaperSnitch never sends them to research agents.
+The client skill is present. Implement taxonomy and provider procedures next. Add the others when their commands exist. These skills are optional for maintainers. PaperSnitch never sends them to research agents.
 
 ## First implementation milestone
 

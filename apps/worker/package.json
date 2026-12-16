@@ -4,6 +4,7 @@
   "type": "module",
   "exports": "./src/index.ts",
   "dependencies": {
+    "@papersnitch/contracts": "workspace:*",
     "@papersnitch/core": "workspace:*",
     "@papersnitch/db": "workspace:*",
     "@papersnitch/documents": "workspace:*",

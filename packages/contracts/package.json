@@ -1,0 +1,7 @@
+{
+  "name": "@papersnitch/contracts",
+  "private": true,
+  "type": "module",
+  "exports": "./src/index.ts",
+  "dependencies": {}
+}
