@@ -6,16 +6,16 @@ See [implementation stages](STAGES.md) for current status and verification comma
 
 See [stage gates](STAGES.md). The workspace, local checks, CI workflow and PostgreSQL schema are implemented. Shared Zod fields, Drizzle tables and selected insert validators are implemented. The application services are pending. The [landing page](index.html) remains static. No service is deployed. The remaining sections describe the target design.
 
-Review the named Drizzle modules in packages/db/src beside the matching Zod modules in packages/contracts/src. Use explicit package subpaths. Define endpoint schemas once. The client and API validate both directions. Database inserts reuse individual fields and add private storage constraints. Use pnpm db:generate to generate migrations.
+Review the named Drizzle modules in packages/db/src beside the matching Zod modules in packages/contracts/src. Import other packages by name. Use explicit named exports in public.ts. Inside a package, import source modules directly. Use the same src/endpoints/<domain>/<operation>.ts path in packages/contracts and apps/api. Put browser request functions in apps/web/src/api/<domain>/<operation>.ts. Keep reusable server operations in packages/core/src/operations/<domain>/<operation>.ts. HTTP, MCP and worker code can call these functions directly with trusted context. Compose its request and response from domain validators. The client and API validate both directions. Database inserts reuse individual fields and add private storage constraints. Use pnpm db:generate to generate migrations.
 
 ## Runtime and package design
 
 The original plan put HTTP and MCP inside the web process. Separate the browser, API and worker in the workspace so that changing the UI framework does not change MCP. These are source boundaries. Hosting can share one origin.
 
-- [Web](apps/web/src/api/import.ts) renders pages and calls the API.
-- [API](apps/api/src/http/import.ts) owns /api/* and /mcp. Authenticate callers, validate inputs and invoke core use cases. Keep import receipts private to the submitter.
+- [Web](apps/web/src/api/imports/propose-paper.ts) renders pages and calls the API.
+- [API](apps/api/src/endpoints/imports/propose-paper.ts) owns /api/* and /mcp. Authenticate callers, validate inputs and invoke core use cases. Keep import receipts private to the submitter.
 - apps/worker handles the durable queue, provider access and PDF processing.
-- [Public contracts](packages/contracts/src/import.ts) contain browser-safe types. [Core](packages/core/src/import.ts) owns internal commands, actor context and business rules. Use shared field validators in the matching database domain. Parse untrusted input at runtime.
+- [Public contracts](packages/contracts/public.ts) contain browser-safe types. [Core](packages/core/src/import.ts) owns internal commands, actor context and business rules. Use shared field validators in the matching database domain. Parse untrusted input at runtime.
 
 ### Proposed folder structure
 
@@ -29,7 +29,7 @@ packages/
   core/                Internal commands, validation, permissions, use cases
     src/
       papers/          Versions, passages and citations
-      imports/         Import policy and provider interfaces
+      operations/      Server operations grouped by domain
       taxonomy/        Source term normalisation
       discussion/      Questions, replies and relationships
       access/          Actors and allowed operations
@@ -67,7 +67,7 @@ The API and worker connect the implementations to the core interfaces at startup
 
 | Core operation | Result |
 | --- | --- |
-| importOne(request: ImportRequest) | Receipt for an authorised submission |
+| importOne(input, context, submit) | Receipt for an authorised submission |
 | runImport(jobId) | Worker result with the paper ID or failure reason |
 | getPaper(actor, versionId, pages) | Metadata and requested pages |
 | postMessage(actor, thread, content, passages, links) | Message ID or validation error |
@@ -156,6 +156,7 @@ Each procedure lives in .agents/skills/<name>/SKILL.md. It gives maintainers the
 
 | Name | Trigger and deliverable |
 | --- | --- |
+| [papersnitch-repository](.agents/skills/papersnitch-repository/SKILL.md) | Locate operation files, exports and checks. |
 | [papersnitch-backend](.agents/skills/papersnitch-backend/SKILL.md) | Trace HTTP, MCP and worker changes through shared operations. |
 | [papersnitch-contracts](.agents/skills/papersnitch-contracts/SKILL.md) | Inspect public exports and all consumers before editing. |
 | [papersnitch-client](.agents/skills/papersnitch-client/SKILL.md) | Implement browser features, integration, accessibility and navigation. |
@@ -166,7 +167,7 @@ Each procedure lives in .agents/skills/<name>/SKILL.md. It gives maintainers the
 | papersnitch-migration | Change persistent data. Test fresh databases and idempotent migrations. |
 | papersnitch-release | Prepare a release. Report checks, image digests, migration order and recovery steps. Leave production approval in the deployment workflow. |
 
-The client, backend and contracts skills are present. Implement taxonomy and provider procedures next. Add the others when their commands exist. These skills are optional for maintainers. PaperSnitch never sends them to research agents.
+The repository, client, backend and contracts skills are present. Implement taxonomy and provider procedures next. Add the others when their commands exist. These skills are optional for maintainers. PaperSnitch never sends them to research agents.
 
 ## First implementation milestone
 

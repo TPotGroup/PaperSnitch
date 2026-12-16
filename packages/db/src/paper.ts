@@ -1,25 +1,26 @@
+import {
+  documentHash,
+  firstPdfPage,
+  hashPattern,
+  pageNumber,
+  paperTitle,
+  versionId,
+} from '@papersnitch/contracts'
 import { sql } from 'drizzle-orm'
 import {
-  pgTable,
-  uuid,
-  text,
-  date,
-  timestamp,
-  jsonb,
-  integer,
   check,
+  date,
+  integer,
+  jsonb,
+  pgTable,
   primaryKey,
+  text,
+  timestamp,
   unique,
+  uuid,
 } from 'drizzle-orm/pg-core'
 import { createInsertSchema } from 'drizzle-zod'
-import {
-  paperTitle,
-  firstPdfPage,
-  pageNumber,
-  documentHash,
-  hashPattern,
-  versionId,
-} from '@papersnitch/contracts/paper'
+
 export const papers = pgTable(
   'papers',
   {

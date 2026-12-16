@@ -1,11 +1,17 @@
-import test from 'node:test'
 import assert from 'node:assert/strict'
+import test from 'node:test'
 import { ESLint } from 'eslint'
 import {
-  checkImport,
+  allowed,
   checkCycles,
   checkDependency,
+  checkEndpoint,
+  checkEndpointFile,
+  checkImport,
+  checkInternalModule,
+  checkRelativeImport,
 } from '../scripts/boundaries.mjs'
+
 test('all workspace pairs and private imports', () => {
   const names = [
     'web',
@@ -70,9 +76,110 @@ test('allow state, refs, memoisation and custom hooks', async () => {
   )
   assert.deepEqual(result.messages, [])
 })
-test('only declared public modules cross package boundaries', () => {
-  checkImport('web', '@papersnitch/contracts/import')
-  assert.throws(() => checkImport('web', '@papersnitch/contracts'))
+test('relative imports and re-exports use TypeScript extensions', async () => {
+  const lint = new ESLint()
+  for (const [source, expected] of [
+    ['./file.js', 1],
+    ['../file.jsx', 1],
+    ['./file.ts', 0],
+    ['package.js', 0],
+  ]) {
+    for (const code of [`import '${source}'`, `export {x} from '${source}'`]) {
+      const [result] = await lint.lintText(code, {
+        filePath: 'apps/api/src/example.js',
+      })
+      assert.equal(
+        result.messages.filter((m) => m.ruleId === 'no-restricted-imports')
+          .length,
+        expected,
+        code,
+      )
+    }
+  }
+})
+test('dynamic relative imports use TypeScript extensions', async () => {
+  const lint = new ESLint()
+  for (const [source, expected] of [
+    ['../file.js', 1],
+    ['./file.ts', 0],
+    ['package.js', 0],
+  ]) {
+    const [result] = await lint.lintText(`import('${source}')`, {
+      filePath: 'apps/api/src/example.js',
+    })
+    assert.equal(
+      result.messages.filter((m) => m.ruleId === 'no-restricted-syntax').length,
+      expected,
+      source,
+    )
+  }
+})
+test('consumers can import only public package roots', () => {
+  checkImport('web', '@papersnitch/contracts')
+  checkImport('api', '@papersnitch/core')
+  assert.throws(() => checkImport('web', '@papersnitch/contracts/import'))
   assert.throws(() => checkImport('web', '@papersnitch/contracts/src/import'))
-  assert.throws(() => checkImport('web', '@papersnitch/db/import'))
+  assert.throws(() => checkImport('web', '@papersnitch/db'))
+  assert.throws(() => checkImport('api', '@papersnitch/db'))
+})
+test('internal imports must bypass the package entry', () => {
+  assert.throws(() => checkImport('contracts', '@papersnitch/contracts'))
+  checkRelativeImport('packages/contracts', 'packages/contracts/src/paper.ts')
+  assert.throws(() =>
+    checkRelativeImport(
+      'packages/contracts',
+      'packages/contracts/src/../public.ts',
+    ),
+  )
+  assert.throws(() =>
+    checkRelativeImport('packages/db', 'packages/contracts/src/paper.ts'),
+  )
+})
+
+test('internal modules cannot create another barrel', () => {
+  checkInternalModule('paper.ts', 'export const limit = 1')
+  for (const code of [
+    "export * from './paper.js'",
+    "export { paperId } from './paper.js'",
+    "export type { Paper } from './paper.js'",
+  ])
+    assert.throws(() => checkInternalModule('fields.ts', code))
+})
+
+test('apps and packages reject indirect re-exports and import shortcuts', () => {
+  for (const owner of Object.keys(allowed)) {
+    assert.throws(() => checkImport(owner, '@papersnitch/' + owner))
+    assert.throws(() => checkImport(owner, '#fields'))
+    assert.throws(() =>
+      checkInternalModule(
+        owner + '/src/fields.ts',
+        "import {id as local} from './paper.js'; export {local as id}",
+      ),
+    )
+    assert.throws(() =>
+      checkInternalModule(
+        owner + '/src/fields.ts',
+        "import paper from './paper.js'; export default paper",
+      ),
+    )
+  }
+})
+test('endpoint adapters use the domain and filename of a contract', () => {
+  const contracts = new Set(['imports/propose-paper.ts', 'flat.ts'])
+  checkEndpoint('imports/propose-paper.ts', contracts)
+  for (const name of [
+    'flat.ts',
+    'imports/submit-paper.ts',
+    'other/propose-paper.ts',
+  ])
+    assert.throws(() => checkEndpoint(name, contracts))
+})
+
+test('browser request functions belong in api and match a contract', () => {
+  const paths = new Set(['imports/propose-paper.ts'])
+  const check = (path) =>
+    checkEndpointFile('apps/web', 'apps/web/src/' + path, paths)
+  check('api/imports/propose-paper.ts')
+  assert.throws(() => check('endpoints/imports/propose-paper.ts'))
+  assert.throws(() => check('api/imports/missing.ts'))
 })

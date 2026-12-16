@@ -1,37 +1,38 @@
 import assert from 'node:assert/strict'
-import test from 'node:test'
 import { resolve } from 'node:path'
+import test from 'node:test'
 import ts from 'typescript'
 
 test('HTTP contracts require exact route keys and a response schema', () => {
   const file = resolve('packages/contracts/contract-check.ts')
   const code = [
-    "import {defineGet,definePost,definePut,definePatch,defineDelete,defineHead,defineOptions} from './src/shared/endpoint.js'",
+    "import {define} from './src/shared/endpoint.ts'",
     "import {z} from 'zod'",
     'const response = z.strictObject({id:z.uuid()})',
     'const params = z.strictObject({id:z.uuid()})',
-    "const valid = defineGet('/api/items/:id',{params,response})",
+    "const valid = define.get('/api/items/:id',{params,response})",
     "const path: '/api/items/:id' = valid.path",
-    "defineGet('/api/items/:other',{params,response})",
-    "defineGet('/api/items/:id',{response})",
-    "defineGet('/api/items',{params,response})",
-    "defineGet('/api/items',{response,qurey:params})",
-    "defineGet('/api/items',{})",
-    "defineGet('/api/items',{response:'bad'})",
-    "defineGet('/api/items',{response,body:params})",
-    "defineHead('/api/items',{response,body:params})",
-    "definePost('/api/items',{response,body:'bad'})",
-    "definePut('/api/items/:other',{params,response,body:params})",
-    "const post: 'POST' = definePost('/api/items',{response,body:params}).method",
-    "const put: 'PUT' = definePut('/api/items/:id',{params,response,body:params}).method",
-    "const patch: 'PATCH' = definePatch('/api/items/:id',{params,response,body:params}).method",
-    "const remove: 'DELETE' = defineDelete('/api/items/:id',{params,response}).method",
-    "const head: 'HEAD' = defineHead('/api/items',{response}).method",
-    "const options: 'OPTIONS' = defineOptions('/api/items',{response}).method",
+    "define.get('/api/items/:other',{params,response})",
+    "define.get('/api/items/:id',{response})",
+    "define.get('/api/items',{params,response})",
+    "define.get('/api/items',{response,qurey:params})",
+    "define.get('/api/items',{})",
+    "define.get('/api/items',{response:'bad'})",
+    "define.get('/api/items',{response,body:params})",
+    "define.head('/api/items',{response,body:params})",
+    "define.post('/api/items',{response,body:'bad'})",
+    "define.put('/api/items/:other',{params,response,body:params})",
+    "const post: 'POST' = define.post('/api/items',{response,body:params}).method",
+    "const put: 'PUT' = define.put('/api/items/:id',{params,response,body:params}).method",
+    "const patch: 'PATCH' = define.patch('/api/items/:id',{params,response,body:params}).method",
+    "const remove: 'DELETE' = define.delete('/api/items/:id',{params,response}).method",
+    "const head: 'HEAD' = define.head('/api/items',{response}).method",
+    "const options: 'OPTIONS' = define.options('/api/items',{response}).method",
   ].join('\n')
   const options = {
     strict: true,
     noEmit: true,
+    allowImportingTsExtensions: true,
     skipLibCheck: true,
     module: ts.ModuleKind.NodeNext,
     types: [],

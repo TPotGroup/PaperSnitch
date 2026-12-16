@@ -13,7 +13,7 @@ Use this file for status and acceptance criteria. [PLAN.md](PLAN.md) defines the
 | 3. CI | `3b789b6` added the [workflow](.github/workflows/ci.yml). Stage 4 added PostgreSQL. Local checks pass. | Verify the hosted run after publication. No remote is configured. |
 | 4. Database | Review the named Drizzle modules in packages/db/src. Tests cover fresh installation, replay, tag translation, constraints and old page references. | Record the owner's manual review before continuing implementation. |
 
-Later commits selected TanStack Start for web and Elysia on Bun for the API. The worker will run separately on Bun. The client, backend and contracts skills exist. No framework runtime or live endpoint has been implemented.
+Later commits selected TanStack Start for web and Elysia on Bun for the API. The worker will run separately on Bun. The repository, client, backend and contracts skills exist. One Elysia application registers six GET routes and one POST route with injected services. Elysia resolves the request actor through an injected credential verifier for protected routes. A listening service, production credential verification and database queries are pending. Keep service checks until PostgreSQL tests cover resource selection and ownership.
 
 ## Review stage 4
 
@@ -45,3 +45,7 @@ The following checks are proposed for future work. Add the relevant automated te
 ## Reusable implementation prompt
 
 > Read STAGES.md, ENGINEERING.md, PLAN.md and IMPORT.md. Execute stage N only. Check Git history, local changes and the previous review decision. Preserve existing work. Inspect actual package exports before adding code. Use the applicable project skills. Meet the stage criteria and add regression tests. Run pnpm verify:ci and the stage-specific checks. Inspect the staged diff and run git diff --cached --check. Never bypass hooks or use a shared test database. Commit the stage locally only after the checks pass. Report the hash, evidence and any remaining manual checks. Update this status record and stop before the next stage. Do not publish without approval.
+
+## Stage 9 production bundle check
+
+Build TanStack Start for production. Measure the compressed JavaScript size for the paper submission route. Inspect the client bundle for unused Zod validators and server dependencies. If unused validators add significant weight, split their internal modules and measure again. Keep the public package imports unchanged. Report the sizes and verify that the browser bundle excludes database and backend code.

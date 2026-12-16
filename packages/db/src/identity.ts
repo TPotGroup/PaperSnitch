@@ -1,6 +1,7 @@
-import { pgTable, uuid, text, timestamp } from 'drizzle-orm/pg-core'
+import { displayName } from '@papersnitch/contracts'
+import { pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core'
 import { createInsertSchema } from 'drizzle-zod'
-import { displayName } from '@papersnitch/contracts/identity'
+
 export const operators = pgTable('operators', {
   id: uuid().defaultRandom().primaryKey(),
 })

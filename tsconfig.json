@@ -9,8 +9,9 @@
     "noFallthroughCasesInSwitch": true,
     "forceConsistentCasingInFileNames": true,
     "jsx": "preserve",
+    "allowImportingTsExtensions": true,
     "noEmit": true
   },
   "include": ["apps/**/*", "packages/**/*"],
-  "exclude": ["packages/db"]
+  "exclude": ["packages/db", "apps/api"]
 }

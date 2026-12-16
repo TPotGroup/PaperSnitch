@@ -1,21 +1,22 @@
-import { sql } from 'drizzle-orm'
-import {
-  pgTable,
-  uuid,
-  text,
-  timestamp,
-  integer,
-  index,
-  check,
-} from 'drizzle-orm/pg-core'
-import { createInsertSchema } from 'drizzle-zod'
 import {
   importState,
+  reference,
   submissionChannel,
   successfulState,
-  reference,
-} from '@papersnitch/contracts/import'
-import { papers } from './paper.js'
+} from '@papersnitch/contracts'
+import { sql } from 'drizzle-orm'
+import {
+  check,
+  index,
+  integer,
+  pgTable,
+  text,
+  timestamp,
+  uuid,
+} from 'drizzle-orm/pg-core'
+import { createInsertSchema } from 'drizzle-zod'
+import { papers } from './paper.ts'
+
 export const savedSearches = pgTable(
   'saved_searches',
   {

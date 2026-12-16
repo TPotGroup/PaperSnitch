@@ -1,18 +1,18 @@
+import assert from 'node:assert/strict'
+import { readdirSync } from 'node:fs'
+import test from 'node:test'
+import { passageRange, proposePaper } from '@papersnitch/contracts'
 import * as discussionSchema from './src/discussion.ts'
 import * as identitySchema from './src/identity.ts'
 import * as importSchema from './src/import.ts'
-import * as paperSchema from './src/paper.ts'
-import * as referenceSchema from './src/reference.ts'
-import * as taxonomySchema from './src/taxonomy.ts'
-import test from 'node:test'
-import assert from 'node:assert/strict'
-import { readdirSync } from 'node:fs'
-import { paperProposal, importReceipt } from '@papersnitch/contracts/import'
-import { passageRange } from '@papersnitch/contracts/reference'
-import { insertPassage } from './src/reference.ts'
-import { insertPage } from './src/paper.ts'
 import { insertImportJob } from './src/import.ts'
-import { insertTag } from './src/taxonomy.ts'
+import * as paperSchema from './src/paper.ts'
+import { insertPage } from './src/paper.ts'
+import * as referenceSchema from './src/reference.ts'
+import { insertPassage } from './src/reference.ts'
+import * as tagsAndCategoriesSchema from './src/tags-and-categories.ts'
+import { insertTag } from './src/tags-and-categories.ts'
+
 const domains = (path) =>
   readdirSync(path)
     .filter((name) => name.endsWith('.ts'))
@@ -42,12 +42,12 @@ test('job completion and public receipt require a paper', () => {
   const job = { ownerId: 'owner', channel: 'web', normalizedRef: 'example' }
   assert.ok(insertImportJob.safeParse(job).success)
   assert.equal(
-    paperProposal.safeParse({ ref: 'example', actorId: id }).success,
+    proposePaper.body.safeParse({ ref: 'example', actorId: id }).success,
     false,
   )
   for (const state of ['published', 'existing']) {
     for (const [schema, value] of [
-      [importReceipt, { jobId: id, state }],
+      [proposePaper.response, { jobId: id, state }],
       [insertImportJob, { ...job, state }],
     ]) {
       assert.equal(schema.safeParse(value).success, false)
@@ -80,7 +80,7 @@ test('Drizzle definitions match the latest generated migration', async () => {
     ...importSchema,
     ...paperSchema,
     ...referenceSchema,
-    ...taxonomySchema,
+    ...tagsAndCategoriesSchema,
   }
   const { readFileSync } = await import('node:fs')
   const meta = 'drizzle/meta/'

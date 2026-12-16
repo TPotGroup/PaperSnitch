@@ -4,17 +4,17 @@ The application owns the import process. A provider owns the details of its exte
 
 ## Implementation status
 
-The [public contracts](packages/contracts/src/import.ts) and [internal request](packages/core/src/import.ts) are TypeScript types. The following interfaces are design examples. The client and API adapters share proposal and receipt validation. No live route is registered. Provider-specific validation, adapters and jobs are pending. See [stage 5](STAGES.md) for the next acceptance checks.
+The [endpoint contract](packages/contracts/src/endpoints/imports/propose-paper.ts) and [core operation](packages/core/src/operations/imports/propose-paper.ts) share request and receipt validation. The caller supplies the submission function. The following interfaces are design examples. No live route is registered. Provider-specific validation, adapters and jobs are pending. See [stage 5](STAGES.md) for the next acceptance checks.
 
 ## Bridge
 
 PaperImporter accepts a server-built request and queues the import. The worker selects a PaperSource from the provider registry. Interactive and background imports use the same operation. The caller never parses a provider response.
 
 ```ts
-import type { ImportReceipt as Receipt } from '@papersnitch/contracts/import'
-import type { ImportRequest as RequestV1 } from '@papersnitch/core/import'
+import type { ImportReceipt as Receipt } from '@papersnitch/contracts'
+import type { importOne, ImportRequest as RequestV1 } from '@papersnitch/core'
 interface PaperImporter {
-  importOne(request: RequestV1): Promise<Receipt>
+  importOne: typeof importOne
   status(actorId: string, jobId: string): Promise<Receipt>
 }
 type Term = { vocabulary: string; key: string; originalLabel: string }

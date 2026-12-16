@@ -6,6 +6,7 @@
     "@papersnitch/contracts": "workspace:*"
   },
   "exports": {
-    "./import": "./src/import.ts"
-  }
+    ".": "./public.ts"
+  },
+  "sideEffects": false
 }

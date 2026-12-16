@@ -1,23 +1,23 @@
+import {
+  explanation,
+  orderedPages,
+  passageFields,
+} from '@papersnitch/contracts'
 import { sql } from 'drizzle-orm'
 import {
-  pgTable,
-  uuid,
-  text,
-  integer,
-  index,
-  uniqueIndex,
   check,
   foreignKey,
+  index,
+  integer,
+  pgTable,
   primaryKey,
+  text,
+  uniqueIndex,
+  uuid,
 } from 'drizzle-orm/pg-core'
 import { createInsertSchema } from 'drizzle-zod'
-import {
-  passageFields,
-  orderedPages,
-  explanation,
-} from '@papersnitch/contracts/reference'
-import { questions, replies } from './discussion.js'
-import { pages, papers, paperVersions, sourceRecords } from './paper.js'
+import { questions, replies } from './discussion.ts'
+import { pages, papers, paperVersions, sourceRecords } from './paper.ts'
 
 export const passages = pgTable(
   'passages',

@@ -1,4 +1,5 @@
 import { z } from 'zod'
+
 export const paperId = z.uuid()
 export const versionId = z.uuid()
 export const paperTitle = z.string().trim().min(1)

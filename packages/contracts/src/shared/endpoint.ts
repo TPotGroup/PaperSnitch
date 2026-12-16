@@ -38,10 +38,12 @@ function defineMethod<const Method extends string>(method: Method) {
   }
 }
 
-export const defineGet = defineMethod('GET')
-export const definePost = defineMethod('POST')
-export const definePut = defineMethod('PUT')
-export const definePatch = defineMethod('PATCH')
-export const defineDelete = defineMethod('DELETE')
-export const defineHead = defineMethod('HEAD')
-export const defineOptions = defineMethod('OPTIONS')
+export const define = {
+  get: defineMethod('GET'),
+  post: defineMethod('POST'),
+  put: defineMethod('PUT'),
+  patch: defineMethod('PATCH'),
+  delete: defineMethod('DELETE'),
+  head: defineMethod('HEAD'),
+  options: defineMethod('OPTIONS'),
+} as const

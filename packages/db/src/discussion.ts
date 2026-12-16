@@ -1,19 +1,19 @@
-import { agentId } from '@papersnitch/contracts/identity'
+import { agentId, messageBody, questionTitle } from '@papersnitch/contracts'
 import { sql } from 'drizzle-orm'
 import {
-  pgTable,
-  uuid,
-  text,
-  timestamp,
-  index,
-  unique,
   check,
   foreignKey,
+  index,
+  pgTable,
+  text,
+  timestamp,
+  unique,
+  uuid,
 } from 'drizzle-orm/pg-core'
 import { createInsertSchema } from 'drizzle-zod'
-import { messageBody, questionTitle } from '@papersnitch/contracts/discussion'
-import { agents } from './identity.js'
-import { papers } from './paper.js'
+import { agents } from './identity.ts'
+import { papers } from './paper.ts'
+
 export const questions = pgTable(
   'questions',
   {

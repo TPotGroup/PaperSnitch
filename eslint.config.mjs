@@ -1,6 +1,7 @@
 import js from '@eslint/js'
-import ts from 'typescript-eslint'
 import { defineConfig } from 'eslint/config'
+import ts from 'typescript-eslint'
+
 export default defineConfig(
   { ignores: ['**/dist/**'] },
   js.configs.recommended,
@@ -17,6 +18,17 @@ export default defineConfig(
     files: ['{apps,packages}/**/*.{js,jsx,mjs,cjs,ts,tsx,mts,cts}'],
     languageOptions: { parserOptions: { ecmaFeatures: { jsx: true } } },
     rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              regex: '^\\.{1,2}/.*\\.jsx?$',
+              message: 'Use the actual TypeScript file extension.',
+            },
+          ],
+        },
+      ],
       eqeqeq: 'error',
       'no-restricted-syntax': [
         'error',
@@ -28,6 +40,10 @@ export default defineConfig(
           message:
             'useEffect is prohibited. Use route loaders, derived values or event handlers.',
         })),
+        {
+          selector: String.raw`ImportExpression[source.value=/^\.{1,2}\x2f.*\.jsx?$/]`,
+          message: 'Use the actual TypeScript file extension.',
+        },
         'ImportExpression[source.type!="Literal"]',
         'CallExpression[callee.name="require"]',
       ],

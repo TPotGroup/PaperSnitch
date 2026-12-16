@@ -4,5 +4,6 @@
   "type": "module",
   "dependencies": {
     "@papersnitch/core": "workspace:*"
-  }
+  },
+  "exports": {}
 }

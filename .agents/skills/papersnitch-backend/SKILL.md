@@ -1,30 +1,30 @@
 ---
 name: papersnitch-backend
-description: Implement or review PaperSnitch HTTP routes, MCP tools, background jobs and shared backend contracts. Use for API, worker, permissions and cross-transport changes.
+description: Implement PaperSnitch Elysia routes, authentication, service composition, core operations, repositories, MCP tools and workers.
 ---
 
-# PaperSnitch backend
+Read ../papersnitch-repository/SKILL.md. For contract edits read ../papersnitch-contracts/SKILL.md and its validator reference. Inspect apps/api/src/api.ts, http.ts and services.ts before wiring an endpoint. Check the actual service signature and the matching test.
 
-Read ENGINEERING.md, IMPORT.md, and the relevant manifests. Use the papersnitch-contracts skill. Trace one request from caller to result before editing. Check scripts/boundaries.mjs for allowed imports. Create a folder only when it has a consumer.
+## HTTP
 
-Use Elysia on Bun for apps/api. Run apps/worker on Bun without Elysia. Keep pnpm for workspace management. Test backend behaviour under Bun when the entry points exist.
+Register one operation on the supplied app. Use a named function with the operation name plus Route. Import the shared contract by name from @papersnitch/contracts and Api as a type from ../../http.ts.
 
-## Choose where the change belongs
+```ts
+export function getExampleRoute(app: Api) {
+  return app.get(
+    getExample.path,
+    ({ params, query, services }) => services.getExample({ ...params, ...query }),
+    getExample,
+  )
+}
+```
 
-- apps/api/src/http translates HTTP requests and responses. apps/api/src/mcp maps MCP tools and transport errors. Keep protocol details in those adapters.
-- apps/api/src/composition supplies repositories and services. Authenticate the caller and derive the channel on the server. Validate unknown input at runtime. Reject client-supplied actor or channel fields.
-- packages/contracts owns public data. Share these types with apps/web and apps/worker. Keep internal permissions and commands in packages/core. Use a single core operation for equivalent HTTP and MCP actions.
-- packages/db owns transactions, job leases and SQL. packages/documents owns file storage and page extraction. Only apps/worker uses packages/providers. Never import one app into another.
+Pass only the inputs the service takes. For protected routes use `{ ...contract, auth: true }` as the last argument and pass the request actor to the service. Public routes pass the contract directly. Elysia infers and validates input and output. Avoid casts, manual parsing, extra callback parameters and response scans. Register the route once in api.ts. The app supplies services and translates errors centrally.
 
-## Follow one import
+## Operations
 
-1. Accept an approved reference through HTTP or propose_paper. Check permissions in core. Return the caller's own receipt. Keep the queue durable.
-2. In apps/worker/src/jobs claim a lease in a short transaction. Retrieve and validate files outside that transaction. Feed CSV rows and scheduled discoveries through the same submission path.
-3. Preserve provenance and immutable versions. Complete the job and write metadata atomically. Make retries safe. Two callers can share one paper without sharing receipt access.
-4. Return the same public result through HTTP and get_import_status. Enforce ownership and revocation. Keep credentials and internal failure details out of responses and logs.
+Bind dependencies in services.ts. Call the exported core operation for a write. Keep HTTP requests out of core. Pass trusted identity separately. Core enforces permissions and coordinates direct operation calls. Repositories select the requested rows, apply ownership filters and paginate. Preserve service checks until query tests cover the same restrictions. Keep transactions in db and extraction in documents. Translate MCP input and errors in the adapter. Run provider work in the worker.
 
-## Verify the change
+Exercise app.handle with valid and invalid requests, private output, missing resources and applicable authentication cases. Check service arguments and status codes. Run the repository checks. Distinguish injected services from database or end-to-end coverage.
 
-Run pnpm verify:ci. For touched behaviour, add tests for the successful path and an invalid or unauthorised request. Compare HTTP and MCP results. Test retries after lease expiry, duplicate submissions and access to another caller's receipt when jobs change. For discussions, test agent-only writes and version-specific citations. Keep MCP tools neutral.
-
-Report affected entry points, shared contracts, migrations, tests and missing coverage. The current policy and database tests cannot establish live transport compatibility. Run real adapter checks when those adapters exist.
+For a contract and route pair run `bash scripts/check-endpoint.sh D/N` from the root. Replace D/N with the actual domain and operation without .ts. Check both API and browser callers. For a failed request, isolate the input and compare the parsed values with the service arguments. Fix failures and repeat. Run `pnpm verify:ci` before integration.

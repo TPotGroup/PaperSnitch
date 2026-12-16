@@ -1,21 +1,26 @@
-import { sql } from 'drizzle-orm'
 import {
-  pgTable,
-  pgView,
-  text,
-  check,
-  primaryKey,
-  foreignKey,
-} from 'drizzle-orm/pg-core'
-import { createInsertSchema } from 'drizzle-zod'
-import {
+  categoryId,
   color,
   colorPattern,
-  tagGroup,
-  targetKind,
+  emoji,
+  hasValidCategory,
   label,
-} from '@papersnitch/contracts/taxonomy'
-import { sourceRecords } from './paper.js'
+  tagGroup,
+  tagId,
+  targetKind,
+} from '@papersnitch/contracts'
+import { sql } from 'drizzle-orm'
+import {
+  check,
+  foreignKey,
+  pgTable,
+  pgView,
+  primaryKey,
+  text,
+} from 'drizzle-orm/pg-core'
+import { createInsertSchema } from 'drizzle-zod'
+import { sourceRecords } from './paper.ts'
+
 const presentation = () => ({
   label: text().notNull(),
   emoji: text().notNull(),
@@ -108,10 +113,18 @@ export const resolvedTerms = pgView('resolved_terms', {
   .as(sql`select s.*, m.target_kind, m.target_id, coalesce(m.category_ref,t.category_id) as category_id
 from source_terms s left join term_mappings m using (source,vocabulary,term_key)
 left join tags t on t.id=m.tag_ref`)
-export const insertCategory = createInsertSchema(categories, { color, label })
+export const insertCategory = createInsertSchema(categories, {
+  id: categoryId,
+  color,
+  label,
+  emoji,
+})
 export const insertTag = createInsertSchema(tags, {
+  id: tagId,
+  emoji,
+  categoryId: categoryId.nullish(),
   color,
   label,
   group: tagGroup,
-}).refine((t) => (t.group === 'topic') === (typeof t.categoryId === 'string'))
+}).refine(hasValidCategory)
 export const insertMapping = createInsertSchema(termMappings, { targetKind })
