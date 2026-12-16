@@ -15,7 +15,8 @@
     "check:boundaries": "node scripts/boundaries.mjs",
     "test": "node --test tests/*.test.mjs",
     "test:taxonomy": "python3 check_taxonomy.py",
-    "verify:push": "pnpm typecheck && pnpm check:boundaries && pnpm test"
+    "verify:push": "pnpm typecheck && pnpm check:boundaries && pnpm test",
+    "verify:ci": "pnpm verify"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
