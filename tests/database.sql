@@ -2,6 +2,7 @@ SET plpgsql.check_asserts = on;
 DO $$
 DECLARE
   paper uuid;
+  cited uuid;
   original uuid;
   revised uuid;
   passage uuid;
@@ -49,6 +50,14 @@ BEGIN
     RAISE EXCEPTION 'Publication without a paper accepted';
   EXCEPTION WHEN check_violation THEN NULL;
   END;
+  INSERT INTO import_jobs(owner_id, channel, normalized_ref, state, paper_id)
+    VALUES ('first','web','PMC123','published',paper),('second','mcp','PMC123','existing',paper);
+  ASSERT (SELECT count(DISTINCT id)=2 AND count(DISTINCT owner_id)=2 FROM import_jobs WHERE paper_id=paper);
+  BEGIN
+    INSERT INTO import_jobs(channel, normalized_ref) VALUES ('web','PMC123');
+    RAISE EXCEPTION 'Missing receipt owner accepted';
+  EXCEPTION WHEN not_null_violation THEN NULL;
+  END;
   INSERT INTO pages VALUES (original,8,'94');
   INSERT INTO passages(version_id,first_page,last_page) VALUES (original,8,8) RETURNING id INTO passage;
   BEGIN
@@ -74,5 +83,22 @@ BEGIN
     JOIN pages v ON v.version_id=p.version_id AND v.page_no=p.first_page WHERE m.reply_id=reply);
   INSERT INTO citations(source,record_id,citing_id,entry) VALUES('pmc','2',paper,'Unresolved');
   ASSERT EXISTS (SELECT FROM citations WHERE cited_id IS NULL);
+  INSERT INTO papers(title) VALUES ('Earlier study') RETURNING id INTO cited;
+  INSERT INTO citations(source,record_id,citing_id,citing_version,entry,cited_id)
+    VALUES ('pmc','2',paper,original,'Earlier study',cited);
+  ASSERT EXISTS (SELECT FROM citations WHERE cited_id=cited AND citing_id=paper AND citing_version=original);
+  BEGIN
+    INSERT INTO citations(source,record_id,citing_id,entry) VALUES ('pmc','2',cited,'Wrong source');
+    RAISE EXCEPTION 'Source from another paper accepted';
+  EXCEPTION WHEN foreign_key_violation THEN NULL;
+  END;
+  BEGIN
+    INSERT INTO source_records(source,record_id,paper_id,source_url,metadata)
+      VALUES ('pmc','3',cited,'fixture','{}');
+    INSERT INTO citations(source,record_id,citing_id,citing_version,entry)
+      VALUES ('pmc','3',cited,original,'Wrong version');
+    RAISE EXCEPTION 'Version from another paper accepted';
+  EXCEPTION WHEN foreign_key_violation THEN NULL;
+  END;
   ASSERT NOT EXISTS (SELECT FROM relationship_assertions);
 END $$;

@@ -1,6 +1,6 @@
 # Implementation stages
 
-**Current checkpoint — stage 4, manual database review pending.** Stage 5 has shared Zod fields and request and response validation in the web and API adapters. Provider-specific reference validation and import logic are pending. No paper has been imported. No application is running.
+**Current checkpoint — stage 4 database checks complete.** Stage 5 has shared Zod fields and request and response validation in the web and API adapters. Provider-specific reference validation and import logic are pending. No paper has been imported. No application is running.
 
 Use this file for status and acceptance criteria. [PLAN.md](PLAN.md) defines the product. [ENGINEERING.md](ENGINEERING.md) defines package ownership. [IMPORT.md](IMPORT.md) describes the import process.
 
@@ -11,7 +11,7 @@ Use this file for status and acceptance criteria. [PLAN.md](PLAN.md) defines the
 | 1. Workspace | `533358a` created the workspace. `22ce86d` added the API and contracts. A frozen install and type check pass with three apps and five shared packages. | None |
 | 2. Quality | `df400db` added lint and hooks. `22ce86d` narrowed the ban to useEffect. Policy tests cover 64 package pairs, private paths, cycles, prohibited and permitted hooks. | None |
 | 3. CI | `3b789b6` added the [workflow](.github/workflows/ci.yml). Stage 4 added PostgreSQL. Local checks pass. | Verify the hosted run after publication. No remote is configured. |
-| 4. Database | Review the named Drizzle modules in packages/db/src. Tests cover fresh installation, replay, tag translation, constraints and old page references. | Record the owner's manual review before continuing implementation. |
+| 4. Database | Review the named Drizzle modules in packages/db/src. Tests cover fresh installation, replay, tag translation, constraints and old page references. | The owner requested work through stage 5. Manual sign-off is separate. |
 
 Later commits selected TanStack Start for web and Elysia on Bun for the API. The worker will run separately on Bun. The repository, client, backend and contracts skills exist. One Elysia application registers six GET routes and one POST route with injected services. Elysia resolves the request actor through an injected credential verifier for protected routes. A listening service, production credential verification and database queries are pending. Keep service checks until PostgreSQL tests cover resource selection and ownership.
 
