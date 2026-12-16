@@ -4,7 +4,7 @@ The application owns the import process. A provider owns the details of its exte
 
 ## Implementation status
 
-The [public contracts](packages/contracts/src/index.ts) and [internal request](packages/core/src/index.ts) are TypeScript types. The following interfaces are design examples. Runtime validation, provider adapters and jobs are pending. See [stage 5](STAGES.md) for the next acceptance checks.
+The [public contracts](packages/contracts/src/index.ts) and [internal request](packages/core/src/index.ts) are TypeScript types. The following interfaces are design examples. Initial Zod validators exist. Provider-specific validation, adapters and jobs are pending. See [stage 5](STAGES.md) for the next acceptance checks.
 
 ## Bridge
 
@@ -59,7 +59,7 @@ A missing field means unknown. Keep partial records for enrichment. Do not overw
 
 1. Derive actor and channel on the server. Accept approved identifiers or HTTPS links only. Parse a known identifier and use a configured provider endpoint. Check download and redirect destinations against the approved hosts. Reject unknown inputs. Keep unrestricted file uploads outside this flow.
 2. Resolve and enrich by exact identifiers. Start with PMC and Crossref. If no terms match, try available enrichment by DOI. Keep weak title matches separate. Hold conflicting identifiers for review.
-3. Apply packages/db/migrate.sql. Load categories.csv, tags.csv and mappings.csv in that order. Read a blank category as NULL. Match source + vocabulary + key. Preserve code case. For label keys use Unicode NFC, trim, collapse spaces and case-fold. Keep original labels. For a coded term retain its ID and use the label fallback only when no code mapping exists.
+3. Follow the [Drizzle migration guide](packages/db/README.md) during setup. Load categories.csv, tags.csv and mappings.csv in that order. Read a blank category as NULL. Match source + vocabulary + key. Preserve code case. For label keys use Unicode NFC, trim, collapse spaces and case-fold. Keep original labels. For a coded term retain its ID and use the label fallback only when no code mapping exists.
 4. Combine distinct tags and categories across linked records. A topic implies its parent category. A design does not. Leave unknown terms in resolved_terms with a null target. Never display raw terms as public tags. Group unknowns by frequency. A mapping change updates the view for all matching records. Keep manual overrides separate. A missing tag does not block publication.
 5. For the pilot, publish original journal PDFs only when [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) and any material exclusions have been checked. Keep attribution, source, notices and licence with each version. Hold unclear rights or missing files. Do not transfer licence evidence across versions.
 6. Store the unchanged PDF by hash. Extract text locally by page. Enforce unique source IDs and version hashes per paper. In one transaction link records, terms and versions to the paper and create its board only if absent. Concurrent retries return the existing paper. A new version preserves old page references.

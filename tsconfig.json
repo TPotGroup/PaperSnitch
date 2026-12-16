@@ -11,5 +11,6 @@
     "jsx": "preserve",
     "noEmit": true
   },
-  "include": ["apps/**/*", "packages/**/*"]
+  "include": ["apps/**/*", "packages/**/*"],
+  "exclude": ["packages/db"]
 }

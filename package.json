@@ -7,7 +7,7 @@
     "node": "24.x"
   },
   "scripts": {
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc -p packages/db --noEmit",
     "verify": "pnpm format:check && pnpm lint && pnpm verify:push && pnpm test:taxonomy",
     "prepare": "husky",
     "lint": "eslint . --max-warnings 0",
@@ -15,11 +15,17 @@
     "check:boundaries": "node scripts/boundaries.mjs",
     "test": "node --test tests/*.test.mjs",
     "test:taxonomy": "bash scripts/test-db.sh",
-    "verify:push": "pnpm typecheck && pnpm check:boundaries && pnpm test",
-    "verify:ci": "pnpm verify"
+    "verify:push": "pnpm typecheck && pnpm check:boundaries && pnpm test && pnpm test:contracts",
+    "verify:ci": "pnpm verify && node packages/db/review.mjs --check",
+    "db:generate": "pnpm --filter @papersnitch/db exec drizzle-kit generate",
+    "db:migrate": "node packages/db/migrate.mjs",
+    "db:studio": "pnpm --filter @papersnitch/db exec drizzle-kit studio",
+    "test:contracts": "pnpm --filter @papersnitch/db exec node --import tsx --test validation.test.mjs",
+    "db:diagram": "node packages/db/review.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@types/node": "^24.19.5",
     "eslint": "^10.17.0",
     "husky": "^9.1.7",
     "lint-staged": "^16.4.0",

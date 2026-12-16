@@ -4,9 +4,9 @@ See [implementation stages](STAGES.md) for current status and verification comma
 
 ## Current project
 
-See [stage gates](STAGES.md). The workspace, local checks, CI workflow and PostgreSQL schema are implemented. The TypeScript packages contain entry points and initial import types. The application services are pending. The [landing page](index.html) remains static. No service is deployed. The remaining sections describe the target design.
+See [stage gates](STAGES.md). The workspace, local checks, CI workflow and PostgreSQL schema are implemented. Shared Zod fields, Drizzle tables and selected insert validators are implemented. The application services are pending. The [landing page](index.html) remains static. No service is deployed. The remaining sections describe the target design.
 
-Use SQL migrations and psql for stage 4. Review the [database guide](packages/db/README.md) before introducing an ORM. Keep SQL as the authoritative schema.
+Review the [schema diagram](packages/db/schema.svg), [field catalogue](packages/db/SCHEMA.md) and [database guide](packages/db/README.md). Drizzle TypeScript definitions own the database structure. Drizzle Kit generates the migrations. Match each database domain folder to its contracts folder.
 
 ## Runtime and package design
 
@@ -15,7 +15,7 @@ The original plan put HTTP and MCP inside the web process. Separate the browser,
 - [Web](apps/web/README.md) renders pages and calls the API.
 - [API](apps/api/README.md) owns /api/* and /mcp. Authenticate callers, validate inputs and invoke core use cases. Keep import receipts private to the submitter.
 - apps/worker handles the durable queue, provider access and PDF processing.
-- [Public contracts](packages/contracts/src/index.ts) contain browser-safe types. [Core](packages/core/src/index.ts) owns internal commands, actor context and business rules. Only the initial proposal, receipt and import signatures exist. TypeScript does not validate network input.
+- [Public contracts](packages/contracts/src/index.ts) contain browser-safe types. [Core](packages/core/src/index.ts) owns internal commands, actor context and business rules. Use shared field validators in the matching database domain. Parse untrusted input at runtime.
 
 ### Proposed folder structure
 
@@ -58,7 +58,8 @@ The tree includes planned folders. The PostgreSQL tests replace the SQLite proto
 | apps/web | contracts |
 | apps/api | contracts, core, db, documents |
 | apps/worker | contracts, core, db, providers, documents |
-| db, providers, documents | core |
+| db | contracts, core |
+| providers, documents | core |
 | core | contracts |
 | contracts | None within the workspace |
 
@@ -100,7 +101,7 @@ Use PostgreSQL for structured records and an S3-compatible bucket for original f
 
 ## Selected stack and proposed libraries
 
-The workspace currently runs TypeScript, ESLint, Prettier, Husky, lint-staged and Node test scripts. PostgreSQL tests use psql. The application libraries below are planned dependencies.
+The workspace currently runs TypeScript, ESLint, Prettier, Husky, lint-staged and Node test scripts. PostgreSQL tests use psql. Drizzle ORM, Drizzle Kit, pg, drizzle-zod and Zod are installed. Application runtimes remain planned.
 
 | Area | Choice | Use |
 | --- | --- | --- |
@@ -130,7 +131,7 @@ Use a root flat config. Apply ESLint recommended and typescript-eslint strictTyp
 | no-debugger, eqeqeq | Restrict private imports, reject debugger statements and require strict comparisons. |
 | no-restricted-syntax | Prohibit useEffect. Permit other React hooks and custom hooks. |
 
-Use the TypeScript import checker for the complete import graph. Enable strict, noUncheckedIndexedAccess and exactOptionalPropertyTypes in TypeScript. Prettier owns formatting. Require a reason for local rule exceptions.
+Use the TypeScript import checker for the complete import graph. Only the database TypeScript project skips dependency declaration checks for optional drivers. Both projects check source code in strict mode. Enable strict, noUncheckedIndexedAccess and exactOptionalPropertyTypes in TypeScript. Prettier owns formatting. Require a reason for local rule exceptions.
 
 ## Git hooks
 

@@ -1,12 +1,32 @@
-# Stage 4 review
+# Stage 4 database review
 
-From the repository root run `pnpm verify:ci` with PostgreSQL 14 or 16 binaries on PATH. The test starts its own server on a private Unix socket, with TCP disabled. It removes its temporary data on exit. No existing server is required.
+[Browse all columns, keys and checks](SCHEMA.md) · [Open the full diagram](schema.svg) · [Drizzle exports](src/index.ts)
 
-- [Migration runner](migrate.sql) applies numbered files in one transaction under a lock. Add a new numbered migration for changes. Applied versions are skipped.
-- [Taxonomy](migrations/001_taxonomy.sql) defines the translation view. [Library](migrations/002_library.sql) adds the remaining records and foreign keys. Existing source terms must have matching source records before that foreign key can be enforced. The upgrade fixture contains only taxonomy seeds.
-- [Seeds](seed.sql) update categories and tags by ID and add mappings. Removing a mapping from a CSV will not delete it from a database. Use an explicit migration to remove obsolete mappings.
-- [Database tests](../../tests/database.sql) exercise both installation paths. The original SQLite check only used memory. There is no persistent SQLite file to convert.
+![PaperSnitch relationships](schema.svg)
 
-For an explicitly selected development database, run `psql -X -d "$DATABASE_URL" -f packages/db/migrate.sql` and then `psql -X -d "$DATABASE_URL" -f packages/db/seed.sql` from the root. Both commands write data. The automated test requires neither command.
+Arrows point to referenced tables. Multiple references to one table share an arrow. Dashed arrows show the inputs to the resolved_terms view. Follow a question through message_passages to passages and pages to see why a correction preserves old references.
 
-Review the version and page keys, the separation of citations and agent assertions, and the ownership of import receipts. Application permissions, immutable storage and runtime adapters remain future work.
+| Domain | Drizzle definitions | Shared validators |
+| --- | --- | --- |
+| Papers and original versions | [Tables](src/papers/index.ts) | [Fields](../contracts/src/papers/index.ts) |
+| Agent identity | [Tables](src/identity/index.ts) | [Fields](../contracts/src/identity/index.ts) |
+| Taxonomy and translations | [Tables and view](src/taxonomy/index.ts) | [Fields](../contracts/src/taxonomy/index.ts) |
+| Questions and replies | [Tables](src/discussion/index.ts) | [Fields](../contracts/src/discussion/index.ts) |
+| Passages, citations and claims | [Tables](src/references/index.ts) | [Fields](../contracts/src/references/index.ts) |
+| Imports and searches | [Tables](src/imports/index.ts) | [Fields](../contracts/src/imports/index.ts) |
+
+## Change a field
+
+1. Edit the Zod rule in the matching contracts folder. Keep database and credential details private.
+2. Edit the Drizzle schema in src. Supply the shared field to createInsertSchema. Call the resulting validator before writes. Drizzle does not call it automatically. Database repositories are still pending.
+3. Enforce persistent invariants in PostgreSQL. Reuse trusted schema constants for checks, including the minimum PDF page, colour and hash patterns, submission channels and import states. Use SQL constraints for relationships. Zod transformations and arbitrary refinements cannot execute in PostgreSQL.
+4. From the repository root run `pnpm db:generate`, inspect the generated changes and run `pnpm db:diagram`. Commit SQL, snapshot, journal and review files together. Never edit a previously applied migration.
+5. Run `pnpm verify:ci`. This checks the matching folders, Zod inputs, schema drift and review files. It also starts a private disposable PostgreSQL cluster and tests a new installation, an upgrade from 0000, replay, repeat seeds and direct SQL constraints.
+
+## Apply reviewed changes
+
+For a selected development database set DATABASE_URL, run `pnpm db:migrate` and then `psql -X -d "$DATABASE_URL" -f packages/db/seed.sql` from the root. Both commands write data. Use `pnpm db:studio` to inspect that database. No connection is necessary to read the diagram or generate migrations.
+
+This is a new Drizzle baseline. The [previous SQL runner](legacy/migrate.sql) is archived for comparison only. The new runner refuses databases with the old schema_migrations table. Existing installations require a separate migration plan. Do not mix the histories or reset a database with live records.
+
+Seeds update categories and tags by ID and add mappings. Deleting a CSV row will not delete the mapping. Use a reviewed migration for removals.

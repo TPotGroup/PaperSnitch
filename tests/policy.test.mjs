@@ -16,7 +16,7 @@ test('all workspace pairs and private imports', () => {
   for (const from of names)
     for (const to of names) {
       const ok =
-        (['api', 'web', 'worker', 'core'].includes(from) &&
+        (['api', 'web', 'worker', 'core', 'db'].includes(from) &&
           to === 'contracts') ||
         (!['web', 'core', 'contracts'].includes(from) && to === 'core') ||
         (['api', 'worker'].includes(from) &&

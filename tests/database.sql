@@ -10,7 +10,7 @@ DECLARE
   other_question uuid;
   reply uuid;
 BEGIN
-  ASSERT (SELECT count(*)=2 FROM schema_migrations);
+  ASSERT (SELECT count(*)>=2 FROM drizzle.__drizzle_migrations);
   ASSERT (SELECT count(*)=22 FROM categories);
   ASSERT (SELECT count(*)=48 FROM tags);
   ASSERT (SELECT count(*)=10 FROM term_mappings);
@@ -39,6 +39,16 @@ BEGIN
   END;
   INSERT INTO paper_versions(paper_id,sha256,object_key,origin_url,licence_url,attribution)
     VALUES (paper,repeat('a',64),'first','fixture','fixture','test') RETURNING id INTO original;
+  BEGIN
+    INSERT INTO pages VALUES (original,0,'invalid');
+    RAISE EXCEPTION 'Invalid page accepted';
+  EXCEPTION WHEN check_violation THEN NULL;
+  END;
+  BEGIN
+    INSERT INTO import_jobs(owner_id, channel, normalized_ref, state) VALUES ('owner','web','test','published');
+    RAISE EXCEPTION 'Publication without a paper accepted';
+  EXCEPTION WHEN check_violation THEN NULL;
+  END;
   INSERT INTO pages VALUES (original,8,'94');
   INSERT INTO passages(version_id,first_page,last_page) VALUES (original,8,8) RETURNING id INTO passage;
   BEGIN

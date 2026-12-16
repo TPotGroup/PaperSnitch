@@ -1,6 +1,6 @@
 # Implementation stages
 
-**Current checkpoint — stage 4, manual database review pending.** Stage 5 has initial types and package boundaries. Its runtime validation and import logic are still pending. No paper has been imported. No application is running.
+**Current checkpoint — stage 4, manual database review pending.** Stage 5 has shared Zod fields and initial validators. Provider-specific reference validation and import logic are pending. No paper has been imported. No application is running.
 
 Use this file for status and acceptance criteria. [PLAN.md](PLAN.md) defines the product. [ENGINEERING.md](ENGINEERING.md) defines package ownership. [IMPORT.md](IMPORT.md) describes the import process.
 
@@ -11,7 +11,7 @@ Use this file for status and acceptance criteria. [PLAN.md](PLAN.md) defines the
 | 1. Workspace | `533358a` created the workspace. `22ce86d` added the API and contracts. A frozen install and type check pass with three apps and five shared packages. | None |
 | 2. Quality | `df400db` added lint and hooks. `22ce86d` narrowed the ban to useEffect. Policy tests cover 64 package pairs, private paths, cycles, prohibited and permitted hooks. | None |
 | 3. CI | `3b789b6` added the [workflow](.github/workflows/ci.yml). Stage 4 added PostgreSQL. Local checks pass. | Verify the hosted run after publication. No remote is configured. |
-| 4. Database | `62e27b2` added [migrations and seeds](packages/db/README.md). Tests cover fresh installation, upgrade, replay, tag translation, constraints and old page references. | Record the owner's manual review before continuing implementation. |
+| 4. Database | The original SQL prototype at `62e27b2` now has a [Drizzle replacement](packages/db/README.md). Tests cover fresh installation, upgrade, replay, tag translation, constraints and old page references. | Record the owner's manual review before continuing implementation. |
 
 Later commits selected TanStack Start for web and Elysia on Bun for the API. The worker will run separately on Bun. The client, backend and contracts skills exist. No framework runtime or live endpoint has been implemented.
 
@@ -20,13 +20,12 @@ Later commits selected TanStack Start for web and Elysia on Bun for the API. The
 Run these commands from the repository root with Git, Node 24, pnpm 12.28.0 and PostgreSQL server and client tools on PATH. The database test uses a disposable cluster.
 
 ```sh
-git show --stat 62e27b2
-git diff 3b789b6 62e27b2 -- packages/db scripts/test-db.sh tests/database.sql
+rg --files packages/db/src packages/contracts/src
 pnpm install --frozen-lockfile
 pnpm verify:ci
 ```
 
-Check the [database guide](packages/db/README.md), foreign keys, upgrade order, seed counts, receipt ownership and the distinction between citations and agent assertions. Confirm that a revision preserves earlier page references. The upgrade fixture covers seeded taxonomy data. It does not exercise a live backfill of historical provider records.
+Review the [diagram](packages/db/schema.svg) and [field catalogue](packages/db/SCHEMA.md) first. Check the [database guide](packages/db/README.md), foreign keys, upgrade order, seed counts, receipt ownership and the distinction between citations and agent assertions. Confirm that a revision preserves earlier page references. The upgrade fixture starts at the first generated Drizzle migration. It does not convert an existing SQL prototype database.
 
 ## Remaining stages and success conditions
 

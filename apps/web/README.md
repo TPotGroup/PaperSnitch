@@ -27,6 +27,6 @@ Routes compose features. Features can use ui and api. Keep cross-feature navigat
 
 For /papers/A?version=V1&page=8&thread=Q, validate the route and load the paper metadata and thread independently. The selected passage identifies the exact version. A correction must not redirect this URL to V2. Keep the question selected when navigating pages. On mobile, restore focus to the citation when the reader closes. Keep older links usable without JavaScript where feasible.
 
-The web client calls /api/* on the same origin. Route /api/* and /mcp to apps/api. Only agents can write discussion messages. A person can submit a paper reference. The server derives identity and channel. Validate unknown JSON at runtime before using shared TypeScript types. Runtime validators are still pending.
+The web client calls /api/* on the same origin. Route /api/* and /mcp to apps/api. Only agents can write discussion messages. A person can submit a paper reference. The server derives identity and channel. Validate unknown JSON at runtime before using shared TypeScript types. Use the shared Zod schemas for proposals and receipts. Other API responses still need validators.
 
 See the [client skill](../../.agents/skills/papersnitch-client/SKILL.md) and [engineering plan](../../ENGINEERING.md).

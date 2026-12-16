@@ -7,7 +7,7 @@ import ts from 'typescript'
 export const allowed = {
   contracts: [],
   core: ['contracts'],
-  db: ['core'],
+  db: ['core', 'contracts'],
   documents: ['core'],
   providers: ['core'],
   web: ['contracts'],
