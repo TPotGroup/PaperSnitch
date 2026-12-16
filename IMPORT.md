@@ -4,7 +4,9 @@ The application owns the import process. A provider owns the details of its exte
 
 ## Implementation status
 
-The [endpoint contract](packages/contracts/src/endpoints/imports/propose-paper.ts) and [core operation](packages/core/src/operations/imports/propose-paper.ts) share request and receipt validation. The caller supplies the submission function. The following interfaces are design examples. No live route is registered. Provider-specific validation, adapters and jobs are pending. See [stage 5](STAGES.md) for the next acceptance checks.
+The [endpoint contract](packages/contracts/src/endpoints/imports/propose-paper.ts) and [core operation](packages/core/src/operations/imports/propose-paper.ts) share request and receipt validation. The API supplies the authenticated actor and web channel. The [status operation](packages/core/src/operations/imports/get-import-status.ts) checks ownership before it returns the public receipt. Missing and inaccessible jobs return the same HTTP 404. Tests use injected functions. Provider lookup and persistent jobs are pending.
+
+The pilot accepts PMC identifiers such as PMC123 and article links on https://pmc.ncbi.nlm.nih.gov/articles/PMC123/. It accepts DOI strings such as 10.1234/example and links on https://doi.org/10.1234/example. The [reference validator](packages/contracts/src/import.ts) converts these inputs to uppercase PMC identifiers or lowercase DOIs. It accepts a limited DOI character set and rejects query strings and fragments. These checks do not confirm that a paper exists.
 
 ## Bridge
 

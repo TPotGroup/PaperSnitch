@@ -9,7 +9,30 @@ export const importState = z.enum([
   ...successfulState.options,
   ...otherState.options,
 ])
-export const reference = z.string().trim().min(1)
+const pmc = /^PMC[1-9]\d*$/i
+const pmcLink = /^https:\/\/pmc\.ncbi\.nlm\.nih\.gov\/articles\/([^/]+)\/?$/i
+const doi = /^(?:https:\/\/doi\.org\/)?(10\.\d{4,9}\/[a-z0-9._;()/:+-]+)$/i
+
+export const reference = z
+  .string()
+  .trim()
+  .transform((value, ctx) => {
+    const article = pmcLink.exec(value)?.[1] ?? value
+    if (pmc.test(article)) return article.toUpperCase()
+    const identifier = doi.exec(value)?.[1]
+    if (
+      identifier &&
+      !identifier
+        .split('/')
+        .some((part) => !part || part === '.' || part === '..')
+    )
+      return identifier.toLowerCase()
+    ctx.addIssue({
+      code: 'custom',
+      message: 'Expected a PMC identifier, DOI or approved HTTPS link',
+    })
+    return z.NEVER
+  })
 export const paperProposal = z.strictObject({ ref: reference })
 export const jobId = z.uuid()
 export const importReceipt = z.union([

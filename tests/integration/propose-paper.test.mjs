@@ -27,8 +27,8 @@ const services = {
 test('one application registers all routes and resolves identity per request', async () => {
   const app = createApi({
     ...services,
-    authenticate: async (request) => ({
-      id: request.method === 'POST' ? 'first' : 'second',
+    authenticate: async () => ({
+      id: 'first',
       kind: 'operator',
     }),
     submit: async (command) => {
@@ -40,9 +40,9 @@ test('one application registers all routes and resolves identity per request', a
       return receipt
     },
     getImportStatus: async (input, actorId) => {
-      assert.equal(actorId, 'second')
+      assert.equal(actorId, 'first')
       assert.deepEqual(input, { jobId })
-      return receipt
+      return { ownerId: actorId, receipt }
     },
     listTags: async () => ({ categories: [], tags: [] }),
   })
@@ -57,6 +57,10 @@ test('both boundaries reject invalid input before side effects', async () => {
   const app = createApi(services)
   for (const bad of [
     { ref: ' ' },
+    { ref: 'http://doi.org/10.1234/abc' },
+    { ref: 'https://pmc.ncbi.nlm.nih.gov.example/articles/PMC123/' },
+    { ref: 'PMC0' },
+    { ref: '10.1234/' },
     { ref: 'PMC123', actorId: 'someone' },
     { ref: 'PMC123', channel: 'mcp' },
   ]) {
@@ -117,7 +121,10 @@ test('concurrent requests have independent actors', async () => {
       id: req.headers.get('actor'),
       kind: 'operator',
     }),
-    getImportStatus: async (_, actorId) => ({ ...receipt, reason: actorId }),
+    getImportStatus: async (_, actorId) => ({
+      ownerId: actorId,
+      receipt: { ...receipt, reason: actorId },
+    }),
   })
   const actors = ['first', 'second']
   const results = await Promise.all(

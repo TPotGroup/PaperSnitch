@@ -7,7 +7,13 @@ import type {
   listTags,
   PaperProposal,
 } from '@papersnitch/contracts'
-import { importOne, NotFoundError, type SubmitImport } from '@papersnitch/core'
+import {
+  importOne,
+  NotFoundError,
+  readImportStatus,
+  type ReadImport,
+  type SubmitImport,
+} from '@papersnitch/core'
 import type { Actor, Authenticate } from './middleware/authentication.ts'
 
 type Output<S> = S extends { parse: (input: unknown) => infer T } ? T : unknown
@@ -17,19 +23,14 @@ type Query<C> = C extends { query: infer Q } ? Output<Q> : unknown
 type Input<C> = C extends { params: unknown }
   ? Params<C> & Fields<Query<C>>
   : Query<C>
-type Reader<
-  C extends { response: unknown },
-  Missing = never,
-  Context extends unknown[] = [],
-> = (
+type Reader<C extends { response: unknown }, Missing = never> = (
   input: Input<C>,
-  ...context: Context
 ) => Promise<Output<C['response']> | Missing>
 
 export type Dependencies = {
   authenticate: Authenticate
   submit: SubmitImport
-  getImportStatus: Reader<typeof getImportStatus, null, [actorId: string]>
+  getImportStatus: ReadImport
   getPaper: Reader<typeof getPaper, null>
   getThread: Reader<typeof getThread, null>
   listQuestions: Reader<typeof listQuestions>
@@ -46,11 +47,8 @@ export function createServices(deps: Dependencies) {
   return {
     proposePaper: (body: PaperProposal, actor: Actor) =>
       importOne(body, { actorId: actor.id, channel: 'web' }, deps.submit),
-    async getImportStatus(input: Input<typeof getImportStatus>, actor: Actor) {
-      const result = found(await deps.getImportStatus(input, actor.id))
-      if (result.jobId !== input.jobId) throw new Error('Wrong job')
-      return result
-    },
+    getImportStatus: (input: Input<typeof getImportStatus>, actor: Actor) =>
+      readImportStatus(input, actor.id, deps.getImportStatus),
     async getThread(input: Input<typeof getThread>) {
       const result = found(await deps.getThread(input))
       if (

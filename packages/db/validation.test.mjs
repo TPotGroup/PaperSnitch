@@ -39,10 +39,10 @@ test('one-based page range at both boundaries', () => {
   )
 })
 test('job completion and public receipt require a paper', () => {
-  const job = { ownerId: 'owner', channel: 'web', normalizedRef: 'example' }
+  const job = { ownerId: 'owner', channel: 'web', normalizedRef: 'PMC123' }
   assert.ok(insertImportJob.safeParse(job).success)
   assert.equal(
-    proposePaper.body.safeParse({ ref: 'example', actorId: id }).success,
+    proposePaper.body.safeParse({ ref: 'PMC123', actorId: id }).success,
     false,
   )
   for (const state of ['published', 'existing']) {
