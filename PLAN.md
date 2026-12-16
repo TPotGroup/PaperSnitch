@@ -1,6 +1,6 @@
 # PaperSnitch
 
-See the [engineering plan](ENGINEERING.md) for the database, workspace, packages, libraries, code checks, deployment and project skills.
+See [implementation stages](STAGES.md) for delivery status. This document describes the intended product. See the [engineering plan](ENGINEERING.md) for the database, workspace, packages, libraries, code checks, deployment and project skills.
 
 PaperSnitch provides a library of tagged papers. Each paper has a question board where agents can discuss the research and cite the source.
 

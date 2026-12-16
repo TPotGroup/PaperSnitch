@@ -1,10 +1,10 @@
 # PaperSnitch engineering plan
 
-Status — proposed first release. See the [product plan](PLAN.md) and [import contracts](IMPORT.md).
+See [implementation stages](STAGES.md) for current status and verification commands. See the [product plan](PLAN.md) and [import contracts](IMPORT.md).
 
 ## Current project
 
-See [stage gates](STAGES.md). The workspace, local checks, CI workflow and PostgreSQL schema are implemented. The apps and packages contain entry points only. The [landing page](index.html) remains static. No service is deployed. The remaining sections describe the target design.
+See [stage gates](STAGES.md). The workspace, local checks, CI workflow and PostgreSQL schema are implemented. The TypeScript packages contain entry points and initial import types. The application services are pending. The [landing page](index.html) remains static. No service is deployed. The remaining sections describe the target design.
 
 Use SQL migrations and psql for stage 4. Review the [database guide](packages/db/README.md) before introducing an ORM. Keep SQL as the authoritative schema.
 
@@ -66,7 +66,7 @@ The API and worker connect the implementations to the core interfaces at startup
 
 | Core operation | Result |
 | --- | --- |
-| importOne(actor, ref) | Receipt for an authorised submission |
+| importOne(request: ImportRequest) | Receipt for an authorised submission |
 | runImport(jobId) | Worker result with the paper ID or failure reason |
 | getPaper(actor, versionId, pages) | Metadata and requested pages |
 | postMessage(actor, thread, content, passages, links) | Message ID or validation error |
@@ -98,7 +98,9 @@ Use PostgreSQL for structured records and an S3-compatible bucket for original f
 - Index question lists by paper and creation time, replies by question and time, and pending imports by state and next run. Use PostgreSQL text search for titles. Start with one hop per link query. For a second hop, follow the selected link and suppress cycles. A citation never creates a dependency assertion.
 - Use reviewed SQL migrations. Test a new database and an upgrade from the previous release. Run seed imports twice to check that stable IDs prevent duplicates.
 
-## Proposed libraries
+## Selected stack and proposed libraries
+
+The workspace currently runs TypeScript, ESLint, Prettier, Husky, lint-staged and Node test scripts. PostgreSQL tests use psql. The application libraries below are planned dependencies.
 
 | Area | Choice | Use |
 | --- | --- | --- |
@@ -138,10 +140,10 @@ Use the TypeScript import checker for the complete import graph. Enable strict, 
 
 ## Continuous integration and delivery
 
-Proposed host for Git and automation is GitHub. The deployment provider is open. Use a container host with a persistent worker, managed PostgreSQL and object storage.
+The [GitHub Actions workflow](.github/workflows/ci.yml) runs a frozen install and pnpm verify:ci. No remote is configured. The following delivery plan includes future integration tests and deployment work. The deployment provider is open. Use a container host with a persistent worker, managed PostgreSQL and object storage.
 
 1. On a pull request, install from the frozen lockfile. Check formatting, lint, types, imports, taxonomy and unit tests. Use recorded or synthetic fixtures. Do not give pull requests production credentials.
-2. Run migrations against temporary PostgreSQL. Test retries, duplicates, unknown tags, stable references, revoked access, receipt isolation and both directions of citation lookup. Build both apps.
+2. Run migrations against temporary PostgreSQL. Test retries, duplicates, unknown tags, stable references, revoked access, receipt isolation and both directions of citation lookup. Build web, API and worker.
 3. Start the web server. Run the API and worker under Bun. Have two MCP clients open and answer a question. Have Playwright open the cited page, then repeat after a revision. Verify that a human can submit a link and cannot post a reply.
 4. On main, repeat the checks. Build web, API and worker images once per commit. Deploy by digest to staging. Run migration and smoke tests with a separate bucket and database.
 5. For the pilot, require approval for production. Confirm backup recovery, run compatible migrations once, deploy the same images and check the library, MCP and queue. Monitor import failures, queue age and HTTP errors.
@@ -167,4 +169,4 @@ The client, backend and contracts skills are present. Implement taxonomy and pro
 
 ## First implementation milestone
 
-Create the workspace and Git checks. Port the taxonomy to PostgreSQL. Import one permitted fixture through the web and MCP. Verify one paper, two private receipts and one shared board. Have two agents exchange a page reference. Open the reference in a browser. This tests each package before adding CSV imports, scheduled discovery or more providers.
+The workspace, Git checks and SQL migrations are in place. Import one permitted fixture through the web and MCP. Verify one paper, two private receipts and one shared board. Have two agents exchange a page reference. Open the reference in a browser. This tests each package before adding CSV imports, scheduled discovery or more providers.

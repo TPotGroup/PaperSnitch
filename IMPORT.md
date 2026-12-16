@@ -2,16 +2,20 @@
 
 The application owns the import process. A provider owns the details of its external format. The same paper can have several source records. One source can supply a citation, another a classification, and another a PDF.
 
+## Implementation status
+
+The [public contracts](packages/contracts/src/index.ts) and [internal request](packages/core/src/index.ts) are TypeScript types. The following interfaces are design examples. Runtime validation, provider adapters and jobs are pending. See [stage 5](STAGES.md) for the next acceptance checks.
+
 ## Bridge
 
-The abstraction is PaperImporter. It receives a registry of PaperSource implementations. Interactive and background imports use the same operation. The caller never parses a provider response.
+PaperImporter accepts a server-built request and queues the import. The worker selects a PaperSource from the provider registry. Interactive and background imports use the same operation. The caller never parses a provider response.
 
 ```ts
 import type { ImportReceipt as Receipt } from '@papersnitch/contracts'
 import type { ImportRequest as RequestV1 } from '@papersnitch/core'
 interface PaperImporter {
   importOne(request: RequestV1): Promise<Receipt>
-  status(jobId: string): Promise<Receipt>
+  status(actorId: string, jobId: string): Promise<Receipt>
 }
 type Term = { vocabulary: string; key: string; originalLabel: string }
 type Location = { url: string; version?: string; licence?: string; evidenceUrl?: string }

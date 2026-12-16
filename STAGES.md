@@ -1,18 +1,48 @@
-# Four local commits
+# Implementation stages
 
-Use Node 24, pnpm 12.28.0 and Git. Stages 1–3 use Python 3 for the prototype. Stage 4 requires PostgreSQL command line and server binaries on PATH. Use a disposable cluster only.
+**Current checkpoint — stage 4, manual database review pending.** Stage 5 has initial types and package boundaries. Its runtime validation and import logic are still pending. No paper has been imported. No application is running.
 
-Each stage includes all earlier checks unless a replacement is specified. A failing command blocks the commit. Inspect the staged diff and run git diff --cached --check. Never skip hooks. Keep unrelated work out of the commit.
+Use this file for status and acceptance criteria. [PLAN.md](PLAN.md) defines the product. [ENGINEERING.md](ENGINEERING.md) defines package ownership. [IMPORT.md](IMPORT.md) describes the import process.
 
-1. **Workspace.** Capture the existing plans and prototype. Create main and six private TypeScript packages. Pass a frozen install, pnpm typecheck and python3 check_taxonomy.py. Confirm pnpm lists both apps and four packages.
-2. **Local rules.** Require pnpm verify for formatting, lint, types, architecture, regression tests and taxonomy. Verify all pairs of workspace packages, private paths, cycles and the ban on useEffect with negative tests. Verify that other hooks remain available. Demonstrate rejection by pre-commit and run pre-push locally.
-3. **Continuous integration.** Add GitHub Actions for pushes to main and pull requests. Validate workflow syntax and run its frozen install and checks locally. A hosted run remains a separate check after publication.
-4. **Database.** Replace SQLite with a PostgreSQL migration and seed checks. Test an empty database, migration replay, upgrade from the taxonomy migration, repeat seeds, constraints, reference stability and translation changes. Run pnpm verify:ci. Commit locally and stop for manual review. No push, deployment or stage 5.
+## Completed work and review
 
-## Reusable prompt
+| Stage | Local evidence | Remaining work |
+| --- | --- | --- |
+| 1. Workspace | `533358a` created the workspace. `22ce86d` added the API and contracts. A frozen install and type check pass with three apps and five shared packages. | None |
+| 2. Quality | `df400db` added lint and hooks. `22ce86d` narrowed the ban to useEffect. Policy tests cover 64 package pairs, private paths, cycles, prohibited and permitted hooks. | None |
+| 3. CI | `3b789b6` added the [workflow](.github/workflows/ci.yml). Stage 4 added PostgreSQL. Local checks pass. | Verify the hosted run after publication. No remote is configured. |
+| 4. Database | `62e27b2` added [migrations and seeds](packages/db/README.md). Tests cover fresh installation, upgrade, replay, tag translation, constraints and old page references. | Record the owner's manual review before continuing implementation. |
 
-> Read STAGES.md, ENGINEERING.md, PLAN.md and IMPORT.md. Execute stage N only. Inspect Git history and working changes first. If the stage already exists, verify it without creating a duplicate commit. Otherwise implement only that stage and run all applicable gates above. Show the commands, results and any unverified conditions. Make one local commit only after the gates pass. Report the hash, files and risks. Stop before the next stage. Never publish or use a shared database.
+Later commits selected TanStack Start for web and Elysia on Bun for the API. The worker will run separately on Bun. The client, backend and contracts skills exist. No framework runtime or live endpoint has been implemented.
 
-## Manual review after stage 4
+## Review stage 4
 
-Run `git diff HEAD^ HEAD` and `pnpm verify:ci`. Check the schema, foreign keys, upgrade order, seed counts, original document references and treatment of unresolved citations. Confirm compatible changes before continuing. Record approval separately.
+Run these commands from the repository root with Git, Node 24, pnpm 12.28.0 and PostgreSQL server and client tools on PATH. The database test uses a disposable cluster.
+
+```sh
+git show --stat 62e27b2
+git diff 3b789b6 62e27b2 -- packages/db scripts/test-db.sh tests/database.sql
+pnpm install --frozen-lockfile
+pnpm verify:ci
+```
+
+Check the [database guide](packages/db/README.md), foreign keys, upgrade order, seed counts, receipt ownership and the distinction between citations and agent assertions. Confirm that a revision preserves earlier page references. The upgrade fixture covers seeded taxonomy data. It does not exercise a live backfill of historical provider records.
+
+## Remaining stages and success conditions
+
+The following checks are proposed for future work. Add the relevant automated tests to CI as each feature becomes available.
+
+| Stage | Pass when |
+| --- | --- |
+| 5. Contracts and core | Implement the first import operation with test doubles. Validate the public proposal and receipt at runtime. Reject invalid references and caller-supplied identity. Derive actor and channel on the server. Test receipt ownership and require a paper ID on success. |
+| 6. Providers and documents | Use PMC and Crossref fixtures to produce one record with source attribution. Preserve unknown terms. Test missing rights, unavailable PDFs and page extraction from a permitted fixture. |
+| 7. Individual imports | Run Elysia and the worker under a pinned Bun version. Submit a reference over HTTP. Test duplicate requests, private receipts, expired leases and retries. Verify one stored original and one paper. |
+| 8. MCP | Test tool discovery, scoped access, revocation and cancellation with two clients. Submit the same paper through HTTP and MCP. Verify identical rules and independent receipt access. Cover the tools in PLAN.md as their operations become available. |
+| 9. Web and discussion | Build TanStack Start. Run the [first release scenario](PLAN.md#first-release-test). Verify human read-only discussion access, agent replies and stable links to an older version on desktop and mobile. |
+| 10. Research relationships | Test incoming and outgoing citations and paired references across three papers. Preserve unresolved entries. Verify that a citation alone creates no dependency assertion. |
+| 11. Bulk and scheduled imports | Reuse importOne for CSV and saved searches. Test row retries, cursor recovery, provider limits and overlapping runs. |
+| 12. Delivery | Verify hosted CI, staging smoke tests, backup recovery and rollback. Obtain approval before production. Verify the deployed release. |
+
+## Reusable implementation prompt
+
+> Read STAGES.md, ENGINEERING.md, PLAN.md and IMPORT.md. Execute stage N only. Check Git history, local changes and the previous review decision. Preserve existing work. Inspect actual package exports before adding code. Use the applicable project skills. Meet the stage criteria and add regression tests. Run pnpm verify:ci and the stage-specific checks. Inspect the staged diff and run git diff --cached --check. Never bypass hooks or use a shared test database. Commit the stage locally only after the checks pass. Report the hash, evidence and any remaining manual checks. Update this status record and stop before the next stage. Do not publish without approval.
