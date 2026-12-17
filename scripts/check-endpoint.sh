@@ -11,3 +11,6 @@ node_modules/.bin/tsc --noEmit
 node_modules/.bin/tsc -p apps/api --noEmit
 node_modules/.bin/tsc -p packages/db --noEmit
 node scripts/boundaries.mjs
+if [ -f "tests/database/$name.test.mjs" ]; then
+  bash scripts/test-db.sh
+fi

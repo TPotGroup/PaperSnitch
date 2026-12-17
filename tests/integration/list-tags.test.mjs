@@ -1,48 +1,27 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { checkPrivateOutput, testReader } from './readers.mjs'
+import { createApi } from '../../apps/api/src/api.ts'
+import { listTags } from '../../packages/contracts/public.ts'
+import { createDatabase } from '../../packages/db/public.ts'
 
-test('lists tags and categories', async () => {
-  let calls = 0
-  const app = testReader('listTags', async () => {
-    calls++
-    return {
-      categories: [
-        { id: 'c', label: 'Science', emoji: '🔬', color: '#123456' },
-      ],
-      tags: [
-        {
-          id: 't',
-          label: 'Study',
-          emoji: '📚',
-          color: '#abcdef',
-          group: 'topic',
-          categoryId: 'c',
-        },
-      ],
-    }
-  })
-  const response = await app.handle(
-    new globalThis.Request('http://localhost/api/tags'),
+test('the public API only registers the tags route', async () => {
+  const db = createDatabase({ DATABASE_URL: 'postgresql://localhost/test' })
+  const app = createApi(db)
+  await db.$client.end()
+  assert.deepEqual(
+    app.routes.map(({ method, path }) => [method, path]),
+    [['GET', listTags.path]],
   )
-  assert.equal(response.status, 200)
-  assert.equal((await response.json()).tags.length, 1)
-  assert.equal(calls, 1)
-})
-test('rejects invalid query without reader call', async () => {
-  let calls = 0
-  const app = testReader('listTags', async () => {
-    calls++
-    return { categories: [], tags: [] }
-  })
-  const response = await app.handle(
-    new globalThis.Request('http://localhost/api/tags?unexpected=x'),
-  )
-  assert.equal(response.status, 422)
-  assert.equal(calls, 0)
+  const get = (path) =>
+    app.handle(new globalThis.Request('http://localhost' + path))
+  assert.equal((await get('/api/papers')).status, 404)
+  assert.equal((await get('/api/tags?unexpected=x')).status, 422)
+  const response = await get('/api/tags')
+  assert.equal(response.status, 500)
+  assert.equal(await response.text(), 'Internal error')
 })
 
-test('rejects invalid tag categories and private results', async () => {
+test('rejects invalid tag categories and private results', () => {
   const tag = {
     id: 'memory',
     group: 'topic',
@@ -51,21 +30,15 @@ test('rejects invalid tag categories and private results', async () => {
     emoji: '🧠',
     color: '#abcdef',
   }
-  for (const item of [
-    tag,
-    { ...tag, categoryId: 'missing' },
-    { ...tag, group: 'design', categoryId: 'health' },
-  ]) {
-    const app = testReader('listTags', async () => ({
+  for (const result of [
+    { categories: [], tags: [tag] },
+    { categories: [], tags: [{ ...tag, categoryId: 'missing' }] },
+    {
       categories: [],
-      tags: [item],
-    }))
-    const response = await app.handle(
-      new globalThis.Request('http://localhost/api/tags'),
-    )
-    assert.equal(response.status, 500)
-    assert.doesNotMatch(await response.text(), /secret/)
+      tags: [{ ...tag, group: 'design', categoryId: 'health' }],
+    },
+    { categories: [], tags: [], ownerId: 'private-value' },
+  ]) {
+    assert.equal(listTags.response.safeParse(result).success, false)
   }
 })
-
-checkPrivateOutput('listTags', '/api/tags', { categories: [], tags: [] })

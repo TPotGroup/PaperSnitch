@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { readdirSync } from 'node:fs'
 import test from 'node:test'
 import { passageRange, proposePaper } from '@papersnitch/contracts'
+import { createDatabase } from './src/connection/database.ts'
 import * as discussionSchema from './src/discussion.ts'
 import * as identitySchema from './src/identity.ts'
 import * as importSchema from './src/import.ts'
@@ -93,4 +94,22 @@ test('Drizzle definitions match the latest generated migration', async () => {
     await generateMigration(snapshot, generateDrizzleJson(schema)),
     [],
   )
+})
+
+test('requires a PostgreSQL URL before pool creation', async () => {
+  for (const source of [
+    {},
+    ...[
+      '',
+      '  ',
+      'invalid',
+      'https://localhost/test',
+      'postgres:missing-host',
+    ].map((DATABASE_URL) => ({ DATABASE_URL })),
+  ])
+    assert.throws(() => createDatabase(source), { name: 'ZodError' })
+  for (const protocol of ['postgres', 'postgresql']) {
+    const db = createDatabase({ DATABASE_URL: protocol + '://localhost/test' })
+    await db.$client.end()
+  }
 })

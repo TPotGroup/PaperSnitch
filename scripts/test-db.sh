@@ -13,5 +13,6 @@ node packages/db/migrate.mjs
 node packages/db/migrate.mjs
 sql -f packages/db/seed.sql
 sql -f packages/db/seed.sql
+(cd packages/db && node --import tsx --test "../../tests/database/*.test.mjs")
 sql -f tests/database.sql
 echo "Database checks passed"

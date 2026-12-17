@@ -4,7 +4,7 @@ See [implementation stages](STAGES.md) for current status and verification comma
 
 ## Current project
 
-See [stage gates](STAGES.md). The workspace, local checks, CI workflow and PostgreSQL schema are implemented. Shared Zod fields, Drizzle tables and selected insert validators are implemented. The application services are pending. The [landing page](index.html) remains static. No service is deployed. The remaining sections describe the target design.
+See [stage gates](STAGES.md). The workspace, local checks, CI workflow and PostgreSQL schema are implemented. Shared Zod fields, Drizzle tables and selected insert validators are implemented. The public tags route reads PostgreSQL through Drizzle. This is the only registered route. The [landing page](index.html) remains static. No service is deployed. The remaining sections describe the target design.
 
 Review the named Drizzle modules in packages/db/src beside the matching Zod modules in packages/contracts/src. Import other packages by name. Use explicit named exports in public.ts. Inside a package, import source modules directly. Use the same src/endpoints/<domain>/<operation>.ts path in packages/contracts and apps/api. Put browser request functions in apps/web/src/api/<domain>/<operation>.ts. Keep reusable server operations in packages/core/src/operations/<domain>/<operation>.ts. HTTP, MCP and worker code can call these functions directly with trusted context. Compose its request and response from domain validators. The client and API validate both directions. Database inserts reuse individual fields and add private storage constraints. Use pnpm db:generate to generate migrations.
 
@@ -13,9 +13,10 @@ Review the named Drizzle modules in packages/db/src beside the matching Zod modu
 The original plan put HTTP and MCP inside the web process. Separate the browser, API and worker in the workspace so that changing the UI framework does not change MCP. These are source boundaries. Hosting can share one origin.
 
 - [Web](apps/web/src/api/imports/propose-paper.ts) renders pages and calls the API.
-- [API](apps/api/src/endpoints/imports/propose-paper.ts) owns /api/* and /mcp. Authenticate callers, validate inputs and invoke core use cases. Keep import receipts private to the submitter.
+- [API](apps/api/src/api.ts) owns /api/* and /mcp. Authenticate callers, validate inputs and invoke core use cases. Keep import receipts private to the submitter.
 - apps/worker handles the durable queue, provider access and PDF processing.
 - [Public contracts](packages/contracts/public.ts) contain browser-safe types. [Core](packages/core/src/import.ts) owns internal commands, actor context and business rules. Use shared field validators in the matching database domain. Parse untrusted input at runtime.
+- [Database](packages/db/public.ts) exposes named functions in packages/db/src/queries/<domain>/<operation>.ts. Create a pool at startup and close it on shutdown. A simple public read can call its query directly with the database from Elysia. Keep permissions and business decisions in core.
 
 ### Proposed folder structure
 
@@ -33,7 +34,7 @@ packages/
       taxonomy/        Source term normalisation
       discussion/      Questions, replies and relationships
       access/          Actors and allowed operations
-  db/                  PostgreSQL repositories, queue, migrations, seeds
+  db/                  PostgreSQL queries, queue, migrations, seeds
   providers/           PMC, Crossref and subsequent source adapters
   documents/           PDF extraction and object storage
 tests/
@@ -131,7 +132,7 @@ Use a root flat config. Apply ESLint recommended and typescript-eslint strictTyp
 | no-debugger, eqeqeq | Restrict private imports, reject debugger statements and require strict comparisons. |
 | no-restricted-syntax | Prohibit useEffect. Permit other React hooks and custom hooks. |
 
-Use the TypeScript import checker for the complete import graph. Only the database TypeScript project skips dependency declaration checks for optional drivers. Both projects check source code in strict mode. Enable strict, noUncheckedIndexedAccess and exactOptionalPropertyTypes in TypeScript. Prettier owns formatting. Require a reason for local rule exceptions.
+Use the TypeScript import checker for the complete import graph. The API and database projects skip dependency declaration checks. All projects check source code in strict mode. Enable strict, noUncheckedIndexedAccess and exactOptionalPropertyTypes in TypeScript. Prettier owns formatting. Require a reason for local rule exceptions.
 
 ## Git hooks
 
@@ -164,10 +165,10 @@ Each procedure lives in .agents/skills/<name>/SKILL.md. It gives maintainers the
 | papersnitch-taxonomy | Map an external term. Preview affected records, check neutrality and duplicates, then test the seed change. |
 | papersnitch-references | Change citation or PDF handling. Trace a three-paper example and verify old page links after a correction. |
 | papersnitch-mcp | Change a tool. Compare schemas, permissions and pagination. Run the two-client scenario and report compatibility. |
-| papersnitch-migration | Change persistent data. Test fresh databases and idempotent migrations. |
+| [papersnitch-database](.agents/skills/papersnitch-database/SKILL.md) | Implement Drizzle queries, schemas, transactions and migrations. Test on temporary PostgreSQL. |
 | papersnitch-release | Prepare a release. Report checks, image digests, migration order and recovery steps. Leave production approval in the deployment workflow. |
 
-The repository, client, backend and contracts skills are present. Implement taxonomy and provider procedures next. Add the others when their commands exist. These skills are optional for maintainers. PaperSnitch never sends them to research agents.
+The repository, client, backend, database and contracts skills are present. Implement taxonomy and provider procedures next. Add the others when their commands exist. These skills are optional for maintainers. PaperSnitch never sends them to research agents.
 
 ## First implementation milestone
 

@@ -120,7 +120,12 @@ test('consumers can import only public package roots', () => {
   assert.throws(() => checkImport('web', '@papersnitch/contracts/import'))
   assert.throws(() => checkImport('web', '@papersnitch/contracts/src/import'))
   assert.throws(() => checkImport('web', '@papersnitch/db'))
-  assert.throws(() => checkImport('api', '@papersnitch/db'))
+  checkImport('api', '@papersnitch/db')
+  checkImport('worker', '@papersnitch/db')
+  assert.throws(() =>
+    checkImport('api', '@papersnitch/db/src/queries/tags/list-tags.ts'),
+  )
+  assert.throws(() => checkImport('api', '@papersnitch/documents'))
 })
 test('internal imports must bypass the package entry', () => {
   assert.throws(() => checkImport('contracts', '@papersnitch/contracts'))
