@@ -1,30 +1,37 @@
 ---
 name: papersnitch-backend
-description: Implement PaperSnitch Elysia routes, authentication, service composition, core operations, repositories, MCP tools and workers.
+description: Implement or edit PaperSnitch Elysia routes, authentication, core operations, MCP tools and workers.
 ---
 
-Read ../papersnitch-repository/SKILL.md. For contract edits read ../papersnitch-contracts/SKILL.md and its validator reference. Inspect apps/api/src/api.ts, http.ts and services.ts before wiring an endpoint. Check the actual service signature and the matching test.
+## Inspect
 
-## HTTP
+Read ../papersnitch-repository/SKILL.md. Find the contract, api.ts, http.ts, callers, route inventory and matching tests. Read the operation signature and package exports. If core requires a callback, search its type across packages/db/src and inspect packages/db/public.ts for a factory returning that type. Check this before reporting a missing query. Load the database or contracts skill only for edits to that layer.
 
-Register one operation on the supplied app. Use a named function with the operation name plus Route. Import the shared contract by name from @papersnitch/contracts and Api as a type from ../../http.ts.
+If public behaviour remains ambiguous, ask one concrete question with the choices and wait. Never propose a default that takes effect without an answer. Leave dependent files unchanged. A delegated agent sends the question to its parent and returns blocked.
 
-```ts
-export function getExampleRoute(app: Api) {
-  return app.get(
-    getExample.path,
-    ({ params, query, services }) => services.getExample({ ...params, ...query }),
-    getExample,
-  )
-}
+## Wire
+
+- Match the contract path under apps/api/src/endpoints. Follow endpoints/tags/list-tags.ts. Name the function register + PascalCase operation + Route. Use the supplied Api, db and inferred context. Use the contract method, path and validation schemas directly.
+- Match the function signature. Pass query or body unchanged when it already matches. Avoid rebuilding fields or adding undefined keys. Merge { ...params, ...query } only for a combined input. Avoid manual parsing, casts, response scans, unnecessary aliases and forwarding services.
+- Public reads call named @papersnitch/db queries. Call core functions directly for permissions, decisions and coordination. Keep HTTP out of core, transactions in db, extraction in documents and provider work in the worker. Translate MCP errors in its adapter.
+- For protected routes enable the existing authentication mechanism and pass the verified actor separately. Register only implemented operations.
+- Create one app in api.ts. For multiple routes register each once on that app and return app. Preserve existing routes and exact inventory checks. Move a superseded unknown-path test to an unused path.
+- For a null lookup requiring 404, throw Elysia's NotFoundError through the shared error handler. Keep empty lists valid. Map malformed JSON (PARSE) centrally to 400 absent another policy. Keep field validation errors at 422.
+
+## Verify
+
+Use ../testing-judgment/SKILL.md for test decisions and its backend reference for the relevant concern. Run existing checks. For a settled, uncovered failure, extend the smallest useful case. Use globalThis.Request and app.handle in .mjs for HTTP behaviour. Prefer the real database when stored state determines the outcome.
+
+For a protected lookup, a valid non-owner request can expose a missing ownership filter. Check the agreed public result and absence of leaks or forbidden effects. For parsing, exercise the consumer only when a mistake would change a consequential outcome. Avoid repeating the contract suite, inspecting private calls or changing production signatures for tests.
+
+Run the entire block at the root with Node 24 or later, including after small edits. Report all five outcomes.
+
+```sh
+node --test tests/integration/*.test.mjs
+node_modules/.bin/prettier --check apps/api tests/integration
+node_modules/.bin/eslint apps/api tests/integration --max-warnings 0
+node_modules/.bin/tsc -p apps/api --noEmit
+node scripts/boundaries.mjs
 ```
 
-Pass only the inputs the service takes. For protected routes use `{ ...contract, auth: true }` as the last argument and pass the request actor to the service. Public routes pass the contract directly. Elysia infers and validates input and output. Avoid casts, manual parsing, extra callback parameters and response scans. Register the route once in api.ts. The app supplies services and translates errors centrally.
-
-## Operations
-
-Bind dependencies in services.ts. Call the exported core operation for a write. Keep HTTP requests out of core. Pass trusted identity separately. Core enforces permissions and coordinates direct operation calls. Repositories select the requested rows, apply ownership filters and paginate. Preserve service checks until query tests cover the same restrictions. Keep transactions in db and extraction in documents. Translate MCP input and errors in the adapter. Run provider work in the worker.
-
-Exercise app.handle with valid and invalid requests, private output, missing resources and applicable authentication cases. Check service arguments and status codes. Run the repository checks. Distinguish injected services from database or end-to-end coverage.
-
-For a contract and route pair run `bash scripts/check-endpoint.sh D/N` from the root. Replace D/N with the actual domain and operation without .ts. Check both API and browser callers. For a failed request, isolate the input and compare the parsed values with the service arguments. Fix failures and repeat. Run `pnpm verify:ci` before integration.
+Fix failures and repeat. Flag skipped checks. Run pnpm verify:ci before integration. When a matching integration test exists, also run bash scripts/check-endpoint.sh D/N with the operation path.

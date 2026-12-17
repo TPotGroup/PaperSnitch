@@ -10,12 +10,16 @@ run_check() {
     failed=1
   fi
 }
-examples=$(cat)
-if [[ -n ${examples//[[:space:]]/} ]]; then
-  run_check Runtime bun - <<< "$examples"
-else
-  echo 'Supply runtime assertions on stdin' >&2
-  failed=1
+if [[ $# -gt 1 ]]; then
+  echo 'Expected at most one probe path' >&2
+  exit 2
+fi
+if [[ $# -eq 1 ]]; then
+  if [[ ! -s "$1" || ! -f "$1" || ! -r "$1" ]]; then
+    echo 'Expected a readable nonempty probe file' >&2
+    exit 2
+  fi
+  run_check Runtime bun - < "$1"
 fi
 run_check Format node_modules/.bin/prettier --check packages/contracts
 run_check Lint node_modules/.bin/eslint packages/contracts --max-warnings 0

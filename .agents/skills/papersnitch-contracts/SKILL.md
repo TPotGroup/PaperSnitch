@@ -23,15 +23,6 @@ For a new operation, add only its file and one named export in packages/contract
 
 ## Verify before returning
 
-Run the following command with your Bun assertions. Replace the example export and values with actual cases. Exercise every changed input and response. Use valid individual fields to test an invalid relationship. Check defaults, parsed values and rejection of extra keys.
+Use ../testing-judgment/SKILL.md to decide whether additional evidence is needed. Trust standard library constraints, including length and strict object rules. Do not write tests or probes for them.
 
-```sh
-bash .agents/skills/papersnitch-contracts/scripts/verify.sh <<'TS'
-import assert from 'node:assert/strict'
-import { operation } from './packages/contracts/public.ts'
-assert.deepEqual(operation.query.parse(input), expected)
-assert.equal(operation.query.safeParse(invalid).success, false)
-TS
-```
-
-This command runs Bun, formatting, lint and TypeScript independently. Require all four to pass. Use Prettier --write on changed files for formatting errors. Fix failures and repeat. Report the valid and invalid cases and all four results.
+Run `bash .agents/skills/papersnitch-contracts/scripts/verify.sh` for formatting, lint and types. For an uncovered custom rule only, pass the path of a saved temporary Bun probe as the optional argument. It runs from the workspace root. Keep it available through review. Report only checks actually run.

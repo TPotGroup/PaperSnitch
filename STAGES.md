@@ -46,6 +46,69 @@ The following checks are proposed for future work. Add the relevant automated te
 
 > Read STAGES.md, ENGINEERING.md, PLAN.md and IMPORT.md. Execute stage N only. Check Git history, local changes and the previous review decision. Preserve existing work. Inspect actual package exports before adding code. Use the applicable project skills. Meet the stage criteria and add regression tests. Run pnpm verify:ci and the stage-specific checks. Inspect the staged diff and run git diff --cached --check. Never bypass hooks or use a shared test database. Commit the stage locally only after the checks pass. Report the hash, evidence and any remaining manual checks. Update this status record and stop before the next stage. Do not publish without approval.
 
+## Skill benchmarks
+
+Check each item after an independent review confirms a pass for that file. Record the commit, case and result. Leave failed or unverified items open. Reopen an item when its instructions change.
+
+### Earlier results
+
+- [x] Backend pilot. All 17 HTTP checks passed in each of five runs. Lint failed in the first run and passed in the next four.
+- [x] Database repeats. All five selected repeats passed after 12 PostgreSQL cases. The first case still needs a check with equal labels.
+- [x] Testing judgment repeats. Four of six initial cases passed. Browser review and retry checks failed. Both passed on repeat. The revised rollback case also passed.
+
+### Current skills and references
+
+Each skill task checks whether the agent selects the correct instructions. Each child task checks one reference in isolation. Earlier runs do not establish a pass for every current file.
+
+- [ ] [design-ideation](.agents/skills/design-ideation/SKILL.md)
+  - [ ] [variations.md](.agents/skills/design-ideation/references/variations.md)
+- [ ] [papersnitch-backend](.agents/skills/papersnitch-backend/SKILL.md)
+- [ ] [papersnitch-client](.agents/skills/papersnitch-client/SKILL.md)
+- [ ] [papersnitch-contracts](.agents/skills/papersnitch-contracts/SKILL.md)
+  - [ ] [validators.md](.agents/skills/papersnitch-contracts/references/validators.md)
+- [ ] [papersnitch-database](.agents/skills/papersnitch-database/SKILL.md)
+  - [ ] [migrations.md](.agents/skills/papersnitch-database/references/migrations.md)
+  - [ ] [queries.md](.agents/skills/papersnitch-database/references/queries.md)
+  - [ ] [schemas.md](.agents/skills/papersnitch-database/references/schemas.md)
+  - [ ] [transactions.md](.agents/skills/papersnitch-database/references/transactions.md)
+- [ ] [papersnitch-repository](.agents/skills/papersnitch-repository/SKILL.md)
+- [ ] [testing-judgment](.agents/skills/testing-judgment/SKILL.md)
+  - [ ] [backend/analytics.md](.agents/skills/testing-judgment/references/backend/analytics.md)
+  - [ ] [backend/authentication.md](.agents/skills/testing-judgment/references/backend/authentication.md)
+  - [ ] [backend/authorisation.md](.agents/skills/testing-judgment/references/backend/authorisation.md)
+  - [ ] [backend/duplication.md](.agents/skills/testing-judgment/references/backend/duplication.md)
+  - [ ] [backend/endpoint-architecture.md](.agents/skills/testing-judgment/references/backend/endpoint-architecture.md)
+  - [ ] [backend/error-handling.md](.agents/skills/testing-judgment/references/backend/error-handling.md)
+  - [ ] [backend/notifications.md](.agents/skills/testing-judgment/references/backend/notifications.md)
+  - [ ] [backend/security.md](.agents/skills/testing-judgment/references/backend/security.md)
+  - [ ] [backend/validation.md](.agents/skills/testing-judgment/references/backend/validation.md)
+  - [ ] [contracts.md](.agents/skills/testing-judgment/references/contracts.md)
+  - [ ] [evaluation.md](.agents/skills/testing-judgment/references/evaluation.md)
+  - [ ] [maintenance.md](.agents/skills/testing-judgment/references/maintenance.md)
+  - [ ] [persistence.md](.agents/skills/testing-judgment/references/persistence.md)
+  - [ ] [services.md](.agents/skills/testing-judgment/references/services.md)
+  - [ ] [visual-checks.md](.agents/skills/testing-judgment/references/visual-checks.md)
+- [ ] [ui-design](.agents/skills/ui-design/SKILL.md)
+  - [ ] [animation.md](.agents/skills/ui-design/references/animation.md)
+  - [ ] [colours.md](.agents/skills/ui-design/references/colours.md)
+  - [ ] [hierarchy.md](.agents/skills/ui-design/references/hierarchy.md)
+  - [ ] [readability.md](.agents/skills/ui-design/references/readability.md)
+  - [ ] [rounded-corners.md](.agents/skills/ui-design/references/rounded-corners.md)
+  - [ ] [vibe.md](.agents/skills/ui-design/references/vibe.md)
+- [ ] [ux-review](.agents/skills/ux-review/SKILL.md)
+  - [ ] [animation.md](.agents/skills/ux-review/references/animation.md)
+  - [ ] [click-targets.md](.agents/skills/ux-review/references/click-targets.md)
+  - [ ] [copywriting.md](.agents/skills/ux-review/references/copywriting.md)
+  - [ ] [data-persistence.md](.agents/skills/ux-review/references/data-persistence.md)
+  - [ ] [destructive-operations.md](.agents/skills/ux-review/references/destructive-operations.md)
+  - [ ] [error.md](.agents/skills/ux-review/references/error.md)
+  - [ ] [form-handling.md](.agents/skills/ux-review/references/form-handling.md)
+  - [ ] [immediate-feedback.md](.agents/skills/ux-review/references/immediate-feedback.md)
+  - [ ] [keyboard-handling.md](.agents/skills/ux-review/references/keyboard-handling.md)
+  - [ ] [keyword-handling.md](.agents/skills/ux-review/references/keyword-handling.md)
+  - [ ] [loading.md](.agents/skills/ux-review/references/loading.md)
+  - [ ] [success.md](.agents/skills/ux-review/references/success.md)
+
 ## Stage 9 production bundle check
 
 Build TanStack Start for production. Measure the compressed JavaScript size for the paper submission route. Inspect the client bundle for unused Zod validators and server dependencies. If unused validators add significant weight, split their internal modules and measure again. Keep the public package imports unchanged. Report the sizes and verify that the browser bundle excludes database and backend code.
