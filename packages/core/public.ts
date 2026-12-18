@@ -8,3 +8,16 @@ export {
   readImportStatus,
   type ReadImport,
 } from './src/operations/imports/get-import-status.ts'
+export {
+  normalizeDoi,
+  type RecordV1,
+  type CitationV1,
+  type SourceLocation,
+  type PaperSource,
+} from './src/papers/source-record.ts'
+export { mergeRecords } from './src/papers/merge-records.ts'
+export {
+  checkDocument,
+  type DocumentHoldReason,
+} from './src/papers/check-document.ts'
+export { normalizeTerm } from './src/taxonomy/normalize-term.ts'

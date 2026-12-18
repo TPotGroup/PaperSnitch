@@ -3,7 +3,8 @@
   "private": true,
   "type": "module",
   "dependencies": {
-    "@papersnitch/contracts": "workspace:*"
+    "@papersnitch/contracts": "workspace:*",
+    "unicode-case-folding": "2.1.0"
   },
   "exports": {
     ".": "./public.ts"

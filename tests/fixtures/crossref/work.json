@@ -1,0 +1,9 @@
+{
+  "message": {
+    "DOI": "10.1234/study",
+    "title": ["A study of memory"],
+    "author": [{ "given": "Alex", "family": "Smith" }],
+    "issued": { "date-parts": [[1998, 4, 2]] },
+    "reference": [{ "unstructured": "An unresolved source" }]
+  }
+}

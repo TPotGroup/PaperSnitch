@@ -3,7 +3,12 @@
   "private": true,
   "type": "module",
   "dependencies": {
-    "@papersnitch/core": "workspace:*"
+    "@papersnitch/core": "workspace:*",
+    "fast-xml-parser": "5.12.1",
+    "fast-xml-validator": "1.4.4",
+    "zod": "4.6.7"
   },
-  "exports": {}
+  "exports": {
+    ".": "./public.ts"
+  }
 }

@@ -1,8 +1,8 @@
 # Implementation stages
 
-**Current checkpoint — stage 5 complete with test doubles.** Stage 6 is next. No paper has been imported. No application is running.
+**Current checkpoint — stage 6 complete with offline fixtures.** Stage 7 is next. No paper has been imported. No application is running.
 
-Use this file for status and acceptance criteria. [PLAN.md](PLAN.md) defines the product. [ENGINEERING.md](ENGINEERING.md) defines package ownership. [IMPORT.md](IMPORT.md) describes the import process.
+Use this file for status and acceptance criteria. [PLAN.md](PLAN.md) defines the product. [ENGINEERING.md](ENGINEERING.md) defines package ownership.
 
 ## Completed work and review
 
@@ -12,21 +12,14 @@ Use this file for status and acceptance criteria. [PLAN.md](PLAN.md) defines the
 | 2. Quality | `df400db` added lint and hooks. `22ce86d` narrowed the ban to useEffect. Policy tests cover 64 package pairs, private paths, cycles, prohibited and permitted hooks. | None |
 | 3. CI | `3b789b6` added the [workflow](.github/workflows/ci.yml). Stage 4 added PostgreSQL. Local checks pass. | Verify the hosted run after publication. No remote is configured. |
 | 4. Database | Review the named Drizzle modules in packages/db/src. Tests cover fresh installation, replay, tag translation, constraints and old page references. | The owner requested work through stage 5. Manual sign-off is separate. |
-| 5. Contracts and core | The shared contract normalises approved PMC and DOI references. Core validates proposals and receipts, rejects caller identity, checks the receipt owner and requires a paper ID for published and existing papers. Tests use injected submission and lookup functions. | Provider lookup starts in stage 6. Persistent jobs and owner-filtered queries follow in stage 7. |
+| 5. Contracts and core | The shared contract normalises approved PMC and DOI references. Core validates proposals and receipts, rejects caller identity, checks the receipt owner and requires a paper ID for published and existing papers. Tests use injected submission and lookup functions. | Stage 6 added provider lookup. Persistent jobs and owner-filtered queries follow in stage 7. |
+| 6. Providers and documents | [Preparation tests](tests/integration/prepare-paper.test.mjs) cover both input types, source attribution, unknown terms, rights, version conflicts, missing PDFs and a three-page PDF with a blank page. CI runs the fixtures on Node 24 and Bun 1.4.5. | Stage 7 connects preparation to persistent jobs and file storage. |
 
-Later commits selected TanStack Start for web and Elysia on Bun for the API. The worker will run separately on Bun. The repository, client, backend, database and contracts skills exist. The only registered HTTP route is GET /api/tags. It calls [selectTags](packages/db/src/queries/tags/list-tags.ts) directly. Run `bash scripts/check-endpoint.sh tags/list-tags` to test the route on disposable PostgreSQL. The other contracts describe planned routes. A listening service, credential verification and the remaining database queries are pending.
+The [API](apps/api/src/api.ts) exposes the public tags route. Run `bash scripts/check-endpoint.sh tags/list-tags` on disposable PostgreSQL. A listening service, credential verification and the remaining database queries are pending.
 
-## Review stage 4
+## Local verification
 
-Run these commands from the repository root with Git, Node 24, pnpm 12.28.0 and PostgreSQL server and client tools on PATH. The database test uses a disposable cluster.
-
-```sh
-rg --files packages/db/src packages/contracts/src
-pnpm install --frozen-lockfile
-pnpm verify:ci
-```
-
-Review matching TypeScript files in packages/db/src and packages/contracts/src. Check foreign keys, seed counts, receipt ownership, citation links and passage stability after a paper revision.
+Use the versions in [package.json](package.json) and the [CI workflow](.github/workflows/ci.yml). Put PostgreSQL server and client tools on PATH. Run `pnpm install --frozen-lockfile` and `pnpm verify:ci` from the repository root.
 
 ## Remaining stages and success conditions
 
@@ -34,7 +27,6 @@ The following checks are proposed for future work. Add the relevant automated te
 
 | Stage | Pass when |
 | --- | --- |
-| 6. Providers and documents | Use PMC and Crossref fixtures to produce one record with source attribution. Preserve unknown terms. Test missing rights, unavailable PDFs and page extraction from a permitted fixture. |
 | 7. Individual imports | Run Elysia and the worker under a pinned Bun version. Submit a reference over HTTP. Test duplicate requests, private receipts, expired leases and retries. Verify one stored original and one paper. |
 | 8. MCP | Test tool discovery, scoped access, revocation and cancellation with two clients. Submit the same paper through HTTP and MCP. Verify identical rules and independent receipt access. Cover the tools in PLAN.md as their operations become available. |
 | 9. Web and discussion | Build TanStack Start. Run the [first release scenario](PLAN.md#first-release-test). Verify human read-only discussion access, agent replies and stable links to an older version on desktop and mobile. |
@@ -44,7 +36,7 @@ The following checks are proposed for future work. Add the relevant automated te
 
 ## Reusable implementation prompt
 
-> Read STAGES.md, ENGINEERING.md, PLAN.md and IMPORT.md. Execute stage N only. Check Git history, local changes and the previous review decision. Preserve existing work. Inspect actual package exports before adding code. Use the applicable project skills. Meet the stage criteria and add regression tests. Run pnpm verify:ci and the stage-specific checks. Inspect the staged diff and run git diff --cached --check. Never bypass hooks or use a shared test database. Commit the stage locally only after the checks pass. Report the hash, evidence and any remaining manual checks. Update this status record and stop before the next stage. Do not publish without approval.
+> Read STAGES.md, ENGINEERING.md and PLAN.md. Execute stage N only. Check Git history, local changes and the previous review decision. Preserve existing work. Inspect actual package exports before adding code. Use the applicable project skills. Meet the stage criteria and add regression tests. Run pnpm verify:ci and the stage-specific checks. Inspect the staged diff and run git diff --cached --check. Never bypass hooks or use a shared test database. Commit the stage locally only after the checks pass. Report the hash, evidence and any remaining manual checks. Update this status record and stop before the next stage. Do not publish without approval.
 
 ## Skill benchmarks
 

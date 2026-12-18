@@ -3,7 +3,10 @@
   "private": true,
   "type": "module",
   "dependencies": {
-    "@papersnitch/core": "workspace:*"
+    "@papersnitch/core": "workspace:*",
+    "pdfjs-dist": "6.5.438"
   },
-  "exports": {}
+  "exports": {
+    ".": "./public.ts"
+  }
 }

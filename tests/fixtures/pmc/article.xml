@@ -1,0 +1,22 @@
+<article article-type="research-article" xmlns:xlink="http://www.w3.org/1999/xlink">
+  <front>
+    <journal-meta><journal-title-group><journal-title>Test Journal</journal-title></journal-title-group></journal-meta>
+    <article-meta>
+      <article-id pub-id-type="pmcid">PMC123</article-id>
+      <article-id pub-id-type="pmcid-ver">PMC123.2</article-id>
+      <article-id pub-id-type="doi">10.1234/Study</article-id>
+      <title-group><article-title>Memory <italic>study</italic></article-title></title-group>
+      <contrib-group><contrib contrib-type="author"><name><surname>Smith</surname><given-names>Alex</given-names></name></contrib></contrib-group>
+      <pub-date><year>1998</year></pub-date>
+      <permissions>
+        <copyright-statement>Copyright 1998 Alex Smith</copyright-statement>
+        <license xlink:href="https://creativecommons.org/licenses/by/4.0/">
+          <license-p>This article and all third-party material are licensed under CC BY 4.0.</license-p>
+        </license>
+      </permissions>
+      <abstract><p>Results from a <italic>memory</italic> study.</p></abstract>
+      <kwd-group><kwd>Machine   Learning</kwd><kwd>Unmapped Straße</kwd></kwd-group>
+    </article-meta>
+  </front>
+  <back><ref-list><ref><label>1</label><mixed-citation> Early work. <pub-id pub-id-type="doi">10.1234/Early</pub-id></mixed-citation></ref></ref-list></back>
+</article>

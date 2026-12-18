@@ -1,6 +1,7 @@
 import js from '@eslint/js'
 import { defineConfig } from 'eslint/config'
 import ts from 'typescript-eslint'
+import workspaceImports from './scripts/eslint/workspace-imports.mjs'
 
 export default defineConfig(
   { ignores: ['**/dist/**'] },
@@ -18,8 +19,10 @@ export default defineConfig(
   },
   {
     files: ['{apps,packages}/**/*.{js,jsx,mjs,cjs,ts,tsx,mts,cts}'],
+    plugins: { workspace: { rules: { imports: workspaceImports } } },
     languageOptions: { parserOptions: { ecmaFeatures: { jsx: true } } },
     rules: {
+      'workspace/imports': 'error',
       'no-restricted-imports': [
         'error',
         {

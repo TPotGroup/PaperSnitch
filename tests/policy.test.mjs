@@ -2,15 +2,17 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { ESLint } from 'eslint'
 import {
-  allowed,
   checkCycles,
-  checkDependency,
   checkEndpoint,
   checkEndpointFile,
   checkImport,
   checkInternalModule,
-  checkRelativeImport,
 } from '../scripts/boundaries.mjs'
+import {
+  allowed,
+  checkDependency,
+  checkRelativeImport,
+} from '../scripts/import-policy.mjs'
 
 test('all workspace pairs and private imports', () => {
   const names = [
@@ -125,7 +127,7 @@ test('consumers can import only public package roots', () => {
   assert.throws(() =>
     checkImport('api', '@papersnitch/db/src/queries/tags/list-tags.ts'),
   )
-  assert.throws(() => checkImport('api', '@papersnitch/documents'))
+  checkImport('api', '@papersnitch/documents')
 })
 test('internal imports must bypass the package entry', () => {
   assert.throws(() => checkImport('contracts', '@papersnitch/contracts'))
@@ -187,4 +189,24 @@ test('browser request functions belong in api and match a contract', () => {
   check('api/imports/propose-paper.ts')
   assert.throws(() => check('endpoints/imports/propose-paper.ts'))
   assert.throws(() => check('api/imports/missing.ts'))
+})
+
+test('editor reports internal entry points and private imports', async () => {
+  const [result] = await new ESLint().lintText(
+    `
+import '@papersnitch/core'
+export {x} from '../public.ts'
+import('@papersnitch/contracts/src/import.ts')
+import '../../contracts/public.ts'
+import './import.ts'
+import '@papersnitch/contracts'
+`,
+    { filePath: 'packages/core/src/example.js' },
+  )
+  assert.deepEqual(
+    result.messages
+      .filter((m) => m.ruleId === 'workspace/imports')
+      .map((m) => m.line),
+    [2, 3, 4, 5],
+  )
 })

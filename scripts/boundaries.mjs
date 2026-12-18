@@ -1,19 +1,15 @@
 import { globSync, readFileSync } from 'node:fs'
-import { dirname, isAbsolute, relative, resolve } from 'node:path'
+import { dirname, resolve } from 'node:path'
 import { argv } from 'node:process'
 import { pathToFileURL } from 'node:url'
 import ts from 'typescript'
+import {
+  allowed,
+  checkDependency,
+  checkImportSpecifier,
+  checkRelativeImport,
+} from './import-policy.mjs'
 
-export const allowed = {
-  contracts: [],
-  core: ['contracts'],
-  db: ['core', 'contracts'],
-  documents: ['core'],
-  providers: ['core'],
-  web: ['contracts'],
-  api: ['contracts', 'core', 'db', 'documents'],
-  worker: ['contracts', 'core', 'db', 'documents', 'providers'],
-}
 const publicPackages = new Set()
 for (const file of globSync('packages/*/package.json')) {
   const pkg = JSON.parse(readFileSync(file, 'utf8'))
@@ -40,23 +36,10 @@ for (const file of globSync('packages/*/package.json')) {
   }
   publicPackages.add(pkg.name)
 }
-export function checkDependency(owner, spec) {
-  if (!spec.startsWith('@papersnitch/')) return
-  const [, target] = spec.split('/')
-  if (!allowed[owner]?.includes(target))
-    throw Error(owner + ' cannot import ' + spec)
-}
 export function checkImport(owner, spec) {
-  if (isAbsolute(spec) || spec.startsWith('#') || spec.startsWith('file:'))
-    throw Error('Use a direct relative import in ' + owner + ' for ' + spec)
-  if (!spec.startsWith('@papersnitch/')) return
-  checkDependency(owner, spec)
-  if (!publicPackages.has(spec)) throw Error('Private import ' + spec)
-}
-export function checkRelativeImport(root, target) {
-  const path = relative(root, target)
-  if (path.startsWith('..')) throw Error(target + ' crosses a package boundary')
-  if (path === 'public.ts') throw Error('Internal import of ' + target)
+  checkImportSpecifier(owner, spec)
+  if (spec.startsWith('@papersnitch/') && !publicPackages.has(spec))
+    throw Error('Missing public entry for ' + spec)
 }
 export function checkInternalModule(file, code) {
   const source = ts.createSourceFile(file, code, ts.ScriptTarget.Latest)
