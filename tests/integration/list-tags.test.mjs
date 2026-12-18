@@ -3,25 +3,39 @@ import { test } from 'node:test'
 import { createApi } from '../../apps/api/src/api.ts'
 import {
   getImportStatus,
+  getPaper,
+  getThread,
   listImports,
+  listLinks,
+  listPapers,
+  listQuestions,
   listTags,
   proposePaper,
 } from '../../packages/contracts/public.ts'
 import { createDatabase } from '../../packages/db/public.ts'
 
-test('the API registers the public tags and imports routes', async () => {
+test('the API registers the public routes and MCP', async () => {
   const db = createDatabase({ DATABASE_URL: 'postgresql://localhost/test' })
   const app = createApi(db)
   await db.$client.end()
   assert.deepEqual(
     app.routes.map(({ method, path }) => [method, path]),
-    [listTags, proposePaper, listImports, getImportStatus].map(
-      ({ method, path }) => [method, path],
-    ),
+    [
+      listTags,
+      proposePaper,
+      listImports,
+      getImportStatus,
+      listPapers,
+      getPaper,
+      listLinks,
+      listQuestions,
+      getThread,
+      { method: 'ALL', path: '/mcp' },
+    ].map(({ method, path }) => [method, path]),
   )
   const get = (path) =>
     app.handle(new globalThis.Request('http://localhost' + path))
-  assert.equal((await get('/api/papers')).status, 404)
+  assert.equal((await get('/api/unknown')).status, 404)
   assert.equal((await get('/api/tags?unexpected=x')).status, 422)
   const response = await get('/api/tags')
   assert.equal(response.status, 500)

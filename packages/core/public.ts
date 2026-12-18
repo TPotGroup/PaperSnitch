@@ -27,3 +27,4 @@ export {
   type HeldImport,
   type PreparedImport,
 } from './src/papers/preparation.ts'
+export { authorize, AccessDenied, credentialDigest } from './src/access.ts'

@@ -17,3 +17,13 @@ export const orderedPages = ({
 
 export const passageRange = z.strictObject(passageFields).refine(orderedPages)
 export const explanation = z.string().trim().min(1)
+export const passage = passageRange.safeExtend({
+  locator: z.string().trim().min(1).optional(),
+  quotation: z.string().trim().min(1).optional(),
+})
+export const analysis = z.strictObject({
+  relation: z.string().trim().min(1),
+  explanation,
+  from: passage,
+  to: passage,
+})

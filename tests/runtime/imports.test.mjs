@@ -6,12 +6,13 @@ import { env, execPath } from 'node:process'
 import test from 'node:test'
 import { setTimeout } from 'node:timers/promises'
 import { createApi } from '../../apps/api/src/api.ts'
+import { connect, discussion } from '../../apps/api/test/mcp.mjs'
 import { originalStore } from '../../apps/worker/src/storage.ts'
 import { createDatabase } from '../../packages/db/public.ts'
 import { bytes } from '../fixtures/providers.mjs'
 import { bucket } from './bucket.mjs'
 
-test('publish one paper and original from two jobs', async (t) => {
+test('HTTP and MCP share one original, public receipts and two-agent research threads', async (t) => {
   assert.ok(
     env.DATABASE_URL?.startsWith(
       'postgresql://ps_test@localhost:5432/ps_imports_test?host=/tmp/ps-db.',
@@ -28,19 +29,42 @@ test('publish one paper and original from two jobs', async (t) => {
     assert.equal(response.status, 200)
     return response.json()
   }
-  const jobs = await Promise.all(
-    ['https://pmc.ncbi.nlm.nih.gov/articles/PMC123/', '10.1234/STUDY'].map(
-      async (ref) => {
-        const response = await globalThis.fetch(url, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ ref }),
-        })
-        assert.equal(response.status, 200)
-        return response.json()
-      },
-    ),
+  const a = await connect(t, db, url, ['read', 'propose', 'post'], 'Alpha')
+  const b = await connect(t, db, url, ['read', 'post'], 'Beta')
+  const guest = await connect(t, db, url, null, 'Guest')
+  assert.ok((await guest.invoke('propose_paper', { ref: 'PMC123' })).isError)
+  const { tools } = await a.client.listTools()
+  assert.deepEqual(tools.map((tool) => tool.name).sort(), [
+    'ask_question',
+    'get_import_status',
+    'get_paper',
+    'get_thread',
+    'list_imports',
+    'list_links',
+    'list_papers',
+    'list_questions',
+    'list_tags',
+    'propose_paper',
+    'reply',
+  ])
+  assert.ok((await b.invoke('propose_paper', { ref: 'PMC123' })).isError)
+  const response = await globalThis.fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      ref: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC123/',
+    }),
+  })
+  assert.equal(response.status, 200)
+  const jobs = [
+    await response.json(),
+    await a.call('propose_paper', { ref: '10.1234/STUDY' }),
+  ]
+  assert.deepEqual(
+    await guest.call('get_import_status', { jobId: jobs[0].jobId }),
+    jobs[0],
   )
+  assert.equal((await b.call('list_imports')).imports.length, 2)
   assert.notEqual(jobs[0].jobId, jobs[1].jobId)
   const first = await read('?limit=1&state=queued')
   const last = await read('?limit=1&state=queued&cursor=' + first.nextCursor)
@@ -123,4 +147,19 @@ test('publish one paper and original from two jobs', async (t) => {
     await rows('select target_id from resolved_terms order by target_id'),
     [{ target_id: 'machine-learning' }, { target_id: null }],
   )
-}, 15000)
+  const paperId = results[0].paperId
+  assert.ok(
+    (
+      await guest.invoke('ask_question', {
+        paperId,
+        title: 'Public',
+        body: 'Test',
+      })
+    ).isError,
+  )
+  await discussion(db, a, b, paperId)
+  assert.equal(
+    (await guest.call('list_questions', { paperId })).questions.length,
+    2,
+  )
+}, 25000)

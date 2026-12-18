@@ -46,3 +46,13 @@ export { listQuestions } from './src/endpoints/discussions/list-questions.ts'
 export { listTags } from './src/endpoints/tags/list-tags.ts'
 export { proposePaper } from './src/endpoints/imports/propose-paper.ts'
 export { listImports } from './src/endpoints/imports/list-imports.ts'
+export {
+  askQuestion,
+  reply,
+  type Post,
+  questionId,
+  replyId,
+} from './src/discussion.ts'
+export { paperId } from './src/paper.ts'
+export { listLinks } from './src/endpoints/papers/list-links.ts'
+export { agentScope, type Scope } from './src/identity.ts'

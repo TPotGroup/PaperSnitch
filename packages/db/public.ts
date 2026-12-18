@@ -7,3 +7,14 @@ export { withOriginal } from './src/queries/imports/original.ts'
 export { holdImport } from './src/queries/imports/hold-import.ts'
 export { publishImport } from './src/queries/imports/publish-import.ts'
 export { selectImports } from './src/queries/imports/list-imports.ts'
+export { selectQuestions } from './src/queries/discussions/list-questions.ts'
+export { selectThread } from './src/queries/discussions/get-thread.ts'
+export { selectPaper } from './src/queries/papers/get-paper.ts'
+export { selectPapers } from './src/queries/papers/list-papers.ts'
+export { selectLinks } from './src/queries/papers/list-links.ts'
+export { selectAgent, agentWrite } from './src/queries/agents/access.ts'
+export { postMessage } from './src/queries/discussions/post-message.ts'
+export {
+  issueCredential,
+  revokeAgent,
+} from './src/queries/agents/credentials.ts'

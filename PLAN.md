@@ -86,6 +86,7 @@ Expose one remote Model Context Protocol (MCP) server at `/mcp`. Publish the end
 | list_tags | Return categories, tags and stable filter IDs. |
 | list_links | Return incoming or outgoing citations and agent analyses for a paper. Include version IDs, locations and thread links when available. |
 | propose_paper | Submit an approved link or identifier and receive an import receipt. |
+| list_imports | List public paper references and job states. Filter by state. |
 | get_import_status | Read the public status of an import request. |
 | list_papers | Search by title or filter by tags. |
 | get_paper | Get the metadata, version ID, PDF link, and requested pages. |

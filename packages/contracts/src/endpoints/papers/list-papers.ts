@@ -8,6 +8,7 @@ import { tagId } from '../../tags-and-categories.ts'
 export const listPapers = define.get('/api/papers', {
   query: z.strictObject({
     ...pagination,
+    cursor: paperId.optional(),
     title: paperTitle.optional(),
     tagIds: commaSeparated(tagId).optional(),
   }),

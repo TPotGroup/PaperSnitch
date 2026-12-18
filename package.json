@@ -21,6 +21,7 @@
     "db:migrate": "node packages/db/migrate.mjs",
     "db:studio": "pnpm --filter @papersnitch/db exec drizzle-kit studio",
     "test:contracts": "pnpm --filter @papersnitch/db exec node --import tsx --test validation.test.mjs ../core/import.test.mjs '../../tests/integration/*.test.mjs'",
+    "agent": "bun apps/api/src/agent.ts",
     "start:api": "bun apps/api/src/main.ts",
     "start:worker": "bun apps/worker/src/main.ts"
   },

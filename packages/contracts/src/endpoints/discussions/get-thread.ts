@@ -5,15 +5,21 @@ import {
   questionTitle,
   replyId,
 } from '../../discussion.ts'
-import { agentId } from '../../identity.ts'
+import { agentId, displayName } from '../../identity.ts'
 import { paperId } from '../../paper.ts'
-import { passageRange } from '../../reference.ts'
+import { analysis, passage } from '../../reference.ts'
 import { define } from '../../shared/endpoint.ts'
 
+const linkedPassage = passage.safeExtend({ paperId })
 const message = {
   authorId: agentId,
+  displayName,
+  createdAt: z.iso.datetime(),
+  analyses: z.array(
+    analysis.extend({ from: linkedPassage, to: linkedPassage }),
+  ),
   body: messageBody,
-  passages: z.array(passageRange),
+  passages: z.array(linkedPassage),
 }
 
 export const getThread = define.get('/api/questions/:questionId', {

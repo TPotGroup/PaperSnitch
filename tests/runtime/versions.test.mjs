@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
 import { env } from 'node:process'
 import test from 'node:test'
+import { createApi } from '../../apps/api/src/api.ts'
+import { connect } from '../../apps/api/test/mcp.mjs'
 import { preparePaper } from '../../apps/worker/src/prepare-paper.ts'
 import {
   claimImport,
@@ -19,12 +21,17 @@ test('roll back incomplete versions and preserve older pages on correction', asy
   )
   const db = createDatabase()
   t.after(() => db.$client.end())
-  t.mock.method(
+  const mocked = t.mock.method(
     globalThis,
     'fetch',
     providerFetch({ pdf: new globalThis.Response(bytes) }),
   )
   const result = await preparePaper('PMC123')
+  mocked.mock.restore()
+  const app = createApi(db).listen({ hostname: '127.0.0.1', port: 0 })
+  t.after(() => app.stop(true))
+  const url = 'http://127.0.0.1:' + app.server.port
+  const agent = await connect(t, db, url, ['read', 'post'], 'Version reader')
   const claim = async () => {
     await submitImport(db)({ ref: 'PMC123', channel: 'web' })
     return claimImport(db)
@@ -46,7 +53,14 @@ test('roll back incomplete versions and preserve older pages on correction', asy
   result.document = original
   await publishImport(db, first, result, key)
   const { paperId } = await receipt(first)
-  assert.ok(paperId)
+  const initial = await agent.call('get_paper', { paperId })
+  assert.deepEqual(initial.pages, [])
+  const { questionId } = await agent.call('ask_question', {
+    paperId,
+    title: 'Original source',
+    body: 'Which page?',
+    passages: [{ versionId: initial.versionId, firstPage: 1, lastPage: 1 }],
+  })
   result.document = {
     ...original,
     sha256: 'a'.repeat(64),
@@ -63,10 +77,20 @@ test('roll back incomplete versions and preserve older pages on correction', asy
     paperId,
     state: 'published',
   })
-  const { rows } = await db.$client.query(
-    'select body from pages join paper_versions on version_id=id where page_no=1 order by body',
+  const thread = await agent.call('get_thread', { questionId })
+  const [ref] = thread.question.passages
+  const current = await agent.call('get_paper', { paperId, pages: [1] })
+  const old = await agent.call('get_paper', {
+    paperId: ref.paperId,
+    versionId: ref.versionId,
+    pages: [ref.firstPage],
+  })
+  assert.equal(current.pages[0].text, 'Revision')
+  assert.equal(old.pages[0].text, 'Introduction')
+  const response = await globalThis.fetch(
+    url + '/api/papers/' + paperId + '?versionId=' + ref.versionId + '&pages=1',
   )
-  assert.deepEqual(rows, [{ body: 'Introduction' }, { body: 'Revision' }])
+  assert.deepEqual(await response.json(), old)
   assert.equal(
     (await db.$client.query('select distinct citing_version from citations'))
       .rowCount,

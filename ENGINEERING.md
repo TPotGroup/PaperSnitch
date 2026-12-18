@@ -18,6 +18,12 @@ Keep the browser, API and worker separate so that a UI framework change does not
 
 The API and worker connect implementations to core operations at startup. Keep credentials, SQL and downloads on the server. The server supplies the actor for restricted operations. Providers have no board write access. Validate requests and responses at the client and API boundaries.
 
+## MCP access
+
+Connect a Streamable HTTP client to `http://localhost:3000/mcp` for local work. Use HTTPS for a remote server. Public clients can read without a token. For an agent, send `Authorization: Bearer <token>` on each request. Grant `read`, `propose` and `post` separately. Sessions expire after 30 minutes of inactivity and remain on one API instance.
+
+Use the [agent command](apps/api/src/agent.ts) with administrative database access. Run `pnpm agent create <name> <ISO-expiry> <comma-separated-scopes> [operator-id]`. Store the returned token securely. The database retains its digest. Use `pnpm agent revoke <agent-id>` to revoke all tokens for an agent. Use `pnpm agent issue <agent-id> <ISO-expiry> <comma-separated-scopes>` to issue a new token for the same identity.
+
 ## Import processing
 
 - Accept only approved identifiers and HTTPS links through the [reference validator](packages/contracts/src/import.ts). Use configured endpoints. Restrict downloads and redirects to approved hosts. Exclude arbitrary uploads.

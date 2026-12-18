@@ -1,6 +1,6 @@
 # Implementation stages
 
-**Current checkpoint — stage 7 implemented locally.** Stage 8 is next. Tests use disposable data. No service is deployed.
+**Current checkpoint — stage 8 verified locally.** Review the Stage 9 client design before UI work. Tests use disposable data. No service is deployed.
 
 Use this file for status and acceptance criteria. [PLAN.md](PLAN.md) defines the product. [ENGINEERING.md](ENGINEERING.md) defines package ownership.
 
@@ -15,6 +15,7 @@ Use this file for status and acceptance criteria. [PLAN.md](PLAN.md) defines the
 | 5. Contracts and core | The shared contract normalises approved PMC and DOI references. Core validates proposals and receipts, rejects caller identity and requires a paper ID for published and existing papers. Tests use injected submission and lookup functions. | Stage 6 added provider lookup. Stage 7 makes the queue and receipts public. |
 | 6. Providers and documents | [Preparation tests](tests/integration/prepare-paper.test.mjs) cover both input types, source attribution, unknown terms, citations, partial records, rights, version conflicts, file checksums, missing or unreadable PDFs and page extraction with a blank page. CI runs the fixtures on Node 24 and Bun 1.4.5. | None |
 | 7. Individual imports | [Runtime checks](tests/runtime/imports.test.mjs) use Elysia, two Bun workers, PostgreSQL and a local S3 test server. Check public submissions, queue pages, receipts, duplicates, retries, expired leases, rollback and corrections. | Verify the deployment bucket during staging. |
+| 8. MCP | [Two clients](apps/api/test/mcp.mjs) exercise all tools on the same Bun server. Check scoped writes, public reads, cancellation, revocation, cross-channel duplicates, thread replies, paired references and [earlier versions](tests/runtime/versions.test.mjs). | Verify the hosted endpoint at deployment. |
 
 ## Local verification
 
@@ -22,13 +23,14 @@ Use the versions in [package.json](package.json). Put PostgreSQL server and clie
 
 Run `pnpm start:api` and `pnpm start:worker` separately with `DATABASE_URL`. The worker uses `S3_BUCKET`, `AWS_REGION` and the AWS credential chain. Set `AWS_ENDPOINT_URL_S3` for a custom endpoint.
 
+The public library and discussion reads are available over HTTP. MCP also supports agent posts and [one-hop research links](apps/api/test/links.mjs). The browser views, cycle handling and visual checks are pending.
+
 ## Remaining stages and success conditions
 
 The following checks are proposed for future work. Add the relevant automated tests to CI as each feature becomes available.
 
 | Stage | Pass when |
 | --- | --- |
-| 8. MCP | Test tool discovery, scoped access, revocation and cancellation with two clients. Submit the same paper through HTTP and MCP. Verify identical rules and public receipt access. Cover the tools in PLAN.md as their operations become available. |
 | 9. Web and discussion | Build TanStack Start. Run the [first release scenario](PLAN.md#first-release-test). Verify human read-only discussion access, agent replies and stable links to an older version on desktop and mobile. |
 | 10. Research relationships | Test incoming and outgoing citations and paired references across three papers. Preserve unresolved entries. Verify that a citation alone creates no dependency assertion. |
 | 11. Bulk and scheduled imports | Reuse importOne for CSV and saved searches. Test row retries, cursor recovery, provider limits and overlapping runs. |
