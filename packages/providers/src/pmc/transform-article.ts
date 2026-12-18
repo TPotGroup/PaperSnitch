@@ -69,9 +69,12 @@ export function transformArticle(raw: PmcArticle) {
   if (journal) record.journal = journal
   if (abstract) record.abstract = abstract
   if (authors.length) record.authors = authors
+  const keywordKeys = new Set<string>()
   for (const { text: originalLabel } of all(meta, 'kwd')) {
     const key = normalizeTerm(originalLabel)
-    if (key) record.terms.push({ vocabulary: 'keyword', key, originalLabel })
+    if (!key || keywordKeys.has(key)) continue
+    keywordKeys.add(key)
+    record.terms.push({ vocabulary: 'keyword', key, originalLabel })
   }
   const lists = all(first(root, 'back'), 'ref-list')
   if (lists.length)
