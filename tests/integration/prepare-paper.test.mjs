@@ -135,6 +135,11 @@ for (const [name, options, reason] of [
     { metadata: { pdf_url: 's3://pmc-oa-opendata/PMC123.1/PMC123.1.pdf' } },
     'unclear-version',
   ],
+  [
+    'conflicting PMC metadata',
+    { metadata: { doi: '10.1234/other' } },
+    'unclear-version',
+  ],
   ['conflicting DOI', { doi: '10.1234/different' }, 'conflicting-identifiers'],
   [
     'unavailable file',
@@ -169,4 +174,16 @@ test('a PMC conversion failure is distinct from an unknown DOI', async (t) => {
   const reference = '10.1234/study'
   sources(t, { reference, conversionError: 'Service unavailable' })
   await assert.rejects(preparePaper(reference), /PMC conversion failed/)
+})
+
+test('use the PMC version DOI when the article XML omits it', async (t) => {
+  sources(t, {
+    article: xml.replace(/<article-id pub-id-type="doi">.*?<\/article-id>/, ''),
+    metadata: { doi: '10.1234/Study' },
+    pdf: new Response(bytes),
+  })
+  const result = await preparePaper('PMC123')
+  assert.equal(result.status, 'ready')
+  assert.equal(result.paper.ids.doi, '10.1234/study')
+  assert.equal(result.paper.provenance.title.source, 'crossref')
 })

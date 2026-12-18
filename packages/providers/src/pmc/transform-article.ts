@@ -17,9 +17,22 @@ export function transformArticle(raw: PmcArticle) {
     return values[0]
   }
   const pmcid = identifier('pmcid')
-  const doi = normalizeDoi(identifier('doi') ?? '')
   const pmid = identifier('pmid')
   if (!pmcid) throw Error('Missing PMCID')
+  const versions = ids.filter(
+    (n) => n.attributes['pub-id-type'] === 'pmcid-ver',
+  )
+  const sameVersion =
+    pmcid === info.pmcid &&
+    raw.version === info.pmcid + '.' + String(info.version) &&
+    versions.length === 1 &&
+    raw.version === versions[0]?.text.trim()
+  const metadataDoi =
+    sameVersion && info.doi ? normalizeDoi(info.doi) : undefined
+  const articleDoi = identifier('doi')
+  const doi = articleDoi ? normalizeDoi(articleDoi) : metadataDoi
+  const matchingMetadata =
+    sameVersion && (!info.doi || (!!metadataDoi && metadataDoi === doi))
   const record: RecordV1 = {
     source: 'pmc',
     recordId: pmcid,
@@ -82,6 +95,7 @@ export function transformArticle(raw: PmcArticle) {
           : []
       }),
     )
-  if (info.pdf_url) record.locations.push(documentLocation(raw, record))
+  if (info.pdf_url)
+    record.locations.push(documentLocation(raw, record, matchingMetadata))
   return record
 }

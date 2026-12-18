@@ -1,8 +1,4 @@
-import {
-  normalizeDoi,
-  type RecordV1,
-  type SourceLocation,
-} from '@papersnitch/core'
+import type { RecordV1, SourceLocation } from '@papersnitch/core'
 import { all, first } from './jats.ts'
 import type { PmcArticle } from './schemas.ts'
 
@@ -14,6 +10,7 @@ const restriction =
 export function documentLocation(
   { root, info, version, sourceUrl }: PmcArticle,
   record: RecordV1,
+  matchingMetadata: boolean,
 ): SourceLocation {
   const meta = first(first(root, 'front'), 'article-meta')
   const permissions = meta?.children.find((n) => n.name === 'permissions')
@@ -27,20 +24,12 @@ export function documentLocation(
   const licence = links.size === 1 ? [...links][0] : undefined
   const notices =
     permissions?.children.map((n) => n.text.trim()).filter(Boolean) ?? []
-  const versions = all(meta, 'article-id').filter(
-    (n) => n.attributes['pub-id-type'] === 'pmcid-ver',
-  )
   const journalOriginal =
     !info.is_manuscript &&
     !info.is_historical_ocr &&
     root.attributes['article-type'] === 'research-article' &&
     !!record.journal &&
-    versions.length === 1 &&
-    version === versions[0]?.text.trim() &&
-    version === info.pmcid + '.' + String(info.version) &&
-    record.recordId === info.pmcid &&
-    (!info.doi ||
-      (!!record.ids.doi && normalizeDoi(info.doi) === record.ids.doi)) &&
+    matchingMetadata &&
     info.pdf_url?.split('?')[0] ===
       's3://pmc-oa-opendata/' + version + '/' + version + '.pdf'
   const paragraphs = all(license, 'license-p')
