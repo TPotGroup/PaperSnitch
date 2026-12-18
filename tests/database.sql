@@ -46,18 +46,13 @@ BEGIN
   EXCEPTION WHEN check_violation THEN NULL;
   END;
   BEGIN
-    INSERT INTO import_jobs(owner_id, channel, normalized_ref, state) VALUES ('owner','web','test','published');
+    INSERT INTO import_jobs(channel, normalized_ref, state) VALUES ('web','test','published');
     RAISE EXCEPTION 'Publication without a paper accepted';
   EXCEPTION WHEN check_violation THEN NULL;
   END;
-  INSERT INTO import_jobs(owner_id, channel, normalized_ref, state, paper_id)
-    VALUES ('first','web','PMC123','published',paper),('second','mcp','PMC123','existing',paper);
-  ASSERT (SELECT count(DISTINCT id)=2 AND count(DISTINCT owner_id)=2 FROM import_jobs WHERE paper_id=paper);
-  BEGIN
-    INSERT INTO import_jobs(channel, normalized_ref) VALUES ('web','PMC123');
-    RAISE EXCEPTION 'Missing receipt owner accepted';
-  EXCEPTION WHEN not_null_violation THEN NULL;
-  END;
+  INSERT INTO import_jobs(channel, normalized_ref, state, paper_id)
+    VALUES ('web','PMC123','published',paper),('mcp','PMC123','existing',paper);
+  ASSERT (SELECT count(DISTINCT id)=2 FROM import_jobs WHERE paper_id=paper);
   INSERT INTO pages VALUES (original,8,'94');
   INSERT INTO passages(version_id,first_page,last_page) VALUES (original,8,8) RETURNING id INTO passage;
   BEGIN

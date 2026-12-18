@@ -35,9 +35,23 @@ export const reference = z
   })
 export const paperProposal = z.strictObject({ ref: reference })
 export const jobId = z.uuid()
+export const importReason = z.enum([
+  'missing-pdf',
+  'missing-record',
+  'missing-title',
+  'unreadable-pdf',
+  'unclear-version',
+  'missing-or-unsupported-licence',
+  'unclear-exclusions',
+  'missing-attribution',
+  'missing-evidence',
+  'conflicting-identifiers',
+  'lease-expired',
+  'import-failed',
+])
 export const importReceipt = z.union([
   z.strictObject({ jobId, state: successfulState, paperId }),
-  z.strictObject({ jobId, state: otherState, reason: z.string().optional() }),
+  z.strictObject({ jobId, state: otherState, reason: importReason.optional() }),
 ])
 
 export type ImportReceipt = z.infer<typeof importReceipt>

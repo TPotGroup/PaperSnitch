@@ -2,4 +2,5 @@ packages:
   - apps/*
   - packages/*
 allowBuilds:
+  bun@1.4.5: true
   esbuild: true

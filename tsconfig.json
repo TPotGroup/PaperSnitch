@@ -13,5 +13,5 @@
     "noEmit": true
   },
   "include": ["apps/**/*", "packages/**/*"],
-  "exclude": ["packages/db", "apps/api"]
+  "exclude": ["packages/db", "apps/api", "apps/worker"]
 }

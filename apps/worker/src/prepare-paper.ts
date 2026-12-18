@@ -2,29 +2,25 @@ import { createHash } from 'node:crypto'
 import {
   checkDocument,
   mergeRecords,
-  type DocumentHoldReason,
+  type HeldImport,
   type ImportRequest,
   type PaperSource,
+  type PreparedImport,
   type RecordV1,
 } from '@papersnitch/core'
 import { downloadPdf, extractPages } from '@papersnitch/documents'
 import { crossref, pmc } from '@papersnitch/providers'
-
-type HoldReason =
-  | DocumentHoldReason
-  | 'missing-pdf'
-  | 'missing-record'
-  | 'unreadable-pdf'
-  | NonNullable<RecordV1['issue']>
 
 async function lookup<T>(source: PaperSource<T>, ref: string) {
   const raw = await source.extract(ref)
   return raw === undefined ? undefined : source.transform(raw)
 }
 
-export async function preparePaper(ref: ImportRequest['ref']) {
+export async function preparePaper(
+  ref: ImportRequest['ref'],
+): Promise<HeldImport | PreparedImport> {
   const records: RecordV1[] = []
-  const held = (reason: HoldReason) =>
+  const held = (reason: HeldImport['reason']) =>
     ({ status: 'held', reason, records }) as const
   const article = await lookup(pmc, ref)
   if (article) records.push(article)
@@ -41,7 +37,8 @@ export async function preparePaper(ref: ImportRequest['ref']) {
   const location = article?.locations[0]
   if (!location) return held('missing-pdf')
   const decision = checkDocument(location)
-  if (decision !== 'eligible') return held(decision)
+  if (typeof decision === 'string') return held(decision)
+  if (!paper.title) return held('missing-title')
   const bytes = await downloadPdf(location.url)
   if (!bytes) return held('missing-pdf')
   if (createHash('md5').update(bytes).digest('hex') !== location.expectedMd5)
@@ -50,8 +47,8 @@ export async function preparePaper(ref: ImportRequest['ref']) {
   if (!document) return held('unreadable-pdf')
   return {
     status: 'ready',
-    paper,
-    location,
+    paper: { ...paper, title: paper.title },
+    location: decision,
     document,
   } as const
 }

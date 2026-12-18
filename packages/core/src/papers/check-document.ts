@@ -8,7 +8,7 @@ export type DocumentHoldReason =
 
 export function checkDocument(
   location: SourceLocation,
-): 'eligible' | DocumentHoldReason {
+): (SourceLocation & { licence: string }) | DocumentHoldReason {
   if (!location.journalOriginal) return 'unclear-version'
   if (
     !location.licence ||
@@ -20,5 +20,5 @@ export function checkDocument(
   if (!location.includesAllMaterial) return 'unclear-exclusions'
   if (!location.attribution || !location.evidenceUrl)
     return 'missing-attribution'
-  return 'eligible'
+  return { ...location, licence: location.licence }
 }

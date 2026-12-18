@@ -2,7 +2,7 @@ import type { RecordV1 } from './source-record.ts'
 
 const fields = ['title', 'authors', 'published', 'journal', 'abstract'] as const
 type Field = (typeof fields)[number]
-type ResolvedPaper = Pick<RecordV1, Field | 'ids'> & {
+export type ResolvedPaper = Pick<RecordV1, Field | 'ids'> & {
   records: RecordV1[]
   provenance: Partial<Record<Field, Pick<RecordV1, 'source' | 'recordId'>>>
 }

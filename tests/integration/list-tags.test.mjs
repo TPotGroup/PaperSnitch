@@ -1,16 +1,23 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { createApi } from '../../apps/api/src/api.ts'
-import { listTags } from '../../packages/contracts/public.ts'
+import {
+  getImportStatus,
+  listImports,
+  listTags,
+  proposePaper,
+} from '../../packages/contracts/public.ts'
 import { createDatabase } from '../../packages/db/public.ts'
 
-test('the public API only registers the tags route', async () => {
+test('the API registers the public tags and imports routes', async () => {
   const db = createDatabase({ DATABASE_URL: 'postgresql://localhost/test' })
   const app = createApi(db)
   await db.$client.end()
   assert.deepEqual(
     app.routes.map(({ method, path }) => [method, path]),
-    [['GET', listTags.path]],
+    [listTags, proposePaper, listImports, getImportStatus].map(
+      ({ method, path }) => [method, path],
+    ),
   )
   const get = (path) =>
     app.handle(new globalThis.Request('http://localhost' + path))

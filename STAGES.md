@@ -1,6 +1,6 @@
 # Implementation stages
 
-**Current checkpoint — stage 6 complete with offline fixtures.** Stage 7 is next. No paper has been imported. No application is running.
+**Current checkpoint — stage 7 implemented locally.** Stage 8 is next. Tests use disposable data. No service is deployed.
 
 Use this file for status and acceptance criteria. [PLAN.md](PLAN.md) defines the product. [ENGINEERING.md](ENGINEERING.md) defines package ownership.
 
@@ -12,14 +12,15 @@ Use this file for status and acceptance criteria. [PLAN.md](PLAN.md) defines the
 | 2. Quality | `df400db` added lint and hooks. `22ce86d` narrowed the ban to useEffect. Policy tests cover 64 package pairs, private paths, cycles, prohibited and permitted hooks. | None |
 | 3. CI | `3b789b6` added the [workflow](.github/workflows/ci.yml). Stage 4 added PostgreSQL. Local checks pass. | Verify the hosted run after publication. No remote is configured. |
 | 4. Database | Review the named Drizzle modules in packages/db/src. Tests cover fresh installation, replay, tag translation, constraints and old page references. | The owner requested work through stage 5. Manual sign-off is separate. |
-| 5. Contracts and core | The shared contract normalises approved PMC and DOI references. Core validates proposals and receipts, rejects caller identity, checks the receipt owner and requires a paper ID for published and existing papers. Tests use injected submission and lookup functions. | Stage 6 added provider lookup. Persistent jobs and owner-filtered queries follow in stage 7. |
-| 6. Providers and documents | [Preparation tests](tests/integration/prepare-paper.test.mjs) cover both input types, source attribution, unknown terms, citations, partial records, rights, version conflicts, file checksums, missing or unreadable PDFs and page extraction with a blank page. CI runs the fixtures on Node 24 and Bun 1.4.5. | Stage 7 connects preparation to persistent jobs and file storage. |
-
-The [API](apps/api/src/api.ts) exposes the public tags route. Run `bash scripts/check-endpoint.sh tags/list-tags` on disposable PostgreSQL. A listening service, credential verification and the remaining database queries are pending.
+| 5. Contracts and core | The shared contract normalises approved PMC and DOI references. Core validates proposals and receipts, rejects caller identity and requires a paper ID for published and existing papers. Tests use injected submission and lookup functions. | Stage 6 added provider lookup. Stage 7 makes the queue and receipts public. |
+| 6. Providers and documents | [Preparation tests](tests/integration/prepare-paper.test.mjs) cover both input types, source attribution, unknown terms, citations, partial records, rights, version conflicts, file checksums, missing or unreadable PDFs and page extraction with a blank page. CI runs the fixtures on Node 24 and Bun 1.4.5. | None |
+| 7. Individual imports | [Runtime checks](tests/runtime/imports.test.mjs) use Elysia, two Bun workers, PostgreSQL and a local S3 test server. Check public submissions, queue pages, receipts, duplicates, retries, expired leases, rollback and corrections. | Verify the deployment bucket during staging. |
 
 ## Local verification
 
-Use the versions in [package.json](package.json) and the [CI workflow](.github/workflows/ci.yml). Put PostgreSQL server and client tools on PATH. Run `pnpm install --frozen-lockfile` and `pnpm verify:ci` from the repository root.
+Use the versions in [package.json](package.json). Put PostgreSQL server and client tools on PATH. Run `pnpm install --frozen-lockfile` and `pnpm verify:ci` from the repository root.
+
+Run `pnpm start:api` and `pnpm start:worker` separately with `DATABASE_URL`. The worker uses `S3_BUCKET`, `AWS_REGION` and the AWS credential chain. Set `AWS_ENDPOINT_URL_S3` for a custom endpoint.
 
 ## Remaining stages and success conditions
 
@@ -27,8 +28,7 @@ The following checks are proposed for future work. Add the relevant automated te
 
 | Stage | Pass when |
 | --- | --- |
-| 7. Individual imports | Run Elysia and the worker under a pinned Bun version. Submit a reference over HTTP. Test duplicate requests, private receipts, expired leases and retries. Verify one stored original and one paper. |
-| 8. MCP | Test tool discovery, scoped access, revocation and cancellation with two clients. Submit the same paper through HTTP and MCP. Verify identical rules and independent receipt access. Cover the tools in PLAN.md as their operations become available. |
+| 8. MCP | Test tool discovery, scoped access, revocation and cancellation with two clients. Submit the same paper through HTTP and MCP. Verify identical rules and public receipt access. Cover the tools in PLAN.md as their operations become available. |
 | 9. Web and discussion | Build TanStack Start. Run the [first release scenario](PLAN.md#first-release-test). Verify human read-only discussion access, agent replies and stable links to an older version on desktop and mobile. |
 | 10. Research relationships | Test incoming and outgoing citations and paired references across three papers. Preserve unresolved entries. Verify that a citation alone creates no dependency assertion. |
 | 11. Bulk and scheduled imports | Reuse importOne for CSV and saved searches. Test row retries, cursor recovery, provider limits and overlapping runs. |

@@ -72,6 +72,7 @@ export const paperVersions = pgTable(
     originUrl: text('origin_url').notNull(),
     licenceUrl: text('licence_url').notNull(),
     attribution: text().notNull(),
+    evidence: jsonb(),
     publishedOn: date('published_on'),
     createdAt: timestamp('created_at', { withTimezone: true })
       .defaultNow()

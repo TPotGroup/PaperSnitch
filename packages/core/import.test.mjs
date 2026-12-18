@@ -4,15 +4,15 @@ import { NotFoundError } from './src/errors/not-found.ts'
 import { readImportStatus } from './src/operations/imports/get-import-status.ts'
 import { importOne } from './src/operations/imports/propose-paper.ts'
 
-const context = { actorId: 'owner', channel: 'csv' }
+const channel = 'csv'
 const jobId = '11111111-1111-4111-8111-111111111111'
 
 test('a direct import returns a validated receipt to the next operation', async () => {
   const receipt = await importOne(
     { ref: ' PMC123 ' },
-    context,
+    channel,
     async (command) => {
-      assert.deepEqual(command, { ref: 'PMC123', ...context })
+      assert.deepEqual(command, { ref: 'PMC123', channel })
       return { jobId, state: 'queued' }
     },
   )
@@ -21,11 +21,11 @@ test('a direct import returns a validated receipt to the next operation', async 
 
 test('direct callers cannot inject identity or return private receipt data', async () => {
   await assert.rejects(
-    importOne({ ref: 'PMC123', actorId: 'other' }, context, assert.fail),
+    importOne({ ref: 'PMC123', actorId: 'other' }, channel, assert.fail),
     { name: 'ZodError' },
   )
   await assert.rejects(
-    importOne({ ref: 'PMC123' }, context, async () => ({
+    importOne({ ref: 'PMC123' }, channel, async () => ({
       jobId,
       state: 'queued',
       ownerId: 'owner',
@@ -41,14 +41,14 @@ test('approved references reach the queue as identifiers', async () => {
     ['https://doi.org/10.1234/AB.C', '10.1234/ab.c'],
     ['10.1234/AB.C', '10.1234/ab.c'],
   ]) {
-    await importOne({ ref }, context, async (command) => {
-      assert.deepEqual(command, { ...context, ref: expected })
+    await importOne({ ref }, channel, async (command) => {
+      assert.deepEqual(command, { channel, ref: expected })
       return { jobId, state: 'queued' }
     })
   }
 })
 
-test('invalid references and context cannot reach submission', async () => {
+test('invalid references and channel cannot reach submission', async () => {
   let calls = 0
   const submit = async () => {
     calls++
@@ -66,41 +66,27 @@ test('invalid references and context cannot reach submission', async () => {
     'https://pmc.ncbi.nlm.nih.gov/articles/PMC123/#x',
     'file:///PMC123',
   ]) {
-    await assert.rejects(importOne({ ref }, context, submit), {
+    await assert.rejects(importOne({ ref }, channel, submit), {
       name: 'ZodError',
     })
   }
-  for (const invalid of [
-    { ...context, actorId: ' ' },
-    { ...context, channel: 'other' },
-  ])
-    await assert.rejects(importOne({ ref: 'PMC123' }, invalid, submit))
+  await assert.rejects(importOne({ ref: 'PMC123' }, 'other', submit))
   await assert.rejects(
-    importOne({ ref: 'PMC123', channel: 'web' }, context, submit),
+    importOne({ ref: 'PMC123', channel: 'web' }, channel, submit),
   )
   assert.equal(calls, 0)
 })
 
-test('two owners can submit the same paper and only read their own receipt', async () => {
-  const jobs = new Map()
-  const submit = async ({ actorId }) => {
-    const receipt = { jobId: globalThis.crypto.randomUUID(), state: 'queued' }
-    jobs.set(receipt.jobId, { ownerId: actorId, receipt })
-    return receipt
-  }
-  const read = async ({ jobId }) => jobs.get(jobId) ?? null
-  for (const actorId of ['first', 'second']) {
-    const receipt = await importOne(
-      { ref: 'PMC123' },
-      { ...context, actorId },
-      submit,
-    )
-    const input = { jobId: receipt.jobId }
-    assert.deepEqual(await readImportStatus(input, actorId, read), receipt)
-    await assert.rejects(
-      readImportStatus(input, actorId === 'first' ? 'second' : 'first', read),
-      NotFoundError,
-    )
-  }
-  assert.equal(jobs.size, 2)
+test('public status requires the requested job', async () => {
+  await assert.rejects(
+    readImportStatus({ jobId }, async () => null),
+    NotFoundError,
+  )
+  await assert.rejects(
+    readImportStatus({ jobId }, async () => ({
+      jobId: globalThis.crypto.randomUUID(),
+      state: 'queued',
+    })),
+    /Wrong job/,
+  )
 })

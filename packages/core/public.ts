@@ -22,3 +22,8 @@ export {
 } from './src/papers/check-document.ts'
 export { normalizeTerm } from './src/taxonomy/normalize-term.ts'
 export { prepareCitations } from './src/papers/prepare-citations.ts'
+export {
+  newerPmcVersion,
+  type HeldImport,
+  type PreparedImport,
+} from './src/papers/preparation.ts'

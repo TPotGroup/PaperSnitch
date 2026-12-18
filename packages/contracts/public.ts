@@ -5,6 +5,7 @@ export type {
 } from './src/import.ts'
 export {
   importState,
+  importReason,
   submissionChannel,
   successfulState,
   reference,
@@ -13,6 +14,7 @@ export { agentId, displayName } from './src/identity.ts'
 export { messageBody, questionTitle } from './src/discussion.ts'
 export {
   paperTitle,
+  publicationDate,
   firstPdfPage,
   pageNumber,
   documentHash,
@@ -43,3 +45,4 @@ export { listPapers } from './src/endpoints/papers/list-papers.ts'
 export { listQuestions } from './src/endpoints/discussions/list-questions.ts'
 export { listTags } from './src/endpoints/tags/list-tags.ts'
 export { proposePaper } from './src/endpoints/imports/propose-paper.ts'
+export { listImports } from './src/endpoints/imports/list-imports.ts'
