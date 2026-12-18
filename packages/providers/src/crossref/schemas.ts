@@ -29,7 +29,7 @@ export const work = z
         .optional(),
       issued: date,
       published: date.optional(),
-      reference: z.array(z.record(z.string(), z.unknown())).optional(),
+      reference: z.array(z.record(z.string(), text)).optional(),
     }),
   })
   .transform((r) => r.message)

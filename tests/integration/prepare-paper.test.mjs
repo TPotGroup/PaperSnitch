@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import { preparePaper } from '../../apps/worker/src/prepare-paper.ts'
@@ -11,6 +12,8 @@ const xml = fixture('pmc/article.xml').toString()
 const work = fixture('crossref/work.json')
 const bytes = fixture('documents/permitted.pdf')
 const base = 'https://pmc-oa-opendata.s3.amazonaws.com/PMC123.2/PMC123.2'
+const object = 's3://pmc-oa-opendata/PMC123.2/PMC123.2'
+const pdfMd5 = '3c681ede0b95d1ec7faf3b3c1021e207'
 function sources(
   t,
   {
@@ -19,7 +22,13 @@ function sources(
     pdf,
     reference = 'PMC123',
     metadata = {},
+    versions = [
+      { pmcid: 'PMC123.1', current: false },
+      { pmcid: 'PMC123.2', current: true },
+    ],
     conversionError,
+    conversionDoi = '10.1234/study',
+    crossrefWork = work,
   } = {},
 ) {
   t.mock.method(globalThis, 'fetch', async (url, options) => {
@@ -36,15 +45,17 @@ function sources(
           : [
               {
                 pmcid: 'PMC123',
-                versions: [
-                  { pmcid: 'PMC123.1', current: false },
-                  { pmcid: 'PMC123.2', current: true },
-                ],
+                doi: conversionDoi ?? undefined,
+                versions,
               },
             ],
       })
     }
-    if (url.href === base + '.json')
+    if (url.href === base + '.json') {
+      if (metadata === null) return new Response(null, { status: 404 })
+      const xmlMd5 = createHash('md5')
+        .update(article ?? xml)
+        .digest('hex')
       return Response.json({
         pmcid: 'PMC123',
         version: 2,
@@ -52,12 +63,16 @@ function sources(
         is_manuscript: false,
         is_historical_ocr: false,
         license_code: 'CC BY',
-        pdf_url: 's3://pmc-oa-opendata/PMC123.2/PMC123.2.pdf',
+        title: 'PMC manifest title',
+        xml_url: object + '.xml?md5=' + xmlMd5,
+        pdf_url: object + '.pdf?md5=' + pdfMd5,
         ...metadata,
       })
-    if (url.href === base + '.xml') return new Response(article)
+    }
+    if (url.href === base + '.xml')
+      return new Response(article, { status: article === null ? 404 : 200 })
     if (url.href === 'https://api.crossref.org/works/10.1234%2Fstudy')
-      return new Response(work.toString().replace('10.1234/study', doi))
+      return new Response(crossrefWork.toString().replace('10.1234/study', doi))
     if (url.href === base + '.pdf' && pdf) return pdf
     throw Error('Unexpected download ' + url.href)
   })
@@ -92,8 +107,25 @@ for (const reference of ['PMC123', '10.1234/study']) {
         originalLabel: 'Unmapped Straße',
       },
     ])
-    assert.equal(article.citations[0].doi, '10.1234/early')
-    assert.deepEqual(crossref.citations, [{ entry: 'An unresolved source' }])
+    assert.deepEqual(article.citations, [
+      {
+        referenceNumber: '1',
+        entry: 'Early work. 10.1234/Early',
+        doi: '10.1234/early',
+      },
+      { referenceNumber: '2', entry: 'An unresolved source' },
+      { referenceNumber: '3', entry: 'Follow-up Journal 1999' },
+      { referenceNumber: '4', entry: 'Two targets. 10.1234/A 10.1234/B' },
+    ])
+    assert.deepEqual(crossref.citations, [
+      { entry: 'An unresolved source' },
+      {
+        entry: 'Cell, 1996, vol. 85, p. 299, 10.1234/Early',
+        doi: '10.1234/early',
+      },
+      { entry: 'Repeated entry', doi: '10.1234/later' },
+      { entry: 'Conflicting targets' },
+    ])
     assert.equal(location.evidenceUrl, base + '.xml')
     assert.match(location.attribution, /Alex Smith/)
     assert.equal(
@@ -135,9 +167,37 @@ for (const [name, options, reason] of [
     { metadata: { pdf_url: 's3://pmc-oa-opendata/PMC123.1/PMC123.1.pdf' } },
     'unclear-version',
   ],
+  ['missing PMC manifest', { metadata: null }, 'missing-evidence'],
+  ['missing PMC XML', { article: null }, 'missing-evidence'],
   [
-    'conflicting PMC metadata',
-    { metadata: { doi: '10.1234/other' } },
+    'ambiguous current version',
+    {
+      versions: [
+        { pmcid: 'PMC123.1', current: true },
+        { pmcid: 'PMC123.2', current: true },
+      ],
+    },
+    'unclear-version',
+  ],
+  [
+    'changed XML',
+    { metadata: { xml_url: object + '.xml?md5=' + '0'.repeat(32) } },
+    'unclear-version',
+  ],
+  ['changed PDF', { pdf: new Response('changed') }, 'unclear-version'],
+  [
+    'unreadable PDF',
+    {
+      metadata: {
+        pdf_url: object + '.pdf?md5=d41d8cd98f00b204e9800998ecf8427e',
+      },
+      pdf: new Response(''),
+    },
+    'unreadable-pdf',
+  ],
+  [
+    'unapproved PDF destination',
+    { metadata: { pdf_url: 'https://example.org/PMC123.2.pdf?md5=' + pdfMd5 } },
     'unclear-version',
   ],
   ['conflicting DOI', { doi: '10.1234/different' }, 'conflicting-identifiers'],
@@ -152,7 +212,12 @@ for (const [name, options, reason] of [
     const result = await preparePaper('PMC123')
     assert.equal(result.status, 'held')
     assert.equal(result.reason, reason)
-    assert.equal(result.records.length, 2)
+    assert.deepEqual(
+      result.records.map((record) => record.source),
+      ['pmc', 'crossref'],
+    )
+    if (options.article === null)
+      assert.equal(result.records[0].title, 'PMC manifest title')
   })
 }
 
@@ -180,10 +245,36 @@ test('use the PMC version DOI when the article XML omits it', async (t) => {
   sources(t, {
     article: xml.replace(/<article-id pub-id-type="doi">.*?<\/article-id>/, ''),
     metadata: { doi: '10.1234/Study' },
+    conversionDoi: null,
     pdf: new Response(bytes),
   })
   const result = await preparePaper('PMC123')
   assert.equal(result.status, 'ready')
   assert.equal(result.paper.ids.doi, '10.1234/study')
   assert.equal(result.paper.provenance.title.source, 'crossref')
+})
+
+test('distinguish an empty PMC bibliography from missing Crossref coverage', async (t) => {
+  const response = JSON.parse(work)
+  delete response.message.reference
+  sources(t, {
+    article: xml.replace(/<ref-list>.*?<\/ref-list>/s, '<ref-list/>'),
+    crossrefWork: JSON.stringify(response),
+    metadata: { pdf_url: undefined },
+  })
+  const result = await preparePaper('PMC123')
+  assert.equal(result.reason, 'missing-pdf')
+  const [article, crossref] = result.records
+  assert.deepEqual(article.citations, [])
+  assert.equal('citations' in crossref, false)
+})
+
+test('hold conflicting PMC identifiers before using them for enrichment', async (t) => {
+  sources(t, { metadata: { doi: '10.1234/other' } })
+  const result = await preparePaper('PMC123')
+  assert.equal(result.reason, 'conflicting-identifiers')
+  assert.deepEqual(
+    result.records.map((record) => record.source),
+    ['pmc'],
+  )
 })

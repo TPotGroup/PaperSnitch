@@ -2,7 +2,7 @@ import { XMLParser } from 'fast-xml-parser'
 import { SyntaxValidator } from 'fast-xml-validator'
 import { z } from 'zod'
 
-type JatsNode = {
+export type JatsNode = {
   name: string
   attributes: Record<string, string>
   children: JatsNode[]

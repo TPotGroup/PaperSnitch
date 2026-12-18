@@ -9,6 +9,7 @@ export function normalizeDoi(value: string) {
 
 export type SourceLocation = {
   url: string
+  expectedMd5: string
   version: string
   journalOriginal: boolean
   licence?: string
@@ -27,6 +28,7 @@ export type CitationV1 = {
 export type RecordV1 = {
   source: 'pmc' | 'crossref'
   recordId: string
+  issue?: 'missing-evidence' | 'unclear-version' | 'conflicting-identifiers'
   sourceUrl: string
   retrievedAt: string
   ids: Partial<Record<'doi' | 'pmcid' | 'pmid' | 'arxiv' | 'openalex', string>>

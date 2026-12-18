@@ -19,5 +19,13 @@
       <kwd-group><kwd>machine learning</kwd><kwd>UNMAPPED STRASSE</kwd></kwd-group>
     </article-meta>
   </front>
-  <back><ref-list><ref><label>1</label><mixed-citation> Early work. <pub-id pub-id-type="doi">10.1234/Early</pub-id></mixed-citation></ref></ref-list></back>
+  <back>
+    <ref-list>
+      <ref><label>1</label><mixed-citation>Early work. <pub-id pub-id-type="doi">10.1234/Early</pub-id></mixed-citation></ref>
+      <ref><label>2</label><mixed-citation>An <italic>unresolved</italic> source</mixed-citation></ref>
+      <ref><label>3</label><element-citation><article-title>Follow-up</article-title><source>Journal</source><year>1999</year></element-citation></ref>
+      <ref><label>4</label><mixed-citation>Two targets. <pub-id pub-id-type="doi">10.1234/A</pub-id><pub-id pub-id-type="doi">10.1234/B</pub-id></mixed-citation></ref>
+      <ref><label>5</label><mixed-citation>An <italic>unresolved</italic> source</mixed-citation></ref>
+    </ref-list>
+  </back>
 </article>

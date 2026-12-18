@@ -10,7 +10,7 @@ const restriction =
 export function documentLocation(
   { root, info, version, sourceUrl }: PmcArticle,
   record: RecordV1,
-  matchingMetadata: boolean,
+  expectedMd5: string,
 ): SourceLocation {
   const meta = first(first(root, 'front'), 'article-meta')
   const permissions = meta?.children.find((n) => n.name === 'permissions')
@@ -28,10 +28,7 @@ export function documentLocation(
     !info.is_manuscript &&
     !info.is_historical_ocr &&
     root.attributes['article-type'] === 'research-article' &&
-    !!record.journal &&
-    matchingMetadata &&
-    info.pdf_url?.split('?')[0] ===
-      's3://pmc-oa-opendata/' + version + '/' + version + '.pdf'
+    !!record.journal
   const paragraphs = all(license, 'license-p')
   const includesAllMaterial =
     info.license_code === 'CC BY' &&
@@ -51,6 +48,7 @@ export function documentLocation(
     )
   return {
     version,
+    expectedMd5,
     journalOriginal,
     includesAllMaterial,
     url: sourceUrl.replace(/\.xml$/, '.pdf'),

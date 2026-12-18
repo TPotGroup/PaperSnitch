@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import {
   checkDocument,
   mergeRecords,
@@ -13,7 +14,8 @@ type HoldReason =
   | DocumentHoldReason
   | 'missing-pdf'
   | 'missing-record'
-  | 'conflicting-identifiers'
+  | 'unreadable-pdf'
+  | NonNullable<RecordV1['issue']>
 
 async function lookup<T>(source: PaperSource<T>, ref: string) {
   const raw = await source.extract(ref)
@@ -22,29 +24,34 @@ async function lookup<T>(source: PaperSource<T>, ref: string) {
 
 export async function preparePaper(ref: ImportRequest['ref']) {
   const records: RecordV1[] = []
-  const doi = ref.startsWith('10.')
+  const held = (reason: HoldReason) =>
+    ({ status: 'held', reason, records }) as const
   const article = await lookup(pmc, ref)
   if (article) records.push(article)
-  const id = doi ? ref : article?.ids.doi
+  if (article?.issue === 'conflicting-identifiers') return held(article.issue)
+  const id = ref.startsWith('10.') ? ref : article?.ids.doi
   if (id) {
     const work = await lookup(crossref, id)
     if (work) records.push(work)
   }
-  const held = (reason: HoldReason) =>
-    ({ status: 'held', reason, records }) as const
   if (!records.length) return held('missing-record')
   const paper = mergeRecords(ref, records)
   if (!paper) return held('conflicting-identifiers')
+  if (article?.issue) return held(article.issue)
   const location = article?.locations[0]
   if (!location) return held('missing-pdf')
   const decision = checkDocument(location)
   if (decision !== 'eligible') return held(decision)
   const bytes = await downloadPdf(location.url)
   if (!bytes) return held('missing-pdf')
+  if (createHash('md5').update(bytes).digest('hex') !== location.expectedMd5)
+    return held('unclear-version')
+  const document = await extractPages(bytes)
+  if (!document) return held('unreadable-pdf')
   return {
     status: 'ready',
     paper,
     location,
-    document: await extractPages(bytes),
+    document,
   } as const
 }

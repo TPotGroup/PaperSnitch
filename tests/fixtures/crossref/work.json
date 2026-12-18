@@ -4,6 +4,21 @@
     "title": ["A study of memory"],
     "author": [{ "given": "Alex", "family": "Smith" }],
     "issued": { "date-parts": [[1998, 4, 2]] },
-    "reference": [{ "unstructured": "An unresolved source" }]
+    "reference": [
+      { "unstructured": "An unresolved source" },
+      {
+        "key": "r2",
+        "journal-title": "Cell",
+        "year": "1996",
+        "volume": "85",
+        "first-page": "299",
+        "DOI": "10.1234/Early"
+      },
+      { "unstructured": "Repeated entry" },
+      { "unstructured": "Repeated entry", "DOI": "10.1234/Later" },
+      { "unstructured": "Conflicting targets", "DOI": "10.1234/A" },
+      { "unstructured": "Conflicting targets", "DOI": "10.1234/B" },
+      { "unstructured": "Conflicting targets", "DOI": "10.1234/A" }
+    ]
   }
 }

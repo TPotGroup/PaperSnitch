@@ -1,6 +1,10 @@
 import { createHash } from 'node:crypto'
 import { fileURLToPath } from 'node:url'
-import { getDocument } from 'pdfjs-dist/legacy/build/pdf.mjs'
+import {
+  getDocument,
+  InvalidPDFException,
+  PasswordException,
+} from 'pdfjs-dist/legacy/build/pdf.mjs'
 
 export async function extractPages(bytes: Uint8Array) {
   const sha256 = createHash('sha256').update(bytes).digest('hex')
@@ -28,6 +32,13 @@ export async function extractPages(bytes: Uint8Array) {
       page.cleanup()
     }
     return { bytes, sha256, pages }
+  } catch (error) {
+    if (
+      error instanceof InvalidPDFException ||
+      error instanceof PasswordException
+    )
+      return
+    throw error
   } finally {
     await task.destroy()
   }

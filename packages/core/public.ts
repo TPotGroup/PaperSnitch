@@ -21,3 +21,4 @@ export {
   type DocumentHoldReason,
 } from './src/papers/check-document.ts'
 export { normalizeTerm } from './src/taxonomy/normalize-term.ts'
+export { prepareCitations } from './src/papers/prepare-citations.ts'

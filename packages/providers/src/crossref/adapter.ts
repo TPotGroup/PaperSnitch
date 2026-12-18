@@ -4,6 +4,7 @@ import {
   type RecordV1,
 } from '@papersnitch/core'
 import { fetchSource } from '../fetch-source.ts'
+import { workCitations } from './citations.ts'
 import { work, type CrossrefWork } from './schemas.ts'
 
 export const crossref: PaperSource<CrossrefWork> = {
@@ -22,6 +23,12 @@ export const crossref: PaperSource<CrossrefWork> = {
   transform({ message, sourceUrl, retrievedAt }) {
     const doi = normalizeDoi(message.DOI)
     if (!doi) throw Error('Invalid Crossref DOI')
+    const title = message.title?.find(Boolean)
+    const journal = message['container-title']?.find(Boolean)
+    const published = message.published || message.issued
+    const authors = message.author
+      ?.map((a) => a.name || [a.given, a.family].filter(Boolean).join(' '))
+      .filter(Boolean)
     const record: RecordV1 = {
       source: 'crossref',
       sourceUrl,
@@ -31,26 +38,11 @@ export const crossref: PaperSource<CrossrefWork> = {
       terms: [],
       locations: [],
     }
-    const title = message.title?.find(Boolean)
-    const journal = message['container-title']?.find(Boolean)
-    const authors = message.author
-      ?.map((a) => a.name || [a.given, a.family].filter(Boolean).join(' '))
-      .filter(Boolean)
-    const date = message.published || message.issued
     if (title) record.title = title
     if (journal) record.journal = journal
+    if (published) record.published = published
     if (authors?.length) record.authors = authors
-    if (date) record.published = date
-    if (message.reference)
-      record.citations = message.reference.map((item) => {
-        const target =
-          typeof item.DOI === 'string' ? normalizeDoi(item.DOI) : undefined
-        const entry =
-          typeof item.unstructured === 'string' && item.unstructured.trim()
-            ? item.unstructured
-            : JSON.stringify(item)
-        return { entry, ...(target && { doi: target }) }
-      })
+    if (message.reference) record.citations = workCitations(message.reference)
     return record
   },
 }
