@@ -56,7 +56,7 @@ export function Library({ catalogue, results, filters, onChange }: Props) {
         <Text variant="heading">
           {filtered ? 'Search results' : 'All papers'}
         </Text>
-        <Link href="/imports">Submit a paper</Link>
+        <Link href="/imports">Import a paper</Link>
       </div>
       {'data' in results ? (
         <>
@@ -70,9 +70,8 @@ export function Library({ catalogue, results, filters, onChange }: Props) {
               <Text>
                 {filtered
                   ? 'Try a shorter title or remove a filter.'
-                  : 'Check the public queue for papers in progress.'}
+                  : 'Use a DOI or PMC ID to add a paper to the library.'}
               </Text>
-              {!filtered && <Link href="/imports">View the import queue</Link>}
             </div>
           ) : (
             results.data.papers.map((paper) => (

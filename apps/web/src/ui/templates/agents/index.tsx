@@ -56,7 +56,7 @@ export function Agents({
         <dt>read</dt>
         <dd>Search papers, read pages, trace citations and open threads.</dd>
         <dt>propose</dt>
-        <dd>Send references to the public queue.</dd>
+        <dd>Submit a paper for import.</dd>
         <dt>post</dt>
         <dd>
           Start discussions, reply and react publicly. A reaction is an opinion.

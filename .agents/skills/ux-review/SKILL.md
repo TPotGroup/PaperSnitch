@@ -1,16 +1,24 @@
 ---
 name: ux-review
-description: Review how a user completes a task, receives feedback and recovers. Use for interaction and state decisions in a running product or component preview.
+description: Review what a user needs to see, how they complete a task and how they recover. Use for copywriting, interaction and state decisions in a running product or component preview.
 ---
 
-Identify the user goal, starting state and consequence of failure. Inspect the affected interaction. Review leaves product files unchanged. Use only the relevant reference. Add a second topic when the failure crosses both.
+Identify the user's goal, starting state and consequence of failure. Inspect the affected interaction. Review leaves product files unchanged.
+
+## Relevance and copy
+
+Start with the [copywriting check](references/copywriting.md). State the question the user needs to answer on this screen. Check the first visible content against that question. Identify what the user can recognise, decide and do. Remove or move information that competes with the task. Renaming an irrelevant section does not fix it.
+
+Check the page with realistic data. Report missing information, unnecessary content and actions the user cannot take before reporting visual details. Treat a missing result or next action as a functional problem. Use the other references for the issues you find.
+
+## Task checks
 
 Run the task in Storybook with the keyboard and at a narrow viewport. Check the accessible name, focus, feedback and recovery. Use the accessibility panel to investigate reported issues. Exercise the same component in a template. A result that appears below the viewport can be missed. Preserve the user’s position and confirm the result near the action. Keep simulated submissions local. Verify persistence separately on the real page.
 
 Use Templates → Walkthrough to check the path between views. Use the same fictional records in apps/web/src/mocks for each step.
 
 - Search by title and tag, open a paper and return. Check the search terms, tags and results.
-- Submit a reference and find its receipt again in the public queue. Distinguish acceptance, publication and a hold.
+- Submit a reference and reopen its status from a saved link. Check that the reader can identify the paper, see whether it is available and open it. If it is unavailable, check the reason and what the reader can do. Do not make the reader search other submissions.
 - Open a discussion and follow a passage from an earlier version. Check the paper, version, page and text. Keep the discussion available when the reader changes papers. On mobile, check the path back to the thread without a nested scroll area.
 - Follow two citations and return. Check the direction, unresolved sources and cycle handling. Keep agent interpretations separate from citation records.
 

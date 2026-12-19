@@ -1,225 +1,220 @@
-import {
-  importState,
-  type ImportReceipt,
-  type PaperProposal,
-} from '@papersnitch/contracts'
-import { useCallback, useRef } from 'react'
-import { Button } from '../../atoms/button/index.tsx'
+import type { ImportReceipt, PaperProposal } from '@papersnitch/contracts'
+import { useRef } from 'react'
+import { Icon } from '../../atoms/icon/index.tsx'
 import { Link } from '../../atoms/link/index.tsx'
-import { Select } from '../../atoms/select/index.tsx'
 import { Text } from '../../atoms/text/index.tsx'
-import type { Job, Queue, Result } from '../../data.ts'
+import type { Paper, Result } from '../../data.ts'
+import { AuthorList } from '../../molecules/author-list/index.tsx'
 import { Feedback } from '../../molecules/feedback/index.tsx'
 import { LoadState } from '../../molecules/load-state/index.tsx'
-import { Pagination } from '../../molecules/pagination/index.tsx'
 import { ImportForm } from '../../organisms/import-form/index.tsx'
 import css from './imports.module.css'
 
-type Filters = {
-  cursor?: string | undefined
-  state?: Job['state'] | undefined
-  job?: string | undefined
-}
 type Props = {
-  filters: Filters
-  onChange: (filters: Filters) => void
   onSubmit: (proposal: PaperProposal) => void
   submission: 'idle' | 'pending' | 'failed'
-  queue: Result<Queue>
-  receipt: Result<ImportReceipt> | undefined
+  receipt?: Result<ImportReceipt> | undefined
+  paper?: Result<Paper> | undefined
+  lastJob?: string | undefined
 }
-const statuses = {
-  queued: 'Queued',
-  retry: 'Will retry',
-  held: 'Held for review',
-  rejected: 'Rejected',
-  published: 'Published',
-  existing: 'Already in library',
-}
+
 const reasons = {
-  'missing-pdf': 'The source has no PDF.',
-  'missing-record': 'The source has no matching record.',
-  'missing-title': 'The source did not supply a title.',
-  'unreadable-pdf': 'The PDF could not be read.',
-  'unclear-version': 'The source did not verify a new version.',
-  'missing-or-unsupported-licence': 'We could not verify a CC BY 4.0 licence.',
-  'unclear-exclusions': 'Reuse rights for all material are unclear.',
-  'missing-attribution': 'Attribution information is incomplete.',
-  'missing-evidence': 'The source did not supply enough evidence.',
-  'conflicting-identifiers': 'The source identifiers disagree.',
-  'lease-expired': 'The previous attempt timed out.',
-  'import-failed': 'The import could not finish.',
+  'missing-pdf': 'PubMed Central has no PDF that we can add to the library.',
+  'missing-record':
+    'Check the DOI or PMC ID against the original paper and try again.',
+  'missing-title': 'The source does not list a title for this paper.',
+  'unreadable-pdf': 'We could not read the PDF from PubMed Central.',
+  'unclear-version': 'We could not confirm which version of the paper to add.',
+  'missing-or-unsupported-licence':
+    'We could not confirm that the paper has a CC BY 4.0 licence.',
+  'unclear-exclusions':
+    'We could not confirm that the licence covers all content in the PDF.',
+  'missing-attribution':
+    'The source does not give enough information to credit the authors.',
+  'missing-evidence':
+    'The source does not give enough information to verify this PDF.',
+  'conflicting-identifiers': 'The DOI and PMC ID point to different papers.',
+  'lease-expired': 'The last attempt took too long.',
+  'import-failed': 'We could not finish the import.',
 }
-function Receipt({ receipt }: { receipt: ImportReceipt }) {
-  const { state, jobId } = receipt
-  const detail =
-    'reason' in receipt && receipt.reason ? reasons[receipt.reason] : ''
+
+function Available({
+  receipt,
+  paper,
+}: {
+  receipt: Extract<ImportReceipt, { paperId: string }>
+  paper: Props['paper']
+}) {
+  const details = paper && 'data' in paper ? paper.data : undefined
   return (
-    <section
-      className={css.receipt}
-      aria-label="Import receipt"
-      aria-live="polite"
-    >
-      <Text variant="subheading" as="h2">
-        {statuses[state]}
-      </Text>
-      <Text variant="label">{receipt.ref}</Text>
-      {'paperId' in receipt ? (
+    <>
+      <div className={css.success} role="status">
+        <Icon name="check" />
+        {receipt.state === 'existing'
+          ? 'Already in the library'
+          : 'Added to the library'}
+      </div>
+      <Text variant="title">{details?.title ?? receipt.ref}</Text>
+      {details ? (
         <>
-          <Feedback
-            state="success"
-            messages={{
-              success:
-                state === 'existing'
-                  ? 'The library already has this paper.'
-                  : 'The paper is now available.',
-            }}
-          />
-          <Link href={'/papers/' + receipt.paperId}>Open paper</Link>
+          <AuthorList authors={details.authors} />
+          <Text variant="caption">
+            {[
+              details.journal,
+              details.published?.slice(0, 4),
+              receipt.ref,
+              String(details.pageCount) +
+                (details.pageCount === 1 ? ' page' : ' pages'),
+            ]
+              .filter(Boolean)
+              .join(' · ')}
+          </Text>
         </>
-      ) : state === 'queued' || state === 'retry' ? (
-        <Text>
-          {detail} The request is public. This receipt updates automatically.
-        </Text>
       ) : (
-        <Feedback
-          state={state === 'held' ? 'warning' : 'error'}
-          messages={{
-            warning: detail + ' A curator must review this request.',
-            error: detail + ' Check the identifier before you submit it again.',
-          }}
+        <LoadState
+          subject="the paper details"
+          onRetry={paper && 'retry' in paper ? paper.retry : undefined}
         />
       )}
-      <Text variant="caption">Receipt {jobId}</Text>
-    </section>
+      <div className={css.actions}>
+        <Link className={css.open} href={'/papers/' + receipt.paperId}>
+          <Icon name="read" /> Open paper
+        </Link>
+        <Link href="/imports">Import another paper</Link>
+      </div>
+    </>
   )
 }
+
 export function Imports({
-  filters,
-  onChange,
   onSubmit,
   submission,
-  queue,
   receipt,
+  paper,
+  lastJob,
 }: Props) {
-  const active = filters.job
   const reveal = useRef(false)
-  const focusReceipt = useCallback(
-    (node: HTMLElement | null) => {
-      if (!node || !reveal.current || !receipt) return
-      node.focus({ preventScroll: true })
-      node.scrollIntoView({
-        block: node.offsetHeight > window.innerHeight ? 'start' : 'nearest',
-      })
-      if (!('loading' in receipt)) reveal.current = false
-    },
-    [receipt],
-  )
+  const current = receipt && 'data' in receipt ? receipt.data : undefined
+  const needsCorrection = current?.state === 'rejected'
+  const waiting = current?.state === 'queued' || current?.state === 'retry'
+  const reason =
+    current && 'reason' in current && current.reason
+      ? reasons[current.reason]
+      : undefined
+  const pmc = current?.ref.startsWith('PMC')
   return (
     <div className={css.layout}>
-      <div className={css.column}>
-        <Text variant="title">Import a paper</Text>
-        <Text>
-          Anyone can see the reference and its status. We check the source,
-          version and reuse rights before publication.
-        </Text>
-        <div className={css.panel}>
-          <ImportForm
-            onSubmit={(proposal) => {
-              reveal.current = true
-              onSubmit(proposal)
-            }}
-            pending={submission === 'pending'}
-          />
-          {submission === 'failed' && (
-            <Feedback
-              state="error"
-              messages={{
-                error:
-                  'No receipt arrived. Check the public queue before you try again.',
-              }}
-            />
-          )}
-        </div>
-        <div ref={focusReceipt} id="receipt" tabIndex={-1}>
-          {receipt &&
-            ('data' in receipt ? (
-              <Receipt receipt={receipt.data} />
-            ) : (
+      {receipt && (
+        <section
+          key={current?.jobId}
+          className={css.result}
+          aria-label="Import status"
+          aria-live="polite"
+          id="receipt"
+          tabIndex={-1}
+          ref={(node) => {
+            if (!node || !reveal.current || !current || submission !== 'idle')
+              return
+            reveal.current = false
+            node.focus({ preventScroll: true })
+            node.scrollIntoView({ block: 'nearest' })
+          }}
+        >
+          {!current ? (
+            <>
               <LoadState
-                subject="the receipt"
+                subject="the import status"
                 onRetry={'retry' in receipt ? receipt.retry : undefined}
               />
-            ))}
-        </div>
-        <Text variant="caption">
-          The library accepts original journal PDFs with a CC BY 4.0 licence
-          that covers all material.
-        </Text>
-      </div>
-      <section className={css.column}>
-        <div className={css.heading}>
-          <Text variant="heading">Public queue</Text>
-          <Select
-            label="Status"
-            value={filters.state ?? ''}
-            onChange={(e) => {
-              onChange({
-                state: importState.safeParse(e.currentTarget.value).data,
-                job: active,
-              })
-            }}
-          >
-            <option value="">All requests</option>
-            {importState.options.map((state) => (
-              <option key={state} value={state}>
-                {statuses[state]}
-              </option>
-            ))}
-          </Select>
-        </div>
-        {'data' in queue ? (
-          <div>
-            {queue.data.imports.length === 0 && (
-              <Text role="status">No requests on this page.</Text>
-            )}
-            {queue.data.imports.map((job) => (
-              <Button
-                key={job.jobId}
-                variant="quiet"
-                className={css.row}
-                aria-current={active === job.jobId}
-                onClick={() => {
-                  reveal.current = true
-                  onChange({ ...filters, job: job.jobId })
-                  if (active === job.jobId)
-                    focusReceipt(document.getElementById('receipt'))
+              {'retry' in receipt && (
+                <Link href="/imports">Return to imports</Link>
+              )}
+            </>
+          ) : 'paperId' in current ? (
+            <Available receipt={current} paper={paper} />
+          ) : waiting ? (
+            <>
+              <Text variant="title">Import in progress</Text>
+              <Text variant="label">{current.ref}</Text>
+              <Text>
+                {current.state === 'retry'
+                  ? (reason ? reason + ' ' : '') +
+                    'We will try again automatically.'
+                  : 'We are checking whether we can add this paper to the library. This page updates automatically.'}
+              </Text>
+              <Link href="/imports">Import another paper</Link>
+            </>
+          ) : (
+            <>
+              <Text variant="title">
+                {needsCorrection ? 'Paper not found' : 'Import on hold'}
+              </Text>
+              {!needsCorrection && <Text variant="label">{current.ref}</Text>}
+              <Feedback
+                state={needsCorrection ? 'error' : 'warning'}
+                messages={{
+                  error: reason ?? 'Check the reference and try again.',
+                  warning:
+                    reason ?? 'We could not verify this paper for the library.',
                 }}
-              >
-                <span>
-                  {job.ref}
-                  <Text variant="caption" as="small">
-                    {job.jobId.slice(0, 8)}
-                  </Text>
-                </span>
-                <Text variant="label">{statuses[job.state]}</Text>
-              </Button>
-            ))}
-            <Pagination
-              previous={filters.cursor}
-              next={queue.data.nextCursor}
-              onPage={(cursor) => {
-                onChange({ ...filters, cursor })
+              />
+              {!needsCorrection && (
+                <div className={css.actions}>
+                  <Link
+                    newTab
+                    href={
+                      pmc
+                        ? 'https://pmc.ncbi.nlm.nih.gov/articles/' +
+                          current.ref +
+                          '/'
+                        : 'https://doi.org/' + current.ref
+                    }
+                  >
+                    {pmc
+                      ? 'View on PubMed Central'
+                      : 'View on the publisher’s site'}
+                  </Link>
+                  <Link href="/imports">Import another paper</Link>
+                </div>
+              )}
+            </>
+          )}
+        </section>
+      )}
+      {(!receipt || needsCorrection) && (
+        <>
+          {!receipt && <Text variant="title">Import a paper</Text>}
+          <div className={css.panel}>
+            <ImportForm
+              key={current?.jobId}
+              initialRef={current?.ref}
+              onSubmit={(proposal) => {
+                reveal.current = true
+                onSubmit(proposal)
               }}
+              pending={submission === 'pending'}
             />
+            {submission === 'failed' && (
+              <Feedback
+                state="error"
+                messages={{
+                  error:
+                    'We could not confirm the import. Check your connection and try again.',
+                }}
+              />
+            )}
           </div>
-        ) : (
-          <LoadState
-            subject="the public queue"
-            onRetry={'retry' in queue ? queue.retry : undefined}
-          />
-        )}
-      </section>
+          <Text variant="caption">
+            We can add original journal PDFs from PubMed Central when the CC BY
+            4.0 licence covers the whole paper.
+          </Text>
+          {!receipt && lastJob && (
+            <Link href={'/imports?job=' + lastJob}>
+              View the last import from this tab
+            </Link>
+          )}
+        </>
+      )}
     </div>
   )
 }

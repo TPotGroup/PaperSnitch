@@ -2,15 +2,17 @@ import { URL } from 'node:url'
 import { expect } from '@playwright/test'
 import { checkWidth, review } from './browser.mjs'
 
-const receipt = (page) => page.getByRole('region', { name: 'Import receipt' })
+const receipt = (page) => page.getByRole('region', { name: 'Import status' })
 
 export async function submitPaper(page) {
   await page.goto('/')
   await expect(page.getByText('No papers on this page.')).toBeVisible()
-  await page.getByRole('link', { name: 'Submit a paper' }).tap()
-  await expect(page.getByText('No requests on this page.')).toBeVisible()
+  await page.getByRole('link', { name: 'Import a paper' }).tap()
+  await expect(
+    page.getByRole('heading', { name: 'Import a paper' }),
+  ).toBeVisible()
   const field = page.getByRole('textbox', { name: 'DOI, PMC ID or link' })
-  const submit = page.getByRole('button', { name: 'Submit paper' })
+  const submit = page.getByRole('button', { name: 'Import paper' })
   await page.evaluate(() => globalThis.document.fonts.ready)
   const before = await submit.boundingBox()
   await field.fill('invalid'.repeat(60))
@@ -38,41 +40,47 @@ export async function submitPaper(page) {
   } finally {
     release.resolve()
   }
-  await expect(receipt(page).getByRole('heading')).toHaveText('Queued')
+  await expect(receipt(page).getByRole('heading')).toHaveText(
+    'Import in progress',
+  )
   await expect(page.locator('#receipt')).toBeFocused()
   await expect(receipt(page)).toBeInViewport()
   await page.keyboard.press('Enter')
   expect(count).toBe(1)
   await page.unroute('**/api/imports')
   await page.reload()
-  await expect(receipt(page).getByRole('heading')).toHaveText('Queued')
+  await expect(receipt(page).getByRole('heading')).toHaveText(
+    'Import in progress',
+  )
   const job = new URL(page.url()).searchParams.get('job')
   expect(job).toBeTruthy()
   return job
 }
 
-export async function publicQueue(page, job, paperId) {
-  await expect(receipt(page).getByRole('heading')).toHaveText('Published', {
+export async function openImport(page, job, existing) {
+  const status = receipt(page)
+  const open = status.getByRole('link', { name: 'Open paper' })
+  await expect(status.getByRole('heading')).toHaveText('A study of memory', {
     timeout: 10000,
   })
-  await expect(receipt(page).getByRole('link')).toHaveAttribute(
-    'href',
-    '/papers/' + paperId,
-  )
-  const filter = page.getByRole('combobox', { name: 'Status' })
-  await filter.selectOption('existing')
-  await page.getByRole('button', { name: /10\.1234\/study/ }).tap()
-  await expect(receipt(page).getByRole('heading')).toHaveText(
-    'Already in library',
-  )
-  await expect(receipt(page).getByRole('link')).toHaveAttribute(
-    'href',
-    '/papers/' + paperId,
-  )
-  await filter.selectOption('published')
-  await page.getByRole('button', { name: /PMC123/ }).tap()
-  await expect(receipt(page)).toContainText(job)
-  await review(page, 'queue')
+  await expect(status).toContainText('Added to the library')
+  await expect(status).toContainText('PMC123')
+  await expect(status).not.toContainText(job)
+  await expect(open).toHaveAttribute('href', '/papers/' + existing.paperId)
+  await expect(page.getByText(existing.ref)).toHaveCount(0)
+  await status.getByRole('link', { name: 'Import another paper' }).tap()
+  await page
+    .getByRole('link', { name: 'View the last import from this tab' })
+    .tap()
+  await expect(page).toHaveURL('/imports?job=' + job)
+  await expect(open).toBeVisible()
+  await page.goto('/imports?job=' + existing.jobId)
+  await expect(status).toContainText('Already in the library')
+  await expect(status).toContainText(existing.ref)
+  await expect(open).toHaveAttribute('href', '/papers/' + existing.paperId)
+  await page.goBack()
+  await expect(status).toContainText('Added to the library')
+  await review(page, 'import')
 }
 
 export async function findPaper(page, paperId) {

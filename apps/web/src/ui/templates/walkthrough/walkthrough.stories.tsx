@@ -1,8 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useState, type ComponentProps } from 'react'
 import { expect } from 'storybook/test'
-import { imports, receipts } from '../../../mocks/imports.ts'
-import { categories, papers, tags } from '../../../mocks/papers.ts'
+import { receipts } from '../../../mocks/imports.ts'
+import { categories, documents, papers, tags } from '../../../mocks/papers.ts'
 import styles from '../../../styles/shell.module.css'
 import type { Filters } from '../../organisms/library-filters/index.tsx'
 import { Navigation } from '../../organisms/navigation/index.tsx'
@@ -18,7 +18,7 @@ type Start =
   | 'failed'
   | 'none'
   | 'agents'
-  | 'queue'
+  | 'import'
   | 'published'
   | 'held'
   | 'rejected'
@@ -34,10 +34,13 @@ function Walkthrough({ start, dark }: { start: Start; dark: boolean }) {
         ? { title: 'neuroplasticity' }
         : {},
   )
-  const [rows, update] = useState(receipts)
-  const [queue, filter] = useState<ComponentProps<typeof Imports>['filters']>({
-    job: receipts.find((row) => row.state === start)?.jobId,
-  })
+  const [receipt, showImport] = useState(
+    receipts.find((row) => row.state === start),
+  )
+  const paper =
+    receipt && 'paperId' in receipt
+      ? documents.find((doc) => doc.paperId === receipt.paperId)
+      : undefined
   const matches = papers.filter(
     (p) =>
       p.title.toLowerCase().includes(filters.title?.toLowerCase() ?? '') &&
@@ -48,7 +51,6 @@ function Walkthrough({ start, dark }: { start: Start; dark: boolean }) {
         )) &&
       filters.tagIds?.every((id) => p.tagIds.includes(id)) !== false,
   )
-  const receipt = rows.find((r) => r.jobId === queue.job)
   function render() {
     switch (view) {
       case 'agents':
@@ -61,28 +63,14 @@ function Walkthrough({ start, dark }: { start: Start; dark: boolean }) {
       case 'published':
       case 'held':
       case 'rejected':
-      case 'queue':
+      case 'import':
         return (
           <Imports
-            filters={queue}
-            onChange={filter}
             receipt={receipt ? { data: receipt } : undefined}
-            queue={{
-              data: {
-                imports: rows
-                  .filter((row) => !queue.state || row.state === queue.state)
-                  .map(({ ref, jobId, state }) => ({
-                    ref,
-                    jobId,
-                    state,
-                  })),
-              },
-            }}
+            paper={paper ? { data: paper } : undefined}
             submission="idle"
             onSubmit={({ ref }) => {
-              const jobId = crypto.randomUUID()
-              update([{ ref, jobId, state: 'queued' }, ...rows])
-              filter({ job: jobId })
+              showImport({ ref, jobId: crypto.randomUUID(), state: 'queued' })
             }}
           />
         )
@@ -143,12 +131,13 @@ function Walkthrough({ start, dark }: { start: Start; dark: boolean }) {
           return
         event.preventDefault()
         const path = anchor.pathname
+        if (path === '/imports') showImport(undefined)
         select(path.split('/')[2])
         open(
           path === '/'
             ? 'landing'
             : path === '/imports'
-              ? 'queue'
+              ? 'import'
               : path === '/agents'
                 ? 'agents'
                 : 'paper',
@@ -165,7 +154,7 @@ function Walkthrough({ start, dark }: { start: Start; dark: boolean }) {
         path={
           view === 'agents'
             ? '/agents'
-            : ['queue', 'published', 'held', 'rejected'].includes(view)
+            : ['import', 'published', 'held', 'rejected'].includes(view)
               ? '/imports'
               : ['landing', 'search', 'none', 'failed', 'loading'].includes(
                     view,
@@ -197,7 +186,7 @@ export const Search: Story = { name: 'Library', args: { start: 'search' } }
 export const NoResults: Story = { args: { start: 'none' } }
 export const Loading: Story = { args: { start: 'loading' } }
 export const Failed: Story = { args: { start: 'failed' } }
-export const Queue: Story = { args: { start: 'queue' } }
+export const ImportPaper: Story = { args: { start: 'import' } }
 export const Published: Story = { args: { start: 'published' } }
 export const Held: Story = { args: { start: 'held' } }
 export const Rejected: Story = { args: { start: 'rejected' } }
@@ -207,16 +196,25 @@ export const Discussion: Story = { args: { start: 'discussion' } }
 export const EarlierVersion: Story = { args: { start: 'earlier' } }
 export const MissingExtract: Story = { args: { start: 'missing' } }
 export const ResearchLinks: Story = { args: { start: 'links' } }
-export const OpenReceipt: Story = {
+export const SubmitPaper: Story = {
   play: async ({ canvas, userEvent }) => {
-    await userEvent.click(canvas.getByRole('link', { name: 'Submit a paper' }))
-    const queued = imports.find((job) => job.state === 'queued')
-    if (!queued) throw Error('No queued paper')
-    await userEvent.click(
-      canvas.getByRole('button', { name: new RegExp(queued.ref) }),
-    )
+    await userEvent.click(canvas.getByRole('link', { name: 'Import a paper' }))
+    await userEvent.type(canvas.getByRole('textbox'), 'PMC1234567{Enter}')
     await expect(
-      canvas.getByRole('region', { name: 'Import receipt' }),
-    ).toHaveTextContent(queued.jobId)
+      canvas.getByRole('region', { name: 'Import status' }),
+    ).toHaveTextContent('PMC1234567')
+    await expect(
+      canvas.getByRole('heading', { name: 'Import in progress' }),
+    ).toBeVisible()
+  },
+}
+export const OpenImportedPaper: Story = {
+  args: { start: 'published' },
+  play: async ({ canvas, userEvent }) => {
+    const title = canvas.getByRole('heading', { level: 1 }).textContent
+    await userEvent.click(canvas.getByRole('link', { name: 'Open paper' }))
+    await expect(canvas.getByRole('heading', { level: 1 })).toHaveTextContent(
+      title,
+    )
   },
 }

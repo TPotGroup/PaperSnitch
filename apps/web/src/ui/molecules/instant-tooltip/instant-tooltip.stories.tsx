@@ -6,8 +6,8 @@ const meta = {
   component: InstantTooltip,
   parameters: { layout: 'centered' },
   args: {
-    children: 'Public queue',
-    message: 'Anyone can see this request.',
+    children: 'PMC ID',
+    message: 'The paper identifier in PubMed Central starts with PMC.',
   },
   argTypes: { children: { control: 'text' } },
 } satisfies Meta<typeof InstantTooltip>

@@ -10,7 +10,7 @@ import { connect } from '../../apps/api/test/mcp.mjs'
 import { openBrowser } from '../../apps/web/e2e/browser.mjs'
 import {
   findPaper,
-  publicQueue,
+  openImport,
   submitPaper,
 } from '../../apps/web/e2e/library.mjs'
 import { openEvidence } from '../../apps/web/e2e/reader.mjs'
@@ -174,7 +174,7 @@ test('a public submission, MCP replies and a revised PDF share the same paper', 
     state: 'existing',
     paperId,
   })
-  await publicQueue(page, job, paperId)
+  await openImport(page, job, existing)
   const evidence = await investigate(db, a, b, paperId)
   const correction = await a.call('propose_paper', { ref: 'PMC123' })
   const [revision] = await processImports(

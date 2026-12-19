@@ -9,7 +9,11 @@ export function fetchPaper(
   return readApi(getPaper, { paperId }, { versionId, pages: 'all' }, signal)
 }
 
+export function fetchPaperDetails(paperId: string, signal: AbortSignal) {
+  return readApi(getPaper, { paperId }, {}, signal)
+}
+
 export async function fetchTitle(paperId: string, signal: AbortSignal) {
-  const result = await readApi(getPaper, { paperId }, {}, signal)
+  const result = await fetchPaperDetails(paperId, signal)
   return result.title
 }

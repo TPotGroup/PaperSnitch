@@ -1,15 +1,21 @@
 import { proposePaper, type PaperProposal } from '@papersnitch/contracts'
 import { useState } from 'react'
 import { Button } from '../../atoms/button/index.tsx'
+import { Text } from '../../atoms/text/index.tsx'
 import { TextField } from '../../molecules/text-field/index.tsx'
 import styles from './import-form.module.css'
 
 export type ImportFormProps = {
   onSubmit: (proposal: PaperProposal) => void
+  initialRef?: string | undefined
   pending?: boolean
 }
 
-export function ImportForm({ onSubmit, pending = false }: ImportFormProps) {
+export function ImportForm({
+  onSubmit,
+  initialRef,
+  pending = false,
+}: ImportFormProps) {
   const [invalid, setInvalid] = useState(false)
   return (
     <form
@@ -34,13 +40,15 @@ export function ImportForm({ onSubmit, pending = false }: ImportFormProps) {
         clearable
         autoComplete="off"
         label="DOI, PMC ID or link"
-        placeholder="10.1234/example"
+        placeholder="For example, PMC9481799"
+        defaultValue={initialRef}
         feedback={{
           state: pending ? 'loading' : invalid ? 'error' : 'hint',
           messages: {
-            hint: 'Use a DOI or a link from doi.org or PubMed Central.',
-            error: 'Enter a complete DOI, PMC ID or approved link.',
-            loading: 'Submitting the paper to the public queue.',
+            hint: 'Use links from doi.org or PubMed Central.',
+            error:
+              'Enter a complete DOI, PMC ID or link from doi.org or PubMed Central.',
+            loading: 'the import status…',
           },
         }}
         readOnly={pending}
@@ -48,9 +56,14 @@ export function ImportForm({ onSubmit, pending = false }: ImportFormProps) {
           setInvalid(false)
         }}
       />
-      <Button type="submit" disabled={pending}>
-        Submit paper
-      </Button>
+      <div className={styles.action}>
+        <Text variant="caption">
+          Anyone can see the reference and its import status.
+        </Text>
+        <Button type="submit" disabled={pending}>
+          Import paper
+        </Button>
+      </div>
     </form>
   )
 }

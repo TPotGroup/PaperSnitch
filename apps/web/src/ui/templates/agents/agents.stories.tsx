@@ -13,6 +13,7 @@ export default meta
 type Story = StoryObj<typeof meta>
 export const Connect: Story = {
   play: async ({ canvas, userEvent, args }) => {
+    await expect(canvas.getByText('Submit a paper for import.')).toBeVisible()
     await userEvent.click(canvas.getByRole('button', { name: 'Copy address' }))
     await expect(args.copy).toHaveBeenCalledWith(args.endpoint)
     await expect(canvas.getByRole('status')).toHaveTextContent(

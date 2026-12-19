@@ -32,7 +32,14 @@ export const NoMatch: Story = {
     results: { data: { papers: [] } },
   },
 }
-export const Empty: Story = { args: { results: { data: { papers: [] } } } }
+export const Empty: Story = {
+  args: { results: { data: { papers: [] } } },
+  play: async ({ canvas }) => {
+    await expect(
+      canvas.getByRole('link', { name: 'Import a paper' }),
+    ).toHaveAttribute('href', '/imports')
+  },
+}
 export const Loading: Story = { args: { results: { loading: true } } }
 export const Failure: Story = { args: { results: { retry: fn() } } }
 export const LongTitle: Story = {

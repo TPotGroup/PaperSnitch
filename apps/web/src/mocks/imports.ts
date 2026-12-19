@@ -1,8 +1,4 @@
-import {
-  getImportStatus,
-  listImports,
-  type ImportReceipt,
-} from '@papersnitch/contracts'
+import { getImportStatus, type ImportReceipt } from '@papersnitch/contracts'
 import { original, review } from './papers.ts'
 
 const records = [
@@ -42,9 +38,6 @@ const records = [
     reason: 'missing-record',
   },
 ] satisfies ImportReceipt[]
-export const { imports } = listImports.response.parse({
-  imports: records.map(({ jobId, ref, state }) => ({ jobId, ref, state })),
-})
 export const receipts = records.map((record) =>
   getImportStatus.response.parse(record),
 )
