@@ -1,0 +1,52 @@
+.prose {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  line-height: 1.6;
+  font-family: var(--sans);
+}
+.prose :is(h1, h2, h3, h4, h5, h6) {
+  font: 600 var(--prose-heading-size)/1.35 var(--serif);
+  margin: var(--space-4) 0 var(--space-2);
+}
+.prose blockquote {
+  margin: var(--space-4) 0;
+  padding-left: var(--space-4);
+  border-left: 3px solid var(--accent);
+  color: var(--muted);
+}
+.prose table,
+.prose :global(.katex-display) {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+  padding: var(--space-small) 0;
+}
+.prose :global(.katex) {
+  font-size: var(--math-size);
+}
+.prose :global(.katex-error) {
+  white-space: pre-wrap;
+}
+.prose :not(pre) > code {
+  font-size: var(--code-size);
+  background: var(--accent-soft);
+  padding: var(--space-half) var(--space-1);
+}
+.prose figure {
+  margin-block: var(--space-4);
+}
+.prose table {
+  border-collapse: collapse;
+  font-size: var(--page-label-size);
+}
+.prose :is(th, td) {
+  border-bottom: 1px solid var(--line);
+  padding: var(--space-small) var(--space-2);
+  text-align: start;
+}
+.prose th {
+  background: var(--accent-soft);
+}
+.prose :is(ul, ol) {
+  padding-left: var(--space-5);
+}

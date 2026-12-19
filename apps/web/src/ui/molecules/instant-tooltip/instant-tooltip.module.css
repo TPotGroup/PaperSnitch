@@ -1,0 +1,67 @@
+.root {
+  display: inline-flex;
+  anchor-scope: --trigger;
+}
+.trigger {
+  position: relative;
+  min-height: var(--control-height);
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  border: 0;
+  background: none;
+  padding: 0 var(--space-2);
+  margin: 0;
+  font: inherit;
+  color: inherit;
+  cursor: help;
+}
+.trigger::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  anchor-name: --trigger;
+}
+.trigger:is(:hover, :focus-visible) {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+.tooltip {
+  box-sizing: border-box;
+  width: min(20rem, 90vw);
+  padding: var(--space-3);
+  border: 0;
+  background: transparent;
+  color: var(--on-accent);
+  font: var(--caption-size)/1.5 var(--sans);
+  overflow-wrap: anywhere;
+  inset: auto 0;
+  margin: 0 auto;
+}
+.tooltip > span {
+  display: block;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius);
+  background: var(--ink);
+  box-shadow: var(--shadow);
+}
+@supports (position-area: top) {
+  .tooltip {
+    inset: auto;
+    position-anchor: --trigger;
+    position-area: top;
+    position-try-fallbacks: flip-block;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .tooltip:popover-open > span {
+    animation: lift var(--motion);
+  }
+}
+@keyframes lift {
+  from {
+    transform: translateY(var(--space-small));
+  }
+}

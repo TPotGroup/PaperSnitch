@@ -1,0 +1,108 @@
+@import '@fontsource/libertinus-serif/400.css';
+@import '@fontsource/libertinus-serif/600.css';
+@import '@fontsource-variable/ibm-plex-sans';
+
+:root,
+[data-theme] {
+  color-scheme: light;
+  --paper: light-dark(#fcf7ee, #1c171b);
+  --surface: light-dark(#fffdf8, #292228);
+  --ink: light-dark(#35222c, #f6ede4);
+  --muted: light-dark(#6e515a, #d0b9c2);
+  --line: light-dark(#e2ceca, #57424c);
+  --outline: light-dark(#956f7e, #a58b97);
+  --accent: light-dark(#742956, #f4b2ce);
+  --on-accent: light-dark(#fff, #321524);
+  --accent-soft: light-dark(#f8ecec, #30232c);
+  --accent-secondary: light-dark(#9a4269, #d995b3);
+  --panel: light-dark(#f1e1df, #3b2933);
+  --action: light-dark(#e9c6cd, #502f42);
+  --action-hover: light-dark(#f4d4dc, #64384e);
+  --disabled: light-dark(#e7e6e9, #342f33);
+  --disabled-text: light-dark(#64616a, #b8aeb4);
+  --disabled-line: light-dark(#b7b5bb, #685e64);
+  --error: light-dark(#972337, #ffb3b9);
+  --error-soft: light-dark(#ffedee, #48252b);
+  --warning: light-dark(#754504, #ffd68e);
+  --warning-soft: light-dark(#fff2ce, #41301d);
+  --loading: light-dark(#513088, #dcc5ff);
+  --loading-soft: light-dark(#efeafa, #352947);
+  --sans: 'IBM Plex Sans Variable', sans-serif;
+  --serif: 'Libertinus Serif', Georgia, serif;
+  --mono: ui-monospace, monospace;
+  --subheading-size: 1.5rem;
+  --compact-size: 0.8125rem;
+  --shelf-title-size: clamp(1.875rem, 7.6cqi, 3rem);
+  --page-label-size: 0.925rem;
+  --prose-heading-size: 1.1rem;
+  --math-size: 1.06em;
+  --code-size: 0.9em;
+  --code-keyword: light-dark(#70265a, #ffaddc);
+  --code-literal: light-dark(#235f48, #a4dfb6);
+  --code-name: light-dark(#2a527b, #a8ccfa);
+  --title-size: clamp(2.25rem, 5vw, 3.5rem);
+  --heading-size: 1.75rem;
+  --body-size: 1rem;
+  --label-size: 0.9375rem;
+  --caption-size: 0.875rem;
+  --reading-size: 1.375rem;
+  --quote-size: 1.1875rem;
+  --leading: 1.55;
+  --frame: 86rem;
+  --brand: light-dark(#48205e, #e1c3fa);
+  --wordmark: 600 1.65rem/1.1 var(--serif);
+  --success: light-dark(#245c43, #a7e6c4);
+  --success-soft: light-dark(#e6f3e9, #23382f);
+  --measure: 68ch;
+  --gutter: clamp(var(--space-3), 4vw, var(--space-8));
+  --space-half: 0.125rem;
+  --space-1: 0.25rem;
+  --space-small: 0.375rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1.125rem;
+  --space-5: 1.5rem;
+  --space-6: 1.75rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+  --space-12: 3rem;
+  --radius: 0.3rem;
+  --pill: 100vmax;
+  --panel-radius: 0.85rem;
+  --control-height: 2.875rem;
+  --icon-small: 1rem;
+  --icon-medium: 1.25rem;
+  --icon-large: 1.5rem;
+  --icon-stroke: 1.65;
+  --focus: 3px solid var(--accent);
+  --focus-offset: 3px;
+  --shadow: 0 0.25rem 0.75rem light-dark(#21132d26, #0006);
+  --motion: 150ms ease-out;
+  background: var(--paper);
+  color: var(--ink);
+  font: var(--body-size)/var(--leading) var(--sans);
+}
+
+[data-theme='FolioDark'] {
+  color-scheme: dark;
+}
+
+:focus-visible {
+  outline: var(--focus);
+  outline-offset: var(--focus-offset);
+}
+
+body {
+  margin: 0;
+}
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+@media (prefers-reduced-motion: reduce) {
+  :root,
+  [data-theme] {
+    --motion: 0s;
+  }
+}

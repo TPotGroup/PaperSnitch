@@ -1,11 +1,18 @@
 import js from '@eslint/js'
+import hooks from 'eslint-plugin-react-hooks'
 import { defineConfig } from 'eslint/config'
 import ts from 'typescript-eslint'
+import uiAtoms from './scripts/eslint/ui-atoms.mjs'
 import workspaceImports from './scripts/eslint/workspace-imports.mjs'
 
 export default defineConfig(
-  { ignores: ['**/dist/**'] },
+  { ignores: ['**/dist/**', 'apps/web/src/routeTree.gen.ts'] },
   js.configs.recommended,
+  {
+    files: ['apps/web/src/**/*.{ts,tsx}'],
+    plugins: { 'react-hooks': hooks, ui: { rules: { atoms: uiAtoms } } },
+    rules: { 'react-hooks/rules-of-hooks': 'error', 'ui/atoms': 'error' },
+  },
   {
     files: ['**/*.{ts,tsx,mts,cts}'],
     extends: [ts.configs.strictTypeChecked],
@@ -18,17 +25,20 @@ export default defineConfig(
     },
   },
   {
-    files: ['{apps,packages}/**/*.{js,jsx,mjs,cjs,ts,tsx,mts,cts}'],
+    files: ['**/*.{js,jsx,mjs,cjs,ts,tsx,mts,cts}'],
     plugins: { workspace: { rules: { imports: workspaceImports } } },
+    rules: { 'workspace/imports': 'error' },
+  },
+  {
+    files: ['{apps,packages}/**/*.{js,jsx,mjs,cjs,ts,tsx,mts,cts}'],
     languageOptions: { parserOptions: { ecmaFeatures: { jsx: true } } },
     rules: {
-      'workspace/imports': 'error',
       'no-restricted-imports': [
         'error',
         {
           patterns: [
             {
-              regex: '^\\.{1,2}/.*\\.jsx?$',
+              regex: '^(?!\\./dist/server/server\\.js$)\\.{1,2}/.*\\.jsx?$',
               message: 'Use the actual TypeScript file extension.',
             },
           ],

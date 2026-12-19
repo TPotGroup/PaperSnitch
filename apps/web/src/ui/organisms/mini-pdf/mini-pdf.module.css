@@ -1,0 +1,74 @@
+.preview {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+  padding: var(--space-3);
+  background: var(--accent-soft);
+  border-radius: var(--panel-radius);
+  color: var(--ink);
+}
+.controls,
+.actions,
+.licence {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  font-size: var(--page-label-size);
+}
+.actions {
+  justify-content: start;
+  gap: var(--space-1);
+}
+.actions button.toggle {
+  padding-inline: var(--space-2);
+}
+.controls button:not(.toggle) {
+  border-radius: 50%;
+  border-color: transparent;
+}
+.controls button:not(.toggle):enabled {
+  background: var(--surface);
+}
+.controls button:not(.toggle):hover:enabled {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.actions label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+.actions label select {
+  width: auto;
+  padding-inline: var(--space-1);
+}
+.frame,
+.extract {
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  width: 100%;
+  box-sizing: border-box;
+}
+.frame {
+  overflow-x: auto;
+}
+.frame:has(canvas[hidden]),
+.frame:not(:has(canvas)) {
+  aspect-ratio: 360/460;
+  display: grid;
+  place-items: center;
+}
+.frame canvas:not([hidden]) {
+  display: block;
+}
+.extract {
+  padding: var(--space-4);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+}
+.text {
+  white-space: pre-wrap;
+}

@@ -1,0 +1,19 @@
+.main {
+  max-width: var(--frame);
+  margin: auto;
+  padding: clamp(var(--space-5), 4vw, var(--space-12)) var(--gutter)
+    var(--space-12);
+}
+.skip {
+  position: absolute;
+  z-index: 2;
+  padding: var(--space-3);
+  margin: var(--space-2);
+  background: var(--surface);
+}
+.skip:not(:focus) {
+  clip-path: inset(100%);
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}

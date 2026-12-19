@@ -1,0 +1,28 @@
+import type { Meta, StoryObj } from '@storybook/react-vite'
+import { expect, fn } from 'storybook/test'
+import { Navigation } from './index.tsx'
+
+const meta = {
+  component: Navigation,
+  args: { path: '/', dark: false, online: true, onTheme: fn() },
+  parameters: { layout: 'fullscreen' },
+} satisfies Meta<typeof Navigation>
+export default meta
+type Story = StoryObj<typeof meta>
+export const Library: Story = {
+  play: async ({ canvas, args, userEvent }) => {
+    await expect(canvas.getByRole('link', { name: 'Library' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    )
+    await userEvent.click(
+      canvas.getByRole('button', { name: 'Use Folio Dark' }),
+    )
+    await expect(args.onTheme).toHaveBeenCalledOnce()
+  },
+}
+export const Dark: Story = {
+  args: { path: '/imports', dark: true },
+  globals: { theme: 'FolioDark' },
+}
+export const Offline: Story = { args: { online: false } }

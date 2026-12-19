@@ -1,0 +1,8 @@
+.form {
+  display: grid;
+  gap: var(--space-4);
+  justify-items: start;
+}
+.form > div {
+  width: 100%;
+}

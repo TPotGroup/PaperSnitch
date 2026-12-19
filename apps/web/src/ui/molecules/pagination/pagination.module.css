@@ -1,0 +1,13 @@
+.pages {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-block: var(--space-4);
+}
+.pages button {
+  padding-inline: var(--space-3);
+}
+.pages button:last-child:not(:first-child) {
+  margin-left: auto;
+}

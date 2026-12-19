@@ -2,3 +2,6 @@ pnpm-lock.yaml
 *.md
 index.html
 packages/db/drizzle/**
+**/dist/**
+
+apps/web/src/routeTree.gen.ts

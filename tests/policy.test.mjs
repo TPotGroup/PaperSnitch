@@ -12,6 +12,7 @@ import {
   allowed,
   checkDependency,
   checkRelativeImport,
+  checkUiImport,
 } from '../scripts/import-policy.mjs'
 
 test('all workspace pairs and private imports', () => {
@@ -208,5 +209,66 @@ import '@papersnitch/contracts'
       .filter((m) => m.ruleId === 'workspace/imports')
       .map((m) => m.line),
     [2, 3, 4, 5],
+  )
+})
+
+test('only the Icon atom can import Lucide', async () => {
+  const lint = new ESLint()
+  const code = `
+    import { Search } from 'lucide-react'
+    export * from 'lucide-react/icons'
+    import('lucide-react')
+    type Glyph = import('lucide-react').LucideIcon
+  `
+  for (const [file, expected] of [
+    ['icon', 0],
+    ['button', 4],
+  ]) {
+    const [result] = await lint.lintText(code, {
+      filePath: 'apps/web/src/ui/atoms/' + file + '/index.tsx',
+    })
+    assert.equal(
+      result.messages.filter((m) => m.ruleId === 'workspace/imports').length,
+      expected,
+    )
+  }
+})
+
+test('cross-component imports use the component entry file', async () => {
+  const root = 'apps/web'
+  const button = root + '/src/ui/atoms/button/index.tsx'
+  const icon = root + '/src/ui/atoms/icon'
+  checkUiImport(root, button, icon + '/index.tsx')
+  const sample = root + '/src/mocks/papers.ts'
+  assert.throws(() => checkUiImport(root, button, sample))
+  checkUiImport(root, icon + '/icon.stories.tsx', sample)
+  checkUiImport(root, button, root + '/src/ui/atoms/button/button.module.css')
+  assert.throws(() =>
+    checkUiImport(root, button, icon + '/icon-preview.module.css'),
+  )
+  assert.throws(() => checkUiImport(root, button, icon))
+  assert.throws(() =>
+    checkUiImport(
+      root,
+      root + '/src/routes/paper.tsx',
+      icon + '/icon.stories.tsx',
+    ),
+  )
+
+  const [result] = await new ESLint().lintText(
+    [
+      "import '../icon/index.tsx'",
+      "import './button.module.css'",
+      "import '../icon/icon-preview.module.css'",
+      "import('../icon/icon.stories.tsx')",
+      "type Story = import('../icon/icon.stories.tsx').Catalogue",
+    ].join('\n'),
+    { filePath: button },
+  )
+  assert.deepEqual(
+    result.messages
+      .filter((message) => message.ruleId === 'workspace/imports')
+      .map((message) => message.line),
+    [3, 4, 5],
   )
 })

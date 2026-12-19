@@ -1,0 +1,41 @@
+.button {
+  min-height: var(--control-height);
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--accent);
+  transition:
+    background-color var(--motion),
+    color var(--motion);
+  overflow-wrap: anywhere;
+  cursor: pointer;
+  font: 600 var(--label-size)/1.4 var(--sans);
+}
+.primary {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.secondary {
+  border-color: currentColor;
+}
+.button:hover:enabled {
+  background: var(--accent-soft);
+}
+.primary:hover:enabled {
+  background: var(--ink);
+}
+.button:disabled {
+  background: var(--disabled);
+  border-color: transparent;
+  color: var(--disabled-text);
+  cursor: not-allowed;
+}
+.icon {
+  display: inline-grid;
+  place-items: center;
+  width: var(--control-height);
+  height: var(--control-height);
+  padding: 0;
+  flex: none;
+}

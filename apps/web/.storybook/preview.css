@@ -1,0 +1,6 @@
+:root:has(#storybook-root > [data-theme='FolioDark']) {
+  color-scheme: dark;
+}
+.sb-show-main.sb-main-centered #storybook-root {
+  padding: min(1rem, 5vw);
+}

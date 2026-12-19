@@ -1,0 +1,25 @@
+span.chip,
+button.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-small);
+  box-sizing: border-box;
+  max-width: 100%;
+  padding: var(--space-1) var(--space-3);
+  background: color-mix(in srgb, currentColor 6%, var(--surface));
+  border-radius: var(--pill);
+  font: 550 var(--caption-size)/1.4 var(--sans);
+  overflow-wrap: anywhere;
+}
+.chip span:nth-child(2),
+.chip span:last-child {
+  color: var(--ink);
+}
+button.chip {
+  border-color: color-mix(in srgb, currentColor 28%, var(--surface));
+}
+button.chip[aria-pressed='true'],
+button.chip:hover:enabled {
+  border-color: var(--accent);
+  background: color-mix(in srgb, currentColor 12%, var(--surface));
+}

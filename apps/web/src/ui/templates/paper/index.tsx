@@ -1,0 +1,201 @@
+import { Button } from '../../atoms/button/index.tsx'
+import { Icon } from '../../atoms/icon/index.tsx'
+import { Link } from '../../atoms/link/index.tsx'
+import { Select } from '../../atoms/select/index.tsx'
+import { Text } from '../../atoms/text/index.tsx'
+import type { Paper, Tag } from '../../data.ts'
+import { AbstractBox } from '../../molecules/abstract-box/index.tsx'
+import { Feedback } from '../../molecules/feedback/index.tsx'
+import { Reactions } from '../../molecules/reactions/index.tsx'
+import { MiniPdf } from '../../organisms/mini-pdf/index.tsx'
+import { PaperShelf } from '../../organisms/paper-shelf/index.tsx'
+import css from './paper.module.css'
+import { Research, type ResearchProps } from './research.tsx'
+
+type Props = ResearchProps & {
+  paper: Paper
+  tags: Tag[]
+  previewUrl?: string | undefined
+}
+
+export function PaperView({
+  location,
+  paper,
+  tags,
+  previewUrl,
+  panel,
+  titles,
+  reactions,
+  onNavigate,
+}: Props) {
+  const { page = 1, excerpt } = location
+  const { versions, paperId, versionId } = paper
+  const current = versions.find((item) => item.versionId === versionId)
+  const earlier = versions[0]?.versionId !== versionId
+  function setPage(page: number) {
+    onNavigate({ ...location, page, version: versionId, excerpt: undefined })
+  }
+  return (
+    <div className={css.paper}>
+      <div className={css.details}>
+        <PaperShelf
+          key={versionId}
+          paper={paper}
+          tags={tags}
+          onPage={(page, excerpt) => {
+            onNavigate(
+              { ...location, page, excerpt, version: versionId },
+              'reader',
+            )
+          }}
+          onDiscussion={() => {
+            onNavigate(
+              {
+                ...location,
+                links: undefined,
+                cursor: location.links ? undefined : location.cursor,
+              },
+              'research',
+            )
+          }}
+          onLinks={() => {
+            onNavigate(
+              {
+                ...location,
+                links: location.links ?? 'outgoing',
+                cursor: location.links ? location.cursor : undefined,
+              },
+              'research',
+            )
+          }}
+          linksActive={!!location.links}
+          onClearMatch={
+            excerpt
+              ? () => {
+                  setPage(page)
+                }
+              : undefined
+          }
+        />
+        <div className={css.row}>
+          <Link href="#reader">Read paper</Link>
+          <Reactions items={reactions} id={paperId} />
+        </div>
+        <details className={css.source} key={'source-' + versionId}>
+          <summary>Abstract and publication details</summary>
+          <AbstractBox abstract={paper.abstract} />
+          {paper.published && <Text>Published {paper.published}</Text>}
+          {paper.identifiers.map(({ scheme, value }) => (
+            <Text key={scheme + value}>
+              {scheme.toUpperCase()} ·{' '}
+              {scheme === 'doi' ? (
+                <Link href={'https://doi.org/' + value}>{value}</Link>
+              ) : (
+                value
+              )}
+            </Text>
+          ))}
+          <Text>
+            <Link href={paper.pdfUrl} newTab>
+              Source PDF
+            </Link>
+          </Text>
+          <Text variant="caption" as="p">
+            Version {versionId}
+          </Text>
+          <Text variant="caption" as="p">
+            SHA-256 {current?.sha256}
+          </Text>
+        </details>
+      </div>
+      <section
+        id="reader"
+        tabIndex={-1}
+        className={css.reader}
+        aria-label="Paper reader"
+      >
+        <div className={css.row}>
+          <Select
+            label="Version"
+            value={versionId}
+            onChange={(event) => {
+              onNavigate(
+                {
+                  ...location,
+                  version: event.target.value,
+                  page: 1,
+                  excerpt: undefined,
+                },
+                'reader',
+              )
+            }}
+          >
+            {versions.map(({ versionId, published }, index) => (
+              <option value={versionId} key={versionId}>
+                {index === 0 ? 'Latest' : 'Earlier'} ·{' '}
+                {published ? published + ' · ' : ''}
+                {versionId.slice(0, 8)}
+              </option>
+            ))}
+          </Select>
+          <Link href="#research">
+            {location.links
+              ? 'Research links'
+              : location.discussion
+                ? 'Return to discussion'
+                : 'View discussions'}
+          </Link>
+        </div>
+        {earlier && (
+          <Text variant="caption">
+            <Icon name="info" size="small" /> Earlier version. Page numbers can
+            differ in the latest version.
+          </Text>
+        )}
+        {page > paper.pageCount ? (
+          <div>
+            <Feedback
+              state="error"
+              messages={{
+                error: 'This version has no page ' + String(page) + '.',
+              }}
+            />
+            <Button
+              variant="secondary"
+              onClick={() => {
+                setPage(1)
+              }}
+            >
+              Open page 1
+            </Button>
+          </div>
+        ) : (
+          <MiniPdf
+            key={versionId}
+            paper={paper}
+            previewUrl={previewUrl}
+            page={page}
+            excerpt={excerpt}
+            onPage={(page) => {
+              setPage(page)
+            }}
+          />
+        )}
+      </section>
+      <section
+        id="research"
+        tabIndex={-1}
+        className={css.research}
+        aria-label="Research"
+      >
+        <Research
+          location={{ ...location, version: versionId }}
+          panel={panel}
+          titles={titles}
+          reactions={reactions}
+          onNavigate={onNavigate}
+        />
+      </section>
+    </div>
+  )
+}

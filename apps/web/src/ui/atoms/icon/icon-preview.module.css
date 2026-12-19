@@ -1,0 +1,28 @@
+.preview {
+  max-width: 60rem;
+  margin: auto;
+  color: var(--accent);
+}
+.gallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), 1fr));
+  gap: var(--space-2);
+}
+.gallery figure,
+.sample {
+  margin: 0;
+  display: grid;
+  justify-items: center;
+  gap: var(--space-3);
+  padding: var(--space-5) 0;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.gallery figcaption {
+  font-size: var(--caption-size);
+  color: var(--ink);
+}
+.sample {
+  padding: var(--space-8);
+}

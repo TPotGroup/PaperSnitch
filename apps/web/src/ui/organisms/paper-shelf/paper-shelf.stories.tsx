@@ -1,0 +1,53 @@
+import type { Meta, StoryObj } from '@storybook/react-vite'
+import { expect, fn } from 'storybook/test'
+import { first, tags } from '../../../mocks/papers.ts'
+import { PaperShelf } from './index.tsx'
+
+const meta = {
+  component: PaperShelf,
+  decorators: [
+    (Story) => (
+      <main style={{ padding: 'var(--space-4)' }}>
+        <div style={{ maxWidth: '36rem', margin: 'auto' }}>
+          <Story />
+        </div>
+      </main>
+    ),
+  ],
+  parameters: { layout: 'fullscreen' },
+  args: {
+    paper: first,
+    tags: tags.filter((t) => t.group === 'topic'),
+    onPage: fn(),
+    onClearMatch: fn(),
+    onDiscussion: fn(),
+    onLinks: fn(),
+  },
+} satisfies Meta<typeof PaperShelf>
+export default meta
+type Story = StoryObj<typeof meta>
+export const Shelf: Story = {}
+export const FindPages: Story = {
+  play: async ({ canvas, userEvent, args }) => {
+    const field = canvas.getByRole('textbox')
+    await userEvent.type(field, 'morning{Enter}')
+    await expect(args.onPage).toHaveBeenCalledWith(1, [137, 144])
+    await userEvent.click(canvas.getByRole('button', { name: 'Find in paper' }))
+    await expect(args.onPage).toHaveBeenLastCalledWith(5, [75, 82])
+    await expect(canvas.getByRole('status')).toHaveTextContent('Page 5')
+    await userEvent.click(canvas.getByRole('button', { name: 'Discussion' }))
+    await expect(args.onDiscussion).toHaveBeenCalled()
+    await userEvent.click(
+      canvas.getByRole('button', { name: 'Research links' }),
+    )
+    await expect(args.onLinks).toHaveBeenCalled()
+  },
+}
+export const NoMatch: Story = {
+  play: async ({ canvas, userEvent, args }) => {
+    await userEvent.type(canvas.getByRole('textbox'), 'insomnia{Enter}')
+    await expect(canvas.getByRole('status')).toHaveTextContent('No text match')
+    await expect(args.onPage).not.toHaveBeenCalled()
+  },
+}
+export const ResearchLinks: Story = { args: { linksActive: true } }

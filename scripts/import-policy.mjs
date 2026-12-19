@@ -1,4 +1,12 @@
-import { isAbsolute, relative } from 'node:path'
+import { isAbsolute, relative, sep } from 'node:path'
+
+const uiLevels = new Set([
+  'atoms',
+  'molecules',
+  'organisms',
+  'templates',
+  'brand',
+])
 
 export const allowed = {
   contracts: [],
@@ -31,4 +39,30 @@ export function checkRelativeImport(root, target) {
   if (path.startsWith('..')) throw Error(target + ' crosses a package boundary')
   if (/^public(?:\.ts)?$/.test(path))
     throw Error('Import directly from the source file inside this package.')
+}
+
+export function checkUiImport(webRoot, importer, target) {
+  const preview = /^(?:src\/(?:mocks|ui\/previews)\/)|\.stories\.tsx$/
+  if (
+    preview.test(relative(webRoot, target)) &&
+    !preview.test(relative(webRoot, importer))
+  )
+    throw Error('Keep story data out of application modules.')
+  const [src, ui, level, component, ...entry] = relative(webRoot, target).split(
+    sep,
+  )
+  if (src !== 'src' || ui !== 'ui' || !uiLevels.has(level)) return
+
+  const source = relative(webRoot, importer).split(sep)
+  if (
+    entry.length > 0 &&
+    source[0] === src &&
+    source[1] === ui &&
+    source[2] === level &&
+    source[3] === component
+  )
+    return
+  if (entry.length === 1 && entry[0] === 'index.tsx') return
+
+  throw Error('Import UI components through their folder index.tsx.')
 }

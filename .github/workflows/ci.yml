@@ -24,3 +24,17 @@ jobs:
       - run: echo "/usr/lib/postgresql/16/bin" >> "$GITHUB_PATH"
       - run: pnpm verify:ci
       - run: pnpm exec bun test tests/integration/prepare-paper.test.mjs
+      - name: Install Chromium for Storybook tests
+        run: pnpm --filter @papersnitch/web exec playwright install --with-deps chromium
+      - run: bash scripts/test-db.sh browser
+      - name: Run Storybook tests with coverage
+        id: storybook-tests
+        run: pnpm test:storybook --coverage
+      - name: Upload Storybook coverage
+        if: ${{ !cancelled() && steps.storybook-tests.outcome != 'skipped' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: storybook-coverage
+          path: apps/web/dist/storybook-coverage
+      - name: Compare Storybook screenshots
+        run: bash scripts/storybook-visual.sh

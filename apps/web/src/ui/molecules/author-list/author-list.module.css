@@ -1,0 +1,6 @@
+p.byline {
+  font-size: var(--label-size);
+}
+.byline strong {
+  font-weight: 550;
+}

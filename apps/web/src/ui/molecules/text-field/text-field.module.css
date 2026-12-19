@@ -1,0 +1,126 @@
+.field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  position: relative;
+  --message-radius: 0 0 var(--radius) var(--radius);
+}
+.field label {
+  font: 600 var(--label-size)/1.4 var(--sans);
+}
+.control {
+  display: flex;
+  align-items: center;
+  min-height: var(--control-height);
+  box-sizing: border-box;
+  border: 1px solid var(--outline);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--muted);
+}
+.control:has(input:focus-visible) {
+  outline: var(--focus);
+  outline-offset: 1px;
+}
+.control:has(input:disabled) {
+  background: var(--disabled);
+  border-color: var(--disabled-line);
+  color: var(--disabled-text);
+  cursor: not-allowed;
+}
+.control:has(input[aria-invalid='true']) {
+  border-color: var(--error);
+}
+.control > svg {
+  margin-left: var(--space-3);
+}
+.control .input {
+  flex: 1;
+  width: 0;
+  min-width: 0;
+  padding: var(--space-2) var(--space-3);
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--ink);
+  font: var(--body-size)/1.4 var(--sans);
+}
+.input::placeholder {
+  color: var(--muted);
+}
+.input::-webkit-search-cancel-button {
+  display: none;
+}
+.field .control button {
+  display: grid;
+  place-items: center;
+  width: calc(var(--control-height) - 2px);
+  min-height: calc(var(--control-height) - 2px);
+  height: calc(var(--control-height) - 2px);
+  margin: 0;
+  border: none;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--accent);
+  font: 600 var(--caption-size)/1 var(--sans);
+  cursor: pointer;
+}
+
+.control button:enabled:hover {
+  background: var(--accent-soft);
+}
+.input:placeholder-shown + .clear {
+  visibility: hidden;
+}
+
+.caption {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-1);
+  margin-bottom: var(--space-small);
+  font: 500 var(--compact-size)/1.4 var(--sans);
+  color: var(--muted);
+}
+.caption label {
+  color: var(--ink);
+}
+.control:not(:last-child) {
+  border-radius: var(--radius) var(--radius) 0 0;
+}
+.control:has(input:enabled:not([aria-invalid='true'])):hover {
+  border-color: var(--accent);
+}
+.control:has(input[aria-invalid='true']:focus-visible) {
+  outline-color: var(--error);
+}
+.control button:focus-visible {
+  outline-offset: calc(-1 * var(--focus-offset));
+}
+.control .input:disabled,
+.input:disabled::placeholder {
+  color: var(--disabled-text);
+  opacity: 1;
+  cursor: inherit;
+}
+.caption .info {
+  position: static;
+  min-height: 0;
+  padding: 0;
+  margin: 0;
+}
+.field {
+  container-type: inline-size;
+}
+@container (width < 12rem) {
+  .control .input {
+    padding-inline: var(--space-1);
+  }
+  .control > svg {
+    margin-left: var(--space-1);
+  }
+  .field .control .clear {
+    max-width: 48px;
+  }
+}

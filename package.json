@@ -7,39 +7,51 @@
     "node": "24.x"
   },
   "scripts": {
-    "typecheck": "tsc --noEmit && tsc -p packages/db --noEmit && tsc -p apps/api --noEmit && tsc -p apps/worker --noEmit",
+    "typecheck": "tsc --noEmit && tsc -p packages/db --noEmit && tsc -p apps/api --noEmit && tsc -p apps/worker --noEmit && tsc -p apps/web --noEmit",
     "verify": "pnpm format:check && pnpm lint && pnpm verify:push && pnpm test:taxonomy",
     "prepare": "husky",
-    "lint": "eslint . --max-warnings 0",
+    "lint": "eslint . --max-warnings 0 && node scripts/check-tokens.mjs",
     "format:check": "prettier --check .",
     "check:boundaries": "node scripts/boundaries.mjs",
     "test": "node --test tests/*.test.mjs",
     "test:taxonomy": "bash scripts/test-db.sh",
     "verify:push": "pnpm typecheck && pnpm check:boundaries && pnpm test && pnpm test:contracts",
-    "verify:ci": "pnpm verify",
+    "verify:ci": "pnpm verify && pnpm build:storybook && pnpm build:web",
     "db:generate": "pnpm --filter @papersnitch/db exec drizzle-kit generate",
     "db:migrate": "node packages/db/migrate.mjs",
     "db:studio": "pnpm --filter @papersnitch/db exec drizzle-kit studio",
     "test:contracts": "pnpm --filter @papersnitch/db exec node --import tsx --test validation.test.mjs ../core/import.test.mjs '../../tests/integration/*.test.mjs'",
     "agent": "bun apps/api/src/agent.ts",
     "start:api": "bun apps/api/src/main.ts",
-    "start:worker": "bun apps/worker/src/main.ts"
+    "start:worker": "bun apps/worker/src/main.ts",
+    "storybook": "pnpm --filter @papersnitch/web exec storybook dev --host 127.0.0.1 --port 6006 --disable-telemetry",
+    "build:storybook": "pnpm --filter @papersnitch/web exec storybook build --output-dir dist/storybook --disable-telemetry",
+    "test:storybook": "pnpm --filter @papersnitch/web exec vitest run",
+    "test:storybook:visual": "pnpm build:storybook && bash scripts/storybook-visual.sh",
+    "curate": "bun apps/worker/src/curate.ts",
+    "dev": "pnpm --filter @papersnitch/web dev",
+    "build:web": "pnpm --filter @papersnitch/web build",
+    "start:web": "pnpm --filter @papersnitch/web start",
+    "local": "node scripts/local.mjs",
+    "test:browser": "pnpm build:web && bash scripts/test-db.sh browser"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@ianvs/prettier-plugin-sort-imports": "^4.7.1",
     "@types/node": "^24.19.5",
+    "bun": "1.4.5",
     "eslint": "^10.17.0",
+    "eslint-plugin-react-hooks": "7.1.1",
     "husky": "^9.1.7",
     "lint-staged": "^16.4.0",
+    "postcss": "8.5.35",
     "prettier": "^3.10.3",
     "typescript": "~5.9.3",
-    "typescript-eslint": "^8.76.0",
-    "bun": "1.4.5"
+    "typescript-eslint": "^8.76.0"
   },
   "lint-staged": {
     "*.{js,jsx,ts,tsx,mjs,cjs,mts,cts}": [
-      "eslint --fix --max-warnings 0",
+      "eslint --fix --max-warnings 0 --no-warn-ignored",
       "prettier --write"
     ],
     "*.{json,yaml}": "prettier --write",

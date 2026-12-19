@@ -1,0 +1,61 @@
+import { Button } from '../../atoms/button/index.tsx'
+import { Icon } from '../../atoms/icon/index.tsx'
+import { Link } from '../../atoms/link/index.tsx'
+import { Wordmark } from '../../brand/logos/index.tsx'
+import { Feedback } from '../../molecules/feedback/index.tsx'
+import css from './navigation.module.css'
+
+type Props = {
+  path: string
+  dark: boolean
+  online: boolean
+  onTheme: () => void
+}
+const sections = [
+  ['/', 'Library', 'library'],
+  ['/#paper-title', 'Search', 'search'],
+  ['/imports', 'Imports', 'imports'],
+  ['/agents', 'Agents', 'agents'],
+] as const
+
+export function Navigation({ path, dark, online, onTheme }: Props) {
+  return (
+    <header className={css.header}>
+      <div className={css.bar}>
+        <Link href="/" className={css.home}>
+          <Wordmark />
+        </Link>
+        <nav aria-label="Main">
+          {sections.map(([href, title, icon]) => (
+            <Link
+              key={href}
+              href={href}
+              aria-current={path === href ? 'page' : undefined}
+            >
+              <Icon name={icon} />
+              {title}
+            </Link>
+          ))}
+        </nav>
+        <Button
+          variant="quiet"
+          iconOnly
+          aria-label={dark ? 'Use Folio' : 'Use Folio Dark'}
+          title={dark ? 'Use Folio' : 'Use Folio Dark'}
+          onClick={onTheme}
+        >
+          <Icon name={dark ? 'light' : 'dark'} />
+        </Button>
+      </div>
+      {!online && (
+        <Feedback
+          state="warning"
+          messages={{
+            warning:
+              'You are offline. Reconnect to load new results or submit a paper.',
+          }}
+        />
+      )}
+    </header>
+  )
+}

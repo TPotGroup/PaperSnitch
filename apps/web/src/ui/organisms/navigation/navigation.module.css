@@ -1,0 +1,81 @@
+.header {
+  container-type: inline-size;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+}
+.bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0 var(--space-6);
+  max-width: var(--frame);
+  margin: auto;
+  padding: 0 var(--gutter);
+}
+.bar .home {
+  text-decoration: none;
+  display: inline-flex;
+  margin-right: auto;
+  padding-block: var(--space-3);
+}
+.bar nav {
+  display: flex;
+  align-self: stretch;
+  gap: var(--space-6);
+}
+.bar nav a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  text-decoration: none;
+  font: 550 var(--label-size)/1.4 var(--sans);
+  color: var(--muted);
+  min-height: var(--control-height);
+  border-bottom: 3px solid transparent;
+  padding-top: var(--space-1);
+}
+.bar nav a:is(:hover, :focus-visible, [aria-current]) {
+  color: var(--accent);
+  border-color: currentColor;
+}
+.bar nav a:focus-visible {
+  outline-offset: calc(-1 * var(--focus-offset));
+}
+@media (max-width: 42rem) {
+  .bar nav {
+    order: 1;
+    width: 100%;
+    justify-content: space-between;
+    gap: var(--space-2);
+  }
+  .bar nav a {
+    gap: var(--space-1);
+  }
+}
+@container (width < 25rem) {
+  .bar nav svg {
+    display: none;
+  }
+}
+@container (width < 22rem) {
+  .bar .home strong {
+    font-size: var(--body-size);
+  }
+  .bar {
+    column-gap: var(--space-1);
+  }
+  .bar nav {
+    flex-wrap: wrap;
+    gap: 0 var(--space-2);
+  }
+}
+@container (width < 13rem) {
+  .bar {
+    column-gap: 0;
+  }
+  .bar > button {
+    max-width: 48px;
+  }
+}

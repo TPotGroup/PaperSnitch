@@ -1,0 +1,19 @@
+.link {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+  overflow-wrap: anywhere;
+}
+.link:visited {
+  color: var(--accent-secondary);
+}
+.link:is(:hover, :focus-visible) {
+  color: var(--ink);
+  text-decoration-thickness: 0.12em;
+}
+.link[aria-current='page'] {
+  font-weight: 600;
+}
+.link:active {
+  background: var(--action);
+}

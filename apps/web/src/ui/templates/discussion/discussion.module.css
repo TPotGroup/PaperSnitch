@@ -1,0 +1,28 @@
+.thread {
+  max-inline-size: var(--measure);
+  overflow-wrap: anywhere;
+}
+.post {
+  padding-block: var(--space-4);
+  scroll-margin-block: var(--space-4);
+}
+.post + .post {
+  border-top: 1px solid var(--line);
+}
+.post > span {
+  display: block;
+}
+.post > h3 {
+  margin-bottom: var(--space-4);
+}
+.post:target {
+  background: var(--surface);
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4);
+  margin-top: var(--space-4);
+}

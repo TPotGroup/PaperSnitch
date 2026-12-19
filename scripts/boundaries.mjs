@@ -1,4 +1,4 @@
-import { globSync, readFileSync } from 'node:fs'
+import { existsSync, globSync, readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { argv } from 'node:process'
 import { pathToFileURL } from 'node:url'
@@ -8,6 +8,7 @@ import {
   checkDependency,
   checkImportSpecifier,
   checkRelativeImport,
+  checkUiImport,
 } from './import-policy.mjs'
 
 const publicPackages = new Set()
@@ -140,6 +141,16 @@ export function checkWorkspace() {
         )
           throw Error('Undeclared ' + spec)
         if (!spec.startsWith('.') && !spec.startsWith('/')) continue
+        if (owner === 'web')
+          checkUiImport(root, file, resolve(dirname(file), spec))
+        if (file === 'apps/web/serve.mjs' && spec === './dist/server/server.js')
+          continue
+        if (owner === 'web' && spec.endsWith('.css')) {
+          const path = resolve(dirname(file), spec)
+          checkRelativeImport(root, path)
+          if (!existsSync(path)) throw Error('Missing stylesheet ' + path)
+          continue
+        }
         const result = ts.resolveModuleName(
           spec,
           resolve(file),
@@ -148,6 +159,12 @@ export function checkWorkspace() {
         ).resolvedModule
         if (!result) throw Error('Unresolved ' + spec + ' in ' + file)
         checkRelativeImport(root, result.resolvedFileName)
+        if (
+          file === 'apps/web/src/routeTree.gen.ts' &&
+          spec === './router.tsx' &&
+          code.includes("import type { getRouter } from './router.tsx'")
+        )
+          continue
         edges.push(result.resolvedFileName)
       }
     }

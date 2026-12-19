@@ -1,0 +1,30 @@
+import { Meta } from '@storybook/addon-docs/blocks'
+
+<Meta title="Guide/Testing and reviewing components" />
+
+# Testing and reviewing components
+
+Use the stories in the sidebar to see component examples and the Docs pages to check supported props. Keep stories next to the components they show. Use a `play` function when a story needs to check what happens after a user action.
+
+## Run the checks
+
+From the repository root, install Chromium once and run the Storybook tests.
+
+```sh
+pnpm --filter @papersnitch/web exec playwright install chromium
+pnpm test:storybook --coverage
+```
+
+The test run checks story rendering, interactions, and accessibility. Open `apps/web/dist/storybook-coverage/index.html` to see coverage for `apps/web/src/ui`. GitHub Actions saves the same report as the `storybook-coverage` artifact.
+
+## Compare screenshots
+
+Start a local Docker engine. From the repository root, run:
+
+```sh
+pnpm test:storybook:visual
+```
+
+Playwright compares each story with its reference screenshot in `apps/web/visual/snapshots`. The tests run in an offline Chromium container. GitHub Actions uses the same container and reference images.
+
+Open `apps/web/dist/storybook-visual/report/index.html` to see the results and compare images. To update the reference images after an intentional change, run `pnpm test:storybook:visual --update-snapshots` and review the changed screenshots.

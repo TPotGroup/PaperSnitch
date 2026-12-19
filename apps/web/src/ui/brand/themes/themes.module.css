@@ -1,0 +1,43 @@
+.compare {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  max-width: 80rem;
+  min-height: 100vh;
+  margin: auto;
+}
+.specimen {
+  box-sizing: border-box;
+  display: grid;
+  align-content: start;
+  grid-template-columns: minmax(0, 1fr);
+  max-width: 40rem;
+  width: 100%;
+  margin-inline: auto;
+  gap: var(--space-5);
+  padding: var(--gutter);
+}
+.palette,
+.icons {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+}
+.palette {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  overflow: hidden;
+  height: 2.25rem;
+}
+.icons {
+  justify-items: center;
+  color: var(--accent);
+}
+.specimen .reading {
+  font: var(--reading-size)/var(--leading) var(--serif);
+  border-top: 1px solid var(--line);
+  padding-top: var(--space-4);
+}
+@media (max-width: 44rem) {
+  .compare {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

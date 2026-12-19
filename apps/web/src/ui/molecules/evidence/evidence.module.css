@@ -1,0 +1,30 @@
+.evidence,
+.reference,
+.analysis {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+}
+.reference {
+  justify-items: start;
+  gap: var(--space-1);
+}
+.reference a {
+  font: 600 var(--label-size)/var(--leading) var(--sans);
+  padding-block: var(--space-1);
+}
+.reference blockquote {
+  padding: 0;
+  border: none;
+}
+.analysis {
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius);
+  background: var(--accent-soft);
+}
+.analysis > span {
+  color: var(--muted);
+}
+.analysis p:last-child {
+  margin-bottom: 0;
+}
