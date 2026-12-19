@@ -4,7 +4,7 @@ import { Navigation } from './index.tsx'
 
 const meta = {
   component: Navigation,
-  args: { path: '/', dark: false, online: true, onTheme: fn() },
+  args: { path: '/library', dark: false, online: true, onTheme: fn() },
   parameters: { layout: 'fullscreen' },
 } satisfies Meta<typeof Navigation>
 export default meta
@@ -19,6 +19,14 @@ export const Library: Story = {
       canvas.getByRole('button', { name: 'Use Folio Dark' }),
     )
     await expect(args.onTheme).toHaveBeenCalledOnce()
+  },
+}
+export const Requests: Story = {
+  args: { path: '/requests' },
+  play: async ({ canvas }) => {
+    await expect(
+      canvas.getByRole('link', { name: 'My requests' }),
+    ).toHaveAttribute('aria-current', 'page')
   },
 }
 export const Dark: Story = {

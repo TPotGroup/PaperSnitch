@@ -1,15 +1,14 @@
-import {
-  getImportStatus,
-  reference,
-  type PaperProposal,
-} from '@papersnitch/contracts'
+import { getImportStatus, reference } from '@papersnitch/contracts'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { createFileRoute } from '@tanstack/react-router'
+import { createFileRoute, useLocation } from '@tanstack/react-router'
 import { fetchReceipt } from '../api/imports/get-import-status.ts'
 import { submitPaper } from '../api/imports/propose-paper.ts'
 import { fetchPaperDetails } from '../api/papers/get-paper.ts'
 import { fetchPapers } from '../api/papers/list-papers.ts'
+import { useAsk } from '../request-queries.ts'
 import { result } from '../result.ts'
+import { followImport, unfollow, useTracking } from '../tracking.ts'
+import type { Submission } from '../ui/organisms/import-form/index.tsx'
 import { Imports } from '../ui/templates/imports/index.tsx'
 
 const jobId = getImportStatus.params.shape.jobId
@@ -47,6 +46,12 @@ class LookupError extends Error {}
 function ImportsPage() {
   const { job, ref } = Route.useSearch()
   const navigate = Route.useNavigate()
+  const ask = useAsk()
+  const { items, stored } = useTracking()
+  const following = items.some((item) => item.id === job)
+  const showQuestion = useLocation({
+    select: (location) => location.hash === 'ask',
+  })
   const cache = useQueryClient()
   const matches = useQuery({ ...lookup(ref ?? ''), enabled: !!ref })
   const receipt = useQuery({
@@ -68,7 +73,7 @@ function ImportsPage() {
       input,
       revision,
     }: {
-      input: PaperProposal
+      input: Submission
       revision: boolean
     }) => {
       if (!revision) {
@@ -87,6 +92,7 @@ function ImportsPage() {
         return
       }
       cache.setQueryData(['receipt', data.jobId], data)
+      followImport(data.jobId)
       try {
         sessionStorage.setItem(lastImport, data.jobId)
       } catch {
@@ -98,20 +104,39 @@ function ImportsPage() {
   return (
     <Imports
       initialRef={ref}
+      ask={showQuestion}
+      tracking={{
+        stored,
+        following,
+        onToggle: () => {
+          if (job) {
+            if (following) unfollow(job)
+            else followImport(job)
+          }
+        },
+      }}
       lookup={ref ? result(matches) : undefined}
       lastJob={job ? undefined : lastJob()}
       receipt={job ? result(receipt) : undefined}
       paper={paperId ? result(paper) : undefined}
       submission={
-        submit.isPending
+        ask.isPending || submit.isPending
           ? 'pending'
-          : submit.error instanceof LookupError
-            ? 'lookup-failed'
-            : submit.isError
-              ? 'failed'
-              : 'idle'
+          : ask.isError
+            ? 'question-failed'
+            : submit.error instanceof LookupError
+              ? 'lookup-failed'
+              : submit.isError
+                ? 'failed'
+                : 'idle'
       }
       onSubmit={(input, mode) => {
+        if (input.question) {
+          submit.reset()
+          ask.mutate({ ref: input.ref, question: input.question })
+          return
+        }
+        ask.reset()
         submit.mutate({ input, revision: mode === 'revision' })
       }}
       origin={window.location.origin}

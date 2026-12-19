@@ -52,3 +52,29 @@ export const Invalid: Story = {
   },
 }
 export const Submitting: Story = { args: { pending: true } }
+export const Ask: Story = {
+  args: { initialRef: 'https://doi.org/10.1234/recall.1998' },
+  play: async ({ canvas, userEvent, args }) => {
+    await userEvent.click(
+      canvas.getByRole('button', { name: 'Add a public question' }),
+    )
+    await expect(
+      canvas.getByRole('button', { name: 'Request a check' }),
+    ).toBeDisabled()
+    await userEvent.type(
+      canvas.getByRole('textbox', { name: 'Public question' }),
+      'Who left?',
+    )
+    await expect(canvas.getByText('10.1234/recall.1998')).toBeVisible()
+    await expect(canvas.getByText('Who left?', { selector: 'p' })).toBeVisible()
+    await expect(args.onSubmit).not.toHaveBeenCalled()
+    await userEvent.click(
+      canvas.getByRole('button', { name: 'Request a check' }),
+    )
+    await expect(args.onSubmit).toHaveBeenCalledWith({
+      ref: '10.1234/recall.1998',
+      question: 'Who left?',
+    })
+  },
+}
+export const Known: Story = { args: { known: true, initialRef: 'PMC1234567' } }

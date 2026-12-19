@@ -6,6 +6,14 @@ const receipt = (page) => page.getByRole('region', { name: 'Import status' })
 
 export async function submitPaper(page) {
   await page.goto('/')
+  await expect(
+    page.getByRole('heading', { name: /Question a claim/ }),
+  ).toBeVisible()
+  await page.getByRole('button', { name: '+1°' }).tap()
+  await expect(
+    page.getByRole('status', { name: 'Event predicted' }),
+  ).toHaveText('No')
+  await page.getByRole('link', { name: 'Browse papers' }).tap()
   await expect(page.getByText('No papers on this page.')).toBeVisible()
   await page.getByRole('link', { name: 'Import a paper' }).tap()
   await expect(

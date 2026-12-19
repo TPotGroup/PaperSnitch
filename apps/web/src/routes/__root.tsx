@@ -47,7 +47,7 @@ function Missing({ title }: { title: string }) {
         {title}
       </Text>
       <Text>
-        Check the address or <Link href="/">return to the library</Link>.
+        Check the address or <Link href="/library">return to the library</Link>.
       </Text>
     </div>
   )

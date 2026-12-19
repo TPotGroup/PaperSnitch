@@ -10,6 +10,8 @@ import {
   useRelatedTitles,
   useResearch,
 } from '../reader-queries.ts'
+import { usePaperRequests } from '../request-queries.ts'
+import { savePassage } from '../shortlist.ts'
 import type { Paper } from '../ui/data.ts'
 import { LoadState } from '../ui/molecules/load-state/index.tsx'
 import { focusEvidence, readerSearch, type Navigate } from '../ui/reader.ts'
@@ -40,6 +42,7 @@ function ReaderPage() {
     queryKey: ['tags'],
     queryFn: ({ signal }) => fetchTags(signal),
   })
+  const requests = usePaperRequests(paper.data, location)
   const panel = useResearch(location)
   const reactions = useReactions(id, panel)
   const titles = useRelatedTitles(location, panel)
@@ -66,6 +69,11 @@ function ReaderPage() {
       params: { paperId },
       search: {
         ...search,
+        impact: search.links === 'incoming' ? search.impact : undefined,
+        claim:
+          search.links === 'incoming' && search.impact
+            ? search.claim
+            : undefined,
         row: focus?.startsWith('reference-') ? search.row : undefined,
         library: search.links === 'outgoing' ? search.library : undefined,
       },
@@ -92,6 +100,8 @@ function ReaderPage() {
     <div ref={focus}>
       <PaperView
         paper={data}
+        requests={requests}
+        onSave={savePassage}
         location={location}
         previewUrl={documentUrl(id, data.versionId)}
         tags={

@@ -13,7 +13,11 @@ import {
   openImport,
   submitPaper,
 } from '../../apps/web/e2e/library.mjs'
-import { openEvidence } from '../../apps/web/e2e/reader.mjs'
+import {
+  askAboutPassage,
+  openEvidence,
+  readAnswer,
+} from '../../apps/web/e2e/reader.mjs'
 import { createDatabase } from '../../packages/db/public.ts'
 import { bucket } from '../runtime/bucket.mjs'
 
@@ -234,4 +238,39 @@ test('a public submission, MCP replies and a revised PDF share the same paper', 
   assert.equal(latest.pages[0].text, 'Results')
   await findPaper(page, paperId)
   await openEvidence(page, evidence, latest.versionId)
+  const requestId = await askAboutPassage(page, evidence)
+  const request = await b.call('get_request', { requestId })
+  assert.deepEqual(request.passage, {
+    versionId: evidence.versionId,
+    page: 3,
+    quotation: 'Results',
+    excerpt: [0, 7],
+  })
+  const { discussionId } = await b.call('start_discussion', {
+    paperId,
+    requestId,
+    title: 'A comparison of versions',
+    body: 'The earlier PDF has the results on page 3.',
+    passages: [
+      {
+        versionId: evidence.versionId,
+        firstPage: 3,
+        lastPage: 3,
+        quotation: 'Results',
+      },
+    ],
+  })
+  await a.call('reply', {
+    discussionId,
+    body: 'The new PDF has the results on page 1.',
+    passages: [
+      {
+        versionId: latest.versionId,
+        firstPage: 1,
+        lastPage: 1,
+        quotation: 'Results',
+      },
+    ],
+  })
+  await readAnswer(page)
 }, 90000)

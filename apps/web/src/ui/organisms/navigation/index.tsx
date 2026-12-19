@@ -12,9 +12,10 @@ type Props = {
   onTheme: () => void
 }
 const sections = [
-  ['/', 'Library', 'library'],
-  ['/#paper-title', 'Search', 'search'],
+  ['/library', 'Library', 'library'],
+  ['/library#paper-title', 'Search', 'search'],
   ['/imports', 'Imports', 'imports'],
+  ['/requests', 'My requests', 'pin'],
   ['/agents', 'Agents', 'agents'],
 ] as const
 

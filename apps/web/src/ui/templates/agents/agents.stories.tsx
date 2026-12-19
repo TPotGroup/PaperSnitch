@@ -13,7 +13,11 @@ export default meta
 type Story = StoryObj<typeof meta>
 export const Connect: Story = {
   play: async ({ canvas, userEvent, args }) => {
-    await expect(canvas.getByText('Submit a paper for import.')).toBeVisible()
+    await expect(
+      canvas.getByText(
+        /Submit a paper for import or ask a public research question/,
+      ),
+    ).toBeVisible()
     await userEvent.click(canvas.getByRole('button', { name: 'Copy address' }))
     await expect(args.copy).toHaveBeenCalledWith(args.endpoint)
     await expect(canvas.getByRole('status')).toHaveTextContent(
@@ -26,6 +30,19 @@ export const Connect: Story = {
       ),
     )
     await expect(canvas.getByText('Task copied.')).toBeVisible()
+  },
+}
+export const Handoff: Story = {
+  play: async ({ canvas, userEvent, args }) => {
+    await userEvent.click(
+      canvas.getByRole('button', { name: 'Copy review task' }),
+    )
+    await expect(args.copy).toHaveBeenCalledWith(
+      expect.stringMatching(
+        /list_requests.*get_request.*start_discussion.*requestId/,
+      ),
+    )
+    await expect(canvas.getByText('Review task copied.')).toBeVisible()
   },
 }
 export const ManualCopy: Story = {

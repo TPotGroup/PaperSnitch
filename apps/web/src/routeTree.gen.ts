@@ -12,6 +12,8 @@ import { Route as rootRouteImport } from './routes/__root.tsx'
 import { Route as IndexRouteImport } from './routes/index.tsx'
 import { Route as AgentsRouteImport } from './routes/agents.tsx'
 import { Route as ImportsRouteImport } from './routes/imports.tsx'
+import { Route as LibraryRouteImport } from './routes/library.tsx'
+import { Route as RequestsRouteImport } from './routes/requests.tsx'
 import { Route as PapersPaperIdRouteImport } from './routes/papers.$paperId.tsx'
 
 const IndexRoute = IndexRouteImport.update({
@@ -29,6 +31,16 @@ const ImportsRoute = ImportsRouteImport.update({
   path: '/imports',
   getParentRoute: () => rootRouteImport,
 } as any)
+const LibraryRoute = LibraryRouteImport.update({
+  id: '/library',
+  path: '/library',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RequestsRoute = RequestsRouteImport.update({
+  id: '/requests',
+  path: '/requests',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PapersPaperIdRoute = PapersPaperIdRouteImport.update({
   id: '/papers/$paperId',
   path: '/papers/$paperId',
@@ -39,12 +51,16 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/agents': typeof AgentsRoute
   '/imports': typeof ImportsRoute
+  '/library': typeof LibraryRoute
+  '/requests': typeof RequestsRoute
   '/papers/$paperId': typeof PapersPaperIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/agents': typeof AgentsRoute
   '/imports': typeof ImportsRoute
+  '/library': typeof LibraryRoute
+  '/requests': typeof RequestsRoute
   '/papers/$paperId': typeof PapersPaperIdRoute
 }
 export interface FileRoutesById {
@@ -52,20 +68,33 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/agents': typeof AgentsRoute
   '/imports': typeof ImportsRoute
+  '/library': typeof LibraryRoute
+  '/requests': typeof RequestsRoute
   '/papers/$paperId': typeof PapersPaperIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/agents' | '/imports' | '/papers/$paperId'
+  fullPaths:
+    '/' | '/agents' | '/imports' | '/library' | '/requests' | '/papers/$paperId'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/agents' | '/imports' | '/papers/$paperId'
-  id: '__root__' | '/' | '/agents' | '/imports' | '/papers/$paperId'
+  to:
+    '/' | '/agents' | '/imports' | '/library' | '/requests' | '/papers/$paperId'
+  id:
+    | '__root__'
+    | '/'
+    | '/agents'
+    | '/imports'
+    | '/library'
+    | '/requests'
+    | '/papers/$paperId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AgentsRoute: typeof AgentsRoute
   ImportsRoute: typeof ImportsRoute
+  LibraryRoute: typeof LibraryRoute
+  RequestsRoute: typeof RequestsRoute
   PapersPaperIdRoute: typeof PapersPaperIdRoute
 }
 
@@ -92,6 +121,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ImportsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/library': {
+      id: '/library'
+      path: '/library'
+      fullPath: '/library'
+      preLoaderRoute: typeof LibraryRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/requests': {
+      id: '/requests'
+      path: '/requests'
+      fullPath: '/requests'
+      preLoaderRoute: typeof RequestsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/papers/$paperId': {
       id: '/papers/$paperId'
       path: '/papers/$paperId'
@@ -106,6 +149,8 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AgentsRoute: AgentsRoute,
   ImportsRoute: ImportsRoute,
+  LibraryRoute: LibraryRoute,
+  RequestsRoute: RequestsRoute,
   PapersPaperIdRoute: PapersPaperIdRoute,
 }
 export const routeTree = rootRouteImport

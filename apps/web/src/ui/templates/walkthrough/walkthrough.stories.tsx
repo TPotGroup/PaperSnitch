@@ -11,8 +11,10 @@ import { Navigation } from '../../organisms/navigation/index.tsx'
 import type { Shortlist } from '../../organisms/shortlist/index.tsx'
 import { ReaderPreview } from '../../previews/reader.preview.tsx'
 import { Agents } from '../agents/index.tsx'
+import { Home } from '../home/index.tsx'
 import { Imports } from '../imports/index.tsx'
 import { Library } from '../library/index.tsx'
+import { Requests } from '../requests/index.tsx'
 
 const copyCitations = fn(() => Promise.resolve())
 const copyStatus = fn(() => Promise.resolve())
@@ -87,6 +89,8 @@ function results(filters: Filters) {
 }
 
 type Start =
+  | 'home'
+  | 'requests'
   | 'landing'
   | 'search'
   | 'loading'
@@ -122,6 +126,20 @@ function Walkthrough({ start, dark }: { start: Start; dark: boolean }) {
       : undefined
   function render() {
     switch (view) {
+      case 'requests':
+        return (
+          <Requests
+            questions={[]}
+            imports={[]}
+            stored
+            open={{ requests: { data: [] }, loadingMore: false }}
+            copy={copyStatus}
+            onFollow={fn()}
+            onRemove={fn()}
+          />
+        )
+      case 'home':
+        return <Home />
       case 'agents':
         return (
           <Agents
@@ -245,13 +263,17 @@ function Walkthrough({ start, dark }: { start: Start; dark: boolean }) {
         }
         select(path.split('/')[2])
         open(
-          path === '/'
-            ? 'landing'
-            : path === '/imports'
-              ? 'import'
-              : path === '/agents'
-                ? 'agents'
-                : 'paper',
+          path === '/requests'
+            ? 'requests'
+            : path === '/'
+              ? 'home'
+              : path === '/library'
+                ? 'landing'
+                : path === '/imports'
+                  ? 'import'
+                  : path === '/agents'
+                    ? 'agents'
+                    : 'paper',
         )
         if (anchor.hash === '#paper-title')
           requestAnimationFrame(() => {
@@ -263,15 +285,19 @@ function Walkthrough({ start, dark }: { start: Start; dark: boolean }) {
       <Navigation
         online
         path={
-          view === 'agents'
-            ? '/agents'
-            : ['import', 'published', 'held', 'rejected'].includes(view)
-              ? '/imports'
-              : ['landing', 'search', 'none', 'failed', 'loading'].includes(
-                    view,
-                  )
-                ? '/'
-                : '/papers'
+          view === 'requests'
+            ? '/requests'
+            : view === 'home'
+              ? '/'
+              : view === 'agents'
+                ? '/agents'
+                : ['import', 'published', 'held', 'rejected'].includes(view)
+                  ? '/imports'
+                  : ['landing', 'search', 'none', 'failed', 'loading'].includes(
+                        view,
+                      )
+                    ? '/library'
+                    : '/papers'
         }
         dark={night}
         onTheme={() => {
@@ -292,7 +318,16 @@ const meta = {
 } satisfies Meta<typeof Walkthrough>
 export default meta
 type Story = StoryObj<typeof meta>
-export const Landing: Story = {}
+export const Landing: Story = { args: { start: 'home' } }
+export const BrowsePapers: Story = {
+  args: { start: 'home' },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole('link', { name: 'Browse papers' }))
+    await expect(
+      canvas.getByRole('heading', { name: 'Paper library' }),
+    ).toBeVisible()
+  },
+}
 export const Search: Story = { name: 'Library', args: { start: 'search' } }
 export const NoResults: Story = { args: { start: 'none' } }
 export const Loading: Story = { args: { start: 'loading' } }

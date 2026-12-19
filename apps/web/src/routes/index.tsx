@@ -1,43 +1,54 @@
 import { listPapers } from '@papersnitch/contracts'
-import { useQuery } from '@tanstack/react-query'
-import { createFileRoute } from '@tanstack/react-router'
+import { useQueries } from '@tanstack/react-query'
+import {
+  createFileRoute,
+  Navigate,
+  redirect,
+  useLocation,
+} from '@tanstack/react-router'
 import { fetchPapers } from '../api/papers/list-papers.ts'
-import { fetchTags } from '../api/tags/list-tags.ts'
-import { result } from '../result.ts'
-import { downloadShortlist, useShortlist } from '../shortlist.ts'
-import { Library } from '../ui/templates/library/index.tsx'
+import { Home } from '../ui/templates/home/index.tsx'
 
 export const Route = createFileRoute('/')({
-  ssr: false,
-  validateSearch: (raw) => listPapers.query.omit({ limit: true }).parse(raw),
-  component: LibraryPage,
+  head: () => ({
+    meta: [{ title: 'PaperSnitch · Question a claim. Trace its reach.' }],
+  }),
+  beforeLoad: ({ location }) => {
+    const filters = listPapers.query
+      .omit({ limit: true })
+      .safeParse(location.search)
+    if (
+      filters.success &&
+      (Object.keys(filters.data).length || location.hash === 'paper-title')
+    )
+      redirect({
+        throw: true,
+        to: '/library',
+        search: filters.data,
+        hash: location.hash,
+        replace: true,
+      })
+  },
+  component: HomePage,
 })
-function LibraryPage() {
-  const filters = Route.useSearch()
-  const navigate = Route.useNavigate()
-  const catalogue = useQuery({
-    queryKey: ['tags'],
-    queryFn: ({ signal }) => fetchTags(signal),
-    staleTime: 300000,
+
+function HomePage() {
+  const hash = useLocation({ select: (location) => location.hash })
+  const [quiz, followUp] = useQueries({
+    queries: ['PMC10244314', 'PMC11345346'].map((title) => ({
+      queryKey: ['papers', { title }],
+      queryFn: ({ signal }: { signal: AbortSignal }) =>
+        fetchPapers({ title }, signal),
+      select: (results: Awaited<ReturnType<typeof fetchPapers>>) =>
+        results.papers[0],
+    })),
   })
-  const papers = useQuery({
-    queryKey: ['papers', filters],
-    queryFn: ({ signal }) => fetchPapers(filters, signal),
-  })
-  const list = useShortlist(filters, catalogue.data)
   return (
-    <Library
-      catalogue={result(catalogue)}
-      results={result(papers)}
-      filters={filters}
-      shortlist={{
-        ...list,
-        onCopy: async (text) => navigator.clipboard.writeText(text),
-        onDownload: downloadShortlist,
-      }}
-      onChange={(search, replace = false) => {
-        void navigate({ search, replace, resetScroll: false })
-      }}
-    />
+    <>
+      <Home quiz={quiz?.data} followUp={followUp?.data} />
+      {hash === 'paper-title' && (
+        <Navigate to="/library" replace hash="paper-title" />
+      )}
+    </>
   )
 }

@@ -1,68 +1,117 @@
-import { proposePaper, type PaperProposal } from '@papersnitch/contracts'
+import {
+  proposePaper,
+  question,
+  reference,
+  type PaperProposal,
+} from '@papersnitch/contracts'
 import { useState } from 'react'
 import { Button } from '../../atoms/button/index.tsx'
 import { Text } from '../../atoms/text/index.tsx'
+import { RequestQuestion } from '../../molecules/request-question/index.tsx'
 import { TextField } from '../../molecules/text-field/index.tsx'
 import styles from './import-form.module.css'
 
+export type Submission = PaperProposal & { question?: string }
 export type ImportFormProps = {
-  onSubmit: (proposal: PaperProposal) => void
+  known?: boolean
+  ask?: boolean | undefined
+  onSubmit: (proposal: Submission) => void
   initialRef?: string | undefined
   pending?: boolean
 }
 
 export function ImportForm({
+  known = false,
+  ask = false,
   onSubmit,
   initialRef,
   pending = false,
 }: ImportFormProps) {
+  const [asking, setAsking] = useState(known || ask)
+  const [value, setValue] = useState('')
+  const [source, setSource] = useState(initialRef ?? '')
   const [invalid, setInvalid] = useState(false)
   return (
     <form
+      id="ask"
       className={styles.form}
       onSubmit={(event) => {
         event.preventDefault()
         if (pending) return
         const form = event.currentTarget
         const result = proposePaper.body.safeParse({
-          ref: new FormData(form).get('ref'),
+          ref: known ? initialRef : new FormData(form).get('ref'),
         })
         if (!result.success) {
           setInvalid(true)
           form.querySelector('input')?.focus()
           return
         }
-        onSubmit(result.data)
+        if (!asking) {
+          onSubmit(result.data)
+          return
+        }
+        const parsed = question.safeParse(value)
+        if (parsed.success) onSubmit({ ...result.data, question: parsed.data })
       }}
     >
-      <TextField
-        name="ref"
-        clearable
-        autoComplete="off"
-        label="DOI, PMC ID or link"
-        placeholder="For example, PMC9481799"
-        defaultValue={initialRef}
-        feedback={{
-          state: pending ? 'loading' : invalid ? 'error' : 'hint',
-          messages: {
-            hint: 'Use links from doi.org or PubMed Central.',
-            error:
-              'Enter a complete DOI, PMC ID or link from doi.org or PubMed Central.',
-            loading: 'the paper record…',
-          },
-        }}
-        readOnly={pending}
-        onChange={() => {
-          setInvalid(false)
-        }}
-      />
+      {!known && (
+        <>
+          <TextField
+            name="ref"
+            clearable
+            autoComplete="off"
+            label="DOI, PMC ID or link"
+            placeholder="For example, PMC9481799"
+            defaultValue={initialRef}
+            feedback={{
+              state: pending ? 'loading' : invalid ? 'error' : 'hint',
+              messages: {
+                hint: 'Use links from doi.org or PubMed Central.',
+                error:
+                  'Enter a complete DOI, PMC ID or link from doi.org or PubMed Central.',
+                loading: 'the paper record…',
+              },
+            }}
+            readOnly={pending}
+            onChange={(event) => {
+              setSource(event.currentTarget.value)
+              setInvalid(false)
+            }}
+          />
+          <Button
+            variant="secondary"
+            aria-expanded={asking}
+            disabled={pending}
+            onClick={() => {
+              setAsking(!asking)
+              if (asking) setValue('')
+            }}
+          >
+            {asking ? 'Remove question' : 'Add a public question'}
+          </Button>
+        </>
+      )}
+      {asking && (
+        <RequestQuestion
+          source={reference.safeParse(source).data ?? source}
+          value={value}
+          onChange={setValue}
+          pending={pending}
+        />
+      )}
       <div className={styles.action}>
-        <Text variant="caption">
-          We check the library first. Anyone can see a submitted reference and
-          its import status.
-        </Text>
-        <Button type="submit" disabled={pending}>
-          Import paper
+        {!known && (
+          <Text variant="caption">
+            We check the library first. Anyone can see a submitted reference and
+            its import status.
+          </Text>
+        )}
+        <Button
+          type="submit"
+          disabled={pending || (asking && !question.safeParse(value).success)}
+        >
+          {asking ? 'Request a check' : 'Import paper'}
         </Button>
       </div>
     </form>

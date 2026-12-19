@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { Buffer } from 'node:buffer'
 import console from 'node:console'
 import { argv } from 'node:process'
 import { URL } from 'node:url'
@@ -24,7 +25,19 @@ async function get(url) {
 
 const page = await get(web)
 assert.match(page.headers.get('content-type'), /text\/html/)
-assert.match(await page.text(), /PaperSnitch/)
+const html = await page.text()
+assert.match(html, /PaperSnitch/)
+assert.match(html, /Question a claim/)
+for (const file of ['801', '802', '803', '804']) {
+  const source = await get(
+    new URL('/examples/calibration-' + file + '.pdf', web),
+  )
+  assert.match(source.headers.get('content-type'), /application\/pdf/)
+  assert.equal(
+    Buffer.from(await source.arrayBuffer(), 0, 5).toString(),
+    '%PDF-',
+  )
+}
 for (const endpoint of [listImports, listPapers, listRequests, listTags]) {
   const response = await get(new URL(endpoint.path, api))
   const data = endpoint.response.parse(await response.json())

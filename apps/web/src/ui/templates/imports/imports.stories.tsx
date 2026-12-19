@@ -154,3 +154,39 @@ export const Rejected: Story = {
     await expect(args.onSubmit).toHaveBeenCalledWith({ ref: 'PMC1234567' })
   },
 }
+
+export const RequestCheck: Story = {
+  args: { ...known, ask: true },
+  play: async ({ canvas, userEvent, args }) => {
+    await userEvent.type(
+      canvas.getByRole('textbox', { name: 'Public question' }),
+      'Who left?',
+    )
+    await userEvent.click(
+      canvas.getByRole('button', { name: 'Request a check' }),
+    )
+    await expect(args.onSubmit).toHaveBeenCalledWith({
+      ref: initialRef,
+      question: 'Who left?',
+    })
+  },
+}
+export const RequestFailed: Story = {
+  args: { ask: true, submission: 'question-failed' },
+}
+export const RecoverImport: Story = {
+  args: {
+    receipt: record('queued'),
+    tracking: { stored: true, following: false, onToggle: fn() },
+  },
+  play: async ({ canvas, userEvent, args }) => {
+    await userEvent.click(canvas.getByRole('button', { name: 'Follow import' }))
+    await expect(args.tracking?.onToggle).toHaveBeenCalledOnce()
+  },
+}
+export const StorageBlocked: Story = {
+  args: {
+    receipt: record('queued'),
+    tracking: { stored: false, following: false, onToggle: fn() },
+  },
+}

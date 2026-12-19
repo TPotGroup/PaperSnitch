@@ -27,6 +27,10 @@ See [local operation](ENGINEERING.md#local-operation) for startup and credential
 
 ### Functional requirements
 
+- The [home page](apps/web/src/routes/index.tsx) links to the library, a public question form and agent setup. The worked case uses four fictional sources. The real example opens the citation to Collier on PDF page 25 of PMC11345346.
+- [Request checks](tests/runtime/requests.test.mjs) cover duplicate imports, quotation checks, agent permissions, private notes and two agents answering at once. The [browser scenario](tests/browser/application.test.mjs) opens an earlier PDF, asks about a saved passage, follows the discussion and clears the new reply indicator.
+- [Claim tracing checks](tests/database/list-links.test.mjs) distinguish self-references, multiple sources, candidate uses, background citations, objections and cycles. The local collection shows two other papers and four source records for PMC10244314. PMC11345346 has one self-reference and no other citing paper in this collection.
+
 - The first collection has 12 papers. A local check resolved all 12 DOIs and 12 PMC IDs without new imports. The Xu abstract has one copy of each expression from PDF page 1. The reader reopened the second occurrence of “memory” on page 1 of PMC9481799. Four records gave two citing papers. Paper path restored result 76 on page 4 of the references for PMC11076432.
 - The [library checks](apps/web/e2e/library.mjs) cover known identifiers, pending receipts and shortlist export. The [reader checks](apps/web/e2e/reader.mjs) cover precise passage links and return navigation. The [agent checks](apps/api/test/research.mjs) cover direct links, public citation previews and private read status.
 - Run `pnpm verify:ci` for the workspace checks, contracts, migrations, API, MCP, workers, database constraints and builds.

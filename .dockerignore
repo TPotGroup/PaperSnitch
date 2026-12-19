@@ -11,6 +11,7 @@
 !apps/worker/scripts/**
 !apps/web/start.config.mjs
 !apps/web/serve.mjs
+!apps/web/public/examples/*.pdf
 !packages/*/package.json
 !packages/*/public.ts
 !packages/*/src/**

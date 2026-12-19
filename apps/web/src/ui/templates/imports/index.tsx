@@ -1,4 +1,4 @@
-import type { ImportReceipt, PaperProposal } from '@papersnitch/contracts'
+import type { ImportReceipt } from '@papersnitch/contracts'
 import { useRef, useState } from 'react'
 import { Button } from '../../atoms/button/index.tsx'
 import { Icon } from '../../atoms/icon/index.tsx'
@@ -8,12 +8,18 @@ import type { LibraryResults, Paper, Result } from '../../data.ts'
 import { AuthorList } from '../../molecules/author-list/index.tsx'
 import { Feedback } from '../../molecules/feedback/index.tsx'
 import { LoadState } from '../../molecules/load-state/index.tsx'
-import { ImportForm } from '../../organisms/import-form/index.tsx'
+import {
+  ImportForm,
+  type Submission,
+} from '../../organisms/import-form/index.tsx'
 import css from './imports.module.css'
 
 type Props = {
-  onSubmit: (proposal: PaperProposal, mode?: 'revision') => void
-  submission: 'idle' | 'pending' | 'failed' | 'lookup-failed'
+  onSubmit: (proposal: Submission, mode?: 'revision') => void
+  ask?: boolean | undefined
+  tracking?: { stored: boolean; following: boolean; onToggle: () => void }
+  submission:
+    'question-failed' | 'idle' | 'pending' | 'failed' | 'lookup-failed'
   initialRef?: string | undefined
   lookup?: Result<LibraryResults> | undefined
   origin?: string
@@ -135,6 +141,8 @@ function Available({
 
 export function Imports({
   onSubmit,
+  ask,
+  tracking,
   submission,
   receipt,
   paper,
@@ -155,18 +163,28 @@ export function Imports({
   const pmc = current?.ref.startsWith('PMC')
   const known = lookup && 'data' in lookup ? lookup.data.papers[0] : undefined
   const pending = submission === 'pending'
-  const failure = (submission === 'failed' ||
-    submission === 'lookup-failed') && (
-    <Feedback
-      state="error"
-      messages={{
-        error:
-          submission === 'lookup-failed'
-            ? 'We could not check the library. We sent no import request. Check your connection and try again.'
-            : 'We could not confirm the import. Check your connection and try again.',
-      }}
-    />
-  )
+  const failure =
+    submission === 'question-failed' ? (
+      <Feedback
+        state="error"
+        messages={{
+          error:
+            'Could not confirm your question. Check your connection and try again.',
+        }}
+      />
+    ) : (
+      (submission === 'failed' || submission === 'lookup-failed') && (
+        <Feedback
+          state="error"
+          messages={{
+            error:
+              submission === 'lookup-failed'
+                ? 'We could not check the library. We sent no import request. Check your connection and try again.'
+                : 'We could not confirm the import. Check your connection and try again.',
+          }}
+        />
+      )
+    )
   function focusResult(node: HTMLElement | null) {
     if (!node || !reveal.current || submission !== 'idle') return
     reveal.current = false
@@ -209,8 +227,18 @@ export function Imports({
           <Link href="/imports">Import another paper</Link>
         </div>
         <div className={css.panel}>
+          <ImportForm
+            ask
+            initialRef={initialRef}
+            onSubmit={onSubmit}
+            pending={pending}
+            known
+          />
+          {submission === 'question-failed' && failure}
+        </div>
+        <div className={css.panel}>
           <Text>
-            Request a check if PubMed Central has a newer version. Anyone can
+            Check PubMed Central for a newer version of this paper. Anyone can
             see the reference and the import status.
           </Text>
           <Button
@@ -221,9 +249,9 @@ export function Imports({
               onSubmit({ ref: initialRef }, 'revision')
             }}
           >
-            {pending ? 'Requesting a check…' : 'Check for a new version'}
+            Check for a new version
           </Button>
-          {failure}
+          {submission !== 'question-failed' && failure}
         </div>
       </section>
     )
@@ -308,6 +336,25 @@ export function Imports({
               )}
             </>
           )}
+          {current && tracking && (
+            <>
+              <div className={css.copy}>
+                <Button variant="secondary" onClick={tracking.onToggle}>
+                  {tracking.following ? 'Unfollow import' : 'Follow import'}
+                </Button>
+                <Link href="/requests">My requests</Link>
+              </div>
+              {!tracking.stored && (
+                <Feedback
+                  state="warning"
+                  messages={{
+                    warning:
+                      'This browser could not save your list. Copy the status link to keep it.',
+                  }}
+                />
+              )}
+            </>
+          )}
           {current && origin && copy && (
             <StatusLink
               url={new URL('/imports?job=' + current.jobId, origin).href}
@@ -321,6 +368,7 @@ export function Imports({
           {!receipt && <Text variant="title">Import a paper</Text>}
           <div className={css.panel}>
             <ImportForm
+              ask={ask}
               key={current?.jobId}
               initialRef={current?.ref ?? initialRef}
               onSubmit={(proposal) => {

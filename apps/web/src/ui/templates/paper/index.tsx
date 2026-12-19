@@ -1,3 +1,4 @@
+import type { ComponentProps } from 'react'
 import { Button } from '../../atoms/button/index.tsx'
 import { Icon } from '../../atoms/icon/index.tsx'
 import { Link } from '../../atoms/link/index.tsx'
@@ -8,11 +9,17 @@ import { AbstractBox } from '../../molecules/abstract-box/index.tsx'
 import { Feedback } from '../../molecules/feedback/index.tsx'
 import { Reactions } from '../../molecules/reactions/index.tsx'
 import { MiniPdf } from '../../organisms/mini-pdf/index.tsx'
+import {
+  PaperRequests,
+  type PaperRequestsProps,
+} from '../../organisms/paper-requests/index.tsx'
 import { PaperShelf } from '../../organisms/paper-shelf/index.tsx'
 import css from './paper.module.css'
 import { Research, type ResearchProps } from './research.tsx'
 
 type Props = ResearchProps & {
+  requests?: PaperRequestsProps | undefined
+  onSave?: ComponentProps<typeof MiniPdf>['onSave']
   paper: Paper
   tags: Tag[]
   previewUrl?: string | undefined
@@ -23,6 +30,8 @@ export function PaperView({
   paper,
   tags,
   previewUrl,
+  requests,
+  onSave,
   panel,
   titles,
   reactions,
@@ -108,6 +117,7 @@ export function PaperView({
             SHA-256 {current?.sha256}
           </Text>
         </details>
+        {requests && <PaperRequests key={'ask-' + versionId} {...requests} />}
       </div>
       <section
         id="reader"
@@ -175,6 +185,8 @@ export function PaperView({
             key={versionId}
             paper={paper}
             previewUrl={previewUrl}
+            onSave={onSave}
+            onSelection={requests?.onSelection}
             page={page}
             excerpt={excerpt}
             onPage={(page) => {

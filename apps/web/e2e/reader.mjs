@@ -72,6 +72,14 @@ export async function openEvidence(
   await expect(reader.locator('mark')).toHaveText('Results')
   await expect(version).toHaveValue(versionId)
   await expect(number).toHaveValue('3')
+  await reader.getByRole('button', { name: 'Show PDF' }).tap()
+  await expect(canvas).toBeVisible()
+  await reader.getByRole('button', { name: 'Save passage' }).tap()
+  await reader.getByRole('link', { name: 'Review shortlist' }).tap()
+  await expect(page.locator('#shortlist')).toContainText(citation)
+  await page.getByRole('link', { name: 'Open passage · page 3' }).tap()
+  await expect(reader.locator('mark')).toHaveText('Results')
+  await expect(version).toHaveValue(versionId)
   await page.goto(old.href)
   await expect(canvas).toBeVisible()
   await text.tap()
@@ -167,4 +175,39 @@ export async function openEvidence(
   await expect(page).toHaveURL(/\/agents$/)
   await expect(page.getByRole('main')).toContainText('/mcp')
   await review(page, 'agents')
+}
+
+export async function askAboutPassage(page, { paperId, versionId }) {
+  await page.goto(
+    '/papers/' +
+      paperId +
+      '?version=' +
+      versionId +
+      '&page=3&excerpt=%5B0,7%5D#reader',
+  )
+  await page.getByRole('link', { name: 'Ask about this passage' }).tap()
+  const form = page.locator('#ask')
+  await expect(form.locator('blockquote')).toHaveText('Results')
+  await form
+    .getByRole('textbox', { name: 'Public question' })
+    .fill('Which version has the results on page 3?')
+  await form.getByRole('button', { name: 'Request a check' }).tap()
+  await page.waitForURL('**/requests?request=*')
+  await expect(
+    page.getByRole('button', { name: 'Unfollow question' }),
+  ).toBeVisible()
+  return new URL(page.url()).searchParams.get('request')
+}
+export async function readAnswer(page) {
+  await page.goto('/requests')
+  await expect(page.getByText('New reply')).toBeVisible()
+  await page.getByRole('link', { name: 'Open latest reply' }).tap()
+  await expect(
+    page.getByText('The new PDF has the results on page 1.'),
+  ).toBeVisible()
+  await page.goto('/requests')
+  await expect(
+    page.getByRole('link', { name: 'Open latest reply' }),
+  ).toBeVisible()
+  await expect(page.getByText('New reply')).toHaveCount(0)
 }

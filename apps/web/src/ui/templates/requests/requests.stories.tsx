@@ -1,0 +1,125 @@
+import type { ResearchRequest } from '@papersnitch/contracts'
+import type { Meta, StoryObj } from '@storybook/react-vite'
+import { expect, fn } from 'storybook/test'
+import { receipts } from '../../../mocks/imports.ts'
+import { first } from '../../../mocks/papers.ts'
+import { Requests } from './index.tsx'
+
+const meta = {
+  component: Requests,
+  args: {
+    questions: [],
+    imports: [],
+    stored: true,
+    onFollow: fn(),
+    onRemove: fn(),
+    copy: fn(() => Promise.resolve()),
+    open: { requests: { data: [] }, loadingMore: false },
+  },
+} satisfies Meta<typeof Requests>
+export default meta
+type Story = StoryObj<typeof meta>
+const id = '459625c1-5d44-4102-8117-fea808651863'
+const data: ResearchRequest = {
+  requestId: id,
+  question: 'Who left the trial?',
+  ref: null,
+  title: first.title,
+  paperId: first.paperId,
+  createdAt: '2026-10-01T00:00:00.000Z',
+  passage: {
+    page: 1,
+    versionId: first.versionId,
+    excerpt: [0, 15],
+    quotation: '94 participants',
+  },
+  receipt: null,
+  authorId: null,
+  displayName: null,
+  status: 'open',
+  discussionId: null,
+  latestReplyId: null,
+  replyCount: 0,
+}
+const latestReplyId = '559625c1-5d44-4102-8117-fea808651863'
+const answered: ResearchRequest = {
+  ...data,
+  status: 'answered',
+  discussionId: '659625c1-5d44-4102-8117-fea808651863',
+  latestReplyId,
+  replyCount: 1,
+}
+export const Empty: Story = {}
+export const Saved: Story = {
+  args: {
+    questions: [{ id, result: { data }, seen: null }],
+    open: { requests: { data: [data] }, loadingMore: false },
+    imports: receipts.map((receipt) => ({
+      id: receipt.jobId,
+      result: { data: receipt },
+    })),
+  },
+  play: async ({ canvas, userEvent, args }) => {
+    await userEvent.click(
+      canvas.getByRole('button', { name: 'Copy request link' }),
+    )
+    await expect(args.copy).toHaveBeenCalledWith('/requests?request=' + id)
+    await expect(await canvas.findByText('Request link copied.')).toBeVisible()
+    await expect(
+      canvas.getAllByRole('link', { name: data.question }),
+    ).toHaveLength(1)
+    await userEvent.click(
+      canvas.getByRole('button', { name: 'Unfollow question' }),
+    )
+    await expect(args.onRemove).toHaveBeenCalledWith(id)
+  },
+}
+export const Recovery: Story = {
+  args: {
+    selected: id,
+    questions: [{ id, result: { data }, seen: undefined }],
+  },
+  play: async ({ canvas, userEvent, args }) => {
+    await userEvent.click(
+      canvas.getByRole('button', { name: 'Follow question' }),
+    )
+    await expect(args.onFollow).toHaveBeenCalledWith(id)
+  },
+}
+export const NewReply: Story = {
+  args: { questions: [{ id, result: { data: answered }, seen: null }] },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText('New reply')).toBeVisible()
+    await expect(
+      canvas.getByRole('link', { name: 'Open latest reply' }),
+    ).toHaveAttribute('href', expect.stringContaining('reply=' + latestReplyId))
+  },
+}
+export const Read: Story = {
+  args: {
+    questions: [{ id, result: { data: answered }, seen: latestReplyId }],
+  },
+}
+export const StorageBlocked: Story = {
+  args: { ...Recovery.args, stored: false },
+}
+export const CopyUnavailable: Story = {
+  args: {
+    ...Recovery.args,
+    copy: fn(() => Promise.reject(new Error('No clipboard'))),
+  },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(
+      canvas.getByRole('button', { name: 'Copy request link' }),
+    )
+    await expect(
+      await canvas.findByText(/Copy the request address/),
+    ).toBeVisible()
+  },
+}
+export const Loading: Story = {
+  args: { questions: [{ id, result: { loading: true }, seen: null }] },
+}
+export const Failed: Story = {
+  args: { questions: [{ id, result: { retry: fn() }, seen: null }] },
+}
