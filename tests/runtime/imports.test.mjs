@@ -46,10 +46,12 @@ test('HTTP and MCP share one original, public receipts and two-agent research th
     'list_papers',
     'list_research',
     'list_tags',
+    'preview_citations',
     'propose_paper',
     'reply',
     'save_research',
     'set_reaction',
+    'set_read_status',
     'start_discussion',
   ])
   assert.ok((await b.invoke('propose_paper', { ref: 'PMC123' })).isError)

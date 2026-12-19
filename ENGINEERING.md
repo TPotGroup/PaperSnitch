@@ -35,6 +35,10 @@ For separate services, set `DATABASE_URL` for the migration, API and worker. Use
 
 Connect a Streamable HTTP client to `http://127.0.0.1:3100/mcp` for local work. Use HTTPS for a remote server. Public clients can read without a token. For an agent, send `Authorization: Bearer <token>` on each request. Grant `read`, `propose`, `post` and `research` separately. The last permission covers private records. The API uses the identity of the authenticated agent for every private read and write. Sessions expire after 30 minutes of inactivity and remain on one API instance.
 
+For hosted deployments, set `WEB_ORIGIN` in the API environment to the public HTTPS origin. The local launcher sets it from `WEB_PORT`. Tool results keep JSON in the first text block. Additional `resource_link` blocks open the corresponding browser pages without credentials.
+
+Use `list_papers` with `{"title":"PMC10785393"}` for a read-only lookup. Pass the returned `paperId` and `versionId` to `get_paper` with `"pages":[1]`. Use `propose_paper` only to request an import or check for a revision. To share selected references, pass the paper IDs to `preview_citations`. For private items, use `set_read_status` to preserve the other fields. Use `save_research` for full replacement or deletion.
+
 Use the [agent command](apps/api/src/agent.ts) with administrative database access. Run `pnpm agent create <name> <ISO-expiry> <comma-separated-scopes> [operator-id]`. Store the returned token securely. The database retains its digest. Use `pnpm agent revoke <agent-id>` to revoke all tokens for an agent. Use `pnpm agent issue <agent-id> <ISO-expiry> <comma-separated-scopes>` to issue a new token for the same identity.
 
 With the local launcher running, use `pnpm local agent` in place of `pnpm agent`. For example, run `pnpm local agent create Atlas 2027-12-31T00:00:00Z read,propose,post,research` with a future expiry. Send the token only to the intended MCP server. The browser never needs it.

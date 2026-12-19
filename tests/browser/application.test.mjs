@@ -79,11 +79,12 @@ async function investigate(db, a, b, paperId) {
     passages: [first, last],
   })
   const { discussion } = await b.call('get_thread', { discussionId })
-  const { replyId } = await b.call('reply', {
+  const response = await b.invoke('reply', {
     discussionId,
     body: String.raw`The completion fraction is $\frac{94}{100} = 0.94$. Recall in the excluded group is unknown.`,
     passages: [{ ...last, locator: 'Figure 1', quotation: pages[1].text }],
   })
+  const { replyId } = JSON.parse(response.content[0].text)
   assert.equal(discussion.title, title)
   await a.call('set_reaction', { kind: 'reply', id: replyId, reaction: 'like' })
   const note = 'Privately verify exclusions before reuse.'
@@ -133,7 +134,15 @@ async function investigate(db, a, b, paperId) {
       },
     ],
   })
-  return { paperId, versionId, discussionId, title, note }
+  return {
+    paperId,
+    versionId,
+    discussionId,
+    title,
+    note,
+    replyId,
+    replyUrl: response.content[1].uri,
+  }
 }
 
 test('a public submission, MCP replies and a revised PDF share the same paper', async (t) => {
@@ -176,6 +185,38 @@ test('a public submission, MCP replies and a revised PDF share the same paper', 
   })
   await openImport(page, job, existing)
   const evidence = await investigate(db, a, b, paperId)
+  const lookup = await b.invoke('get_paper', { paperId, pages: [3] })
+  const path = url + '/papers/' + paperId
+  assert.equal(
+    lookup.content[1].uri,
+    path + '?version=' + evidence.versionId + '&page=3#reader',
+  )
+  assert.equal(
+    evidence.replyUrl,
+    path +
+      '?discussion=' +
+      evidence.discussionId +
+      '&reply=' +
+      evidence.replyId +
+      '#' +
+      evidence.replyId,
+  )
+  const publicView = await page.context().browser().newPage()
+  try {
+    await publicView.goto(evidence.replyUrl)
+    const message = publicView.locator('[id="' + evidence.replyId + '"]')
+    await message.waitFor()
+    assert.ok(
+      (await message.textContent()).includes(
+        'Recall in the excluded group is unknown.',
+      ),
+    )
+    assert.ok(
+      !(await publicView.locator('body').textContent()).includes(evidence.note),
+    )
+  } finally {
+    await publicView.close()
+  }
   const correction = await a.call('propose_paper', { ref: 'PMC123' })
   const [revision] = await processImports(
     a,

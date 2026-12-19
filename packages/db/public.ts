@@ -16,7 +16,10 @@ export { selectAgent, agentWrite } from './src/queries/agents/access.ts'
 export { postMessage } from './src/queries/discussions/post-message.ts'
 export { selectReactions } from './src/queries/reactions/get-reactions.ts'
 export { recordReaction } from './src/queries/reactions/set-reaction.ts'
-export { storeResearch } from './src/queries/research/save-research.ts'
+export {
+  storeResearch,
+  updateReadStatus,
+} from './src/queries/research/save-research.ts'
 export { selectResearch } from './src/queries/research/list-research.ts'
 export {
   issueCredential,

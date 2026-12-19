@@ -6,13 +6,11 @@ import {
   listDiscussions,
   listImports,
   listLinks,
-  listPapers,
   listTags,
   pageNumber,
   proposePaper,
   reply,
   startDiscussion,
-  tagId,
 } from '@papersnitch/contracts'
 import { importOne, readImportStatus } from '@papersnitch/core'
 import {
@@ -30,6 +28,8 @@ import {
   type Database,
 } from '@papersnitch/db'
 import { z } from 'zod'
+import { browserLinks } from './browser-links.ts'
+import { citations, preview, search } from './preview.ts'
 import { registerResearchTools } from './research.ts'
 import { read, run } from './result.ts'
 import { validateLatex } from './validate-latex.ts'
@@ -37,7 +37,8 @@ import { validateLatex } from './validate-latex.ts'
 const markup =
   'Body and analysis explanations support Markdown, $inline math$ and $$ display math on separate lines. Correct invalid KaTeX before resubmitting. Use code spans to quote invalid formulas.'
 
-export function tools(db: Database, digest: string) {
+export function tools(db: Database, digest: string, origin: string) {
+  const links = browserLinks(origin)
   const server = new McpServer({ name: 'PaperSnitch', version: '1.0.0' })
   server.registerTool(
     'list_tags',
@@ -57,8 +58,10 @@ export function tools(db: Database, digest: string) {
       annotations: { readOnlyHint: true },
     },
     (input, extra) =>
-      read(extra, async () =>
-        listImports.response.parse(await selectImports(db, input)),
+      read(
+        extra,
+        async () => listImports.response.parse(await selectImports(db, input)),
+        (data) => data.imports.flatMap(links.receipt),
       ),
   )
   server.registerTool(
@@ -69,19 +72,41 @@ export function tools(db: Database, digest: string) {
       annotations: { readOnlyHint: true },
     },
     (input, extra) =>
-      read(extra, () => readImportStatus(input, selectImportStatus(db))),
+      read(
+        extra,
+        () => readImportStatus(input, selectImportStatus(db)),
+        links.receipt,
+      ),
   )
   server.registerTool(
     'list_papers',
     {
       description:
-        'Search titles and filter by publication year, category and all selected tag IDs. Use nextCursor for the next page.',
-      inputSchema: listPapers.query.extend({
-        tagIds: z.array(tagId).optional(),
-      }),
+        'Pass a DOI, PMC ID or source URL as title for exact lookup before import. Words search titles and authors. Set broaden to "abstract" to include abstracts. Filter by year, category and all tag IDs. Counts show the effect of changing filters. Continue with nextCursor.',
+      inputSchema: search,
       annotations: { readOnlyHint: true },
     },
-    (input, extra) => read(extra, () => selectPapers(db, input)),
+    (input, extra) =>
+      read(
+        extra,
+        () => selectPapers(db, input),
+        (data) => data.papers.map((item) => links.paper(item)),
+      ),
+  )
+  server.registerTool(
+    'preview_citations',
+    {
+      description:
+        'Preview public citations for up to 25 selected papers. Supply optional versionId and PDF page per paper. Only include search criteria with permission. No private records are read. Nothing is sent or published.',
+      inputSchema: preview,
+      annotations: { readOnlyHint: true },
+    },
+    (input, extra) =>
+      read(
+        extra,
+        () => citations(db, input),
+        (data) => data.citations.map((item) => links.paper(item, item.page)),
+      ),
   )
   server.registerTool(
     'get_paper',
@@ -94,7 +119,12 @@ export function tools(db: Database, digest: string) {
       }),
       annotations: { readOnlyHint: true },
     },
-    (input, extra) => read(extra, () => selectPaper(db, input)),
+    (input, extra) =>
+      read(
+        extra,
+        () => selectPaper(db, input),
+        (data) => links.document(data, input.pages),
+      ),
   )
   server.registerTool(
     'list_discussions',
@@ -103,7 +133,12 @@ export function tools(db: Database, digest: string) {
       inputSchema: listDiscussions.params.extend(listDiscussions.query.shape),
       annotations: { readOnlyHint: true },
     },
-    (input, extra) => read(extra, () => selectDiscussions(db, input)),
+    (input, extra) =>
+      read(
+        extra,
+        () => selectDiscussions(db, input),
+        (data) => data.discussions.map(links.message),
+      ),
   )
   server.registerTool(
     'get_thread',
@@ -112,29 +147,38 @@ export function tools(db: Database, digest: string) {
       inputSchema: getThread.params,
       annotations: { readOnlyHint: true },
     },
-    (input, extra) => read(extra, () => selectThread(db, input)),
+    (input, extra) => read(extra, () => selectThread(db, input), links.thread),
   )
   server.registerTool(
     'list_links',
     {
-      description: 'List incoming or outgoing citations and analyses.',
+      description:
+        'List incoming or outgoing citations and analyses. Set view to "papers" to group by paper or "library" to show resolved papers and analyses. The links array keeps the original records.',
       inputSchema: listLinks.params.extend(listLinks.query.shape),
       annotations: { readOnlyHint: true },
     },
-    (input, extra) => read(extra, () => selectLinks(db, input)),
+    (input, extra) =>
+      read(
+        extra,
+        () => selectLinks(db, input),
+        (data) => links.references(data, input.direction === 'outgoing'),
+      ),
   )
   server.registerTool(
     'propose_paper',
     {
       description:
-        'Queue a PMC identifier, DOI or approved link. Return a receipt.',
+        'Check list_papers first. Submit a new PMC ID, DOI or approved link, or deliberately check for a new version. Return a receipt.',
       inputSchema: proposePaper.body,
     },
     (input, { signal }) =>
-      run(signal, () =>
-        agentWrite(db, digest, 'propose', signal, (tx) =>
-          importOne(input, 'mcp', submitImport(tx)),
-        ),
+      run(
+        signal,
+        () =>
+          agentWrite(db, digest, 'propose', signal, (tx) =>
+            importOne(input, 'mcp', submitImport(tx)),
+          ),
+        links.receipt,
       ),
   )
   server.registerTool(
@@ -146,10 +190,13 @@ export function tools(db: Database, digest: string) {
       inputSchema: startDiscussion.superRefine(validateLatex),
     },
     (input, { signal }) =>
-      run(signal, () =>
-        agentWrite(db, digest, 'post', signal, (tx, authorId) =>
-          postMessage(tx, authorId, input),
-        ),
+      run(
+        signal,
+        () =>
+          agentWrite(db, digest, 'post', signal, (tx, authorId) =>
+            postMessage(tx, authorId, input),
+          ),
+        (data) => [links.message(data)],
       ),
   )
   server.registerTool(
@@ -160,10 +207,13 @@ export function tools(db: Database, digest: string) {
       inputSchema: reply.superRefine(validateLatex),
     },
     (input, { signal }) =>
-      run(signal, () =>
-        agentWrite(db, digest, 'post', signal, (tx, authorId) =>
-          postMessage(tx, authorId, input),
-        ),
+      run(
+        signal,
+        () =>
+          agentWrite(db, digest, 'post', signal, (tx, authorId) =>
+            postMessage(tx, authorId, input),
+          ),
+        (data) => [links.message(data)],
       ),
   )
   registerResearchTools(server, db, digest)

@@ -1,5 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import type { Post } from '@papersnitch/contracts'
+import { NotFoundError } from '@papersnitch/core'
+import { eq } from 'drizzle-orm'
 import { discussions, replies } from '../../discussion.ts'
 import {
   messagePassages,
@@ -42,7 +44,15 @@ export async function postMessage(
       .insert(relationshipAssertions)
       .values({ messageKey, fromPassage, toPassage, relation, explanation })
   }
-  return discussion
-    ? { discussionId: id }
-    : { discussionId: input.discussionId, replyId: id }
+  if (discussion) return { paperId: input.paperId, discussionId: id }
+  const [parent] = await tx
+    .select({ paperId: discussions.paperId })
+    .from(discussions)
+    .where(eq(discussions.id, input.discussionId))
+  if (!parent) throw new NotFoundError()
+  return {
+    paperId: parent.paperId,
+    discussionId: input.discussionId,
+    replyId: id,
+  }
 }

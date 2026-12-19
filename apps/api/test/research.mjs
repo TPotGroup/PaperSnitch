@@ -35,7 +35,18 @@ export async function research(t, db, url, guest, paperId) {
     body: 'I disagree that a title difference identifies two studies. Page 2 has no extracted text. We need the original panels and labels before comparing images.',
     passages: [panel],
   }
-  const { replyId } = await b.call('reply', challenge)
+  const responseToChallenge = await b.invoke('reply', challenge)
+  const { replyId } = JSON.parse(responseToChallenge.content[0].text)
+  const publicUrl = new globalThis.URL('/papers/' + paperId, url).href
+  const replyUrl =
+    publicUrl +
+    '?discussion=' +
+    discussionId +
+    '&reply=' +
+    replyId +
+    '#' +
+    replyId
+  assert.equal(responseToChallenge.content[1].uri, replyUrl)
   const correction = {
     discussionId,
     parentId: replyId,
@@ -70,6 +81,62 @@ export async function research(t, db, url, guest, paperId) {
     )
   }
   await a.call('save_research', save)
+  const mark = { ...paper, read: true }
+  for (const client of [guest, viewer, b]) {
+    assert.ok((await client.invoke('set_read_status', mark)).isError)
+  }
+  assert.deepEqual(await a.call('set_read_status', mark), mark)
+  assert.deepEqual(await a.call('list_research', { item: paper }), {
+    items: [{ ...paper, details: { ...save.details, read: true } }],
+  })
+  await a.call('set_read_status', { ...paper, read: false })
+  const selection = { papers: [{ paperId, versionId, page: 1 }] }
+  const preview = await a.invoke('preview_citations', selection)
+  const pageUrl = publicUrl + '?version=' + versionId + '&page=1#reader'
+  assert.equal(preview.content[1].type, 'resource_link')
+  assert.equal(preview.content[1].uri, pageUrl)
+  assert.deepEqual(
+    preview.content,
+    (await guest.invoke('preview_citations', selection)).content,
+  )
+  const exported = JSON.parse(preview.content[0].text)
+  assert.deepEqual(Object.keys(exported), ['citations'])
+  assert.deepEqual(Object.keys(exported.citations[0]).sort(), [
+    'authors',
+    'identifiers',
+    'journal',
+    'page',
+    'paperId',
+    'published',
+    'title',
+    'versionId',
+  ])
+  assert.equal(exported.citations[0].page, 1)
+  const search = { title: 'memory', tagIds: ['machine-learning'] }
+  assert.deepEqual(
+    (await guest.call('preview_citations', { ...selection, search })).search,
+    search,
+  )
+  assert.ok(
+    (await a.invoke('preview_citations', { papers: [{ paperId, page: 999 }] }))
+      .isError,
+  )
+  assert.ok(
+    (
+      await a.invoke('preview_citations', {
+        ...selection,
+        details: save.details,
+      })
+    ).isError,
+  )
+  const { content } = await guest.invoke('get_thread', { discussionId })
+  assert.ok(content.some((entry) => entry.uri === replyUrl))
+  assert.ok(
+    content.some(
+      (entry) =>
+        entry.uri === publicUrl + '?version=' + versionId + '&page=2#reader',
+    ),
+  )
   assert.ok((await viewer.invoke('list_research')).isError)
   assert.deepEqual(await b.call('list_research'), { items: [] })
   const other = {

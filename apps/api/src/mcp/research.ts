@@ -5,6 +5,7 @@ import {
   reactionIds,
   saveResearch,
   setReaction,
+  setReadStatus,
 } from '@papersnitch/contracts'
 import { authorize } from '@papersnitch/core'
 import {
@@ -13,6 +14,7 @@ import {
   selectReactions,
   selectResearch,
   storeResearch,
+  updateReadStatus,
   type Database,
 } from '@papersnitch/db'
 import { read, run } from './result.ts'
@@ -63,6 +65,21 @@ export function registerResearchTools(
         )
         return selectResearch(db, agentId, input)
       }),
+  )
+  server.registerTool(
+    'set_read_status',
+    {
+      description:
+        'Mark one of your saved items read or unread. Keep its note, pin, assessment and lists. Requires research access.',
+      inputSchema: setReadStatus,
+      annotations: { idempotentHint: true, destructiveHint: false },
+    },
+    (input, { signal }) =>
+      run(signal, () =>
+        agentWrite(db, digest, 'research', signal, (tx, agentId) =>
+          updateReadStatus(tx, agentId, input),
+        ),
+      ),
   )
   server.registerTool(
     'save_research',

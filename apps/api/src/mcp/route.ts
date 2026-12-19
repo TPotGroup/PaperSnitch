@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto'
+import { env } from 'node:process'
 import { WebStandardStreamableHTTPServerTransport as Transport } from '@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js'
 import { credentialDigest } from '@papersnitch/core'
 import { selectAgent } from '@papersnitch/db'
@@ -6,6 +7,22 @@ import type { Api } from '../http.ts'
 import { tools } from './tools.ts'
 
 type Session = { digest: string; transport: Transport; timer: NodeJS.Timeout }
+
+function browserOrigin(request: Request) {
+  if (env.WEB_ORIGIN) return new URL(env.WEB_ORIGIN).origin
+  const target = new URL(request.url)
+  const source = request.headers.get('x-papersnitch-web-origin')
+  if (source && URL.canParse(source)) {
+    const web = new URL(source)
+    if (
+      web.origin === source &&
+      (web.protocol === 'https:' || web.protocol === 'http:') &&
+      (target.hostname === 'api' || target.hostname === web.hostname)
+    )
+      return web.origin
+  }
+  return target.origin
+}
 
 export function registerMcp(app: Api) {
   const sessions = new Map<string, Session>()
@@ -47,7 +64,7 @@ export function registerMcp(app: Api) {
         return session.transport.handleRequest(request, options)
       }
       if (request.method !== 'POST') return status(400, 'Session required')
-      const server = tools(db, digest)
+      const server = tools(db, digest, browserOrigin(request))
       const transport = new Transport({
         sessionIdGenerator: randomUUID,
         onsessioninitialized(id) {

@@ -66,6 +66,7 @@ export {
   assessment,
   setReaction,
   saveResearch,
+  setReadStatus,
   listResearch,
 } from './src/research.ts'
 export { getDocument } from './src/endpoints/papers/get-document.ts'

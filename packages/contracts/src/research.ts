@@ -18,6 +18,7 @@ const details = z.strictObject({
 
 export const setReaction = item.extend({ reaction: reaction.nullable() })
 export const saveResearch = item.extend({ details: details.nullable() })
+export const setReadStatus = item.extend({ read: details.shape.read })
 export const listResearch = z.strictObject({
   ...pagination,
   cursor: item.optional(),

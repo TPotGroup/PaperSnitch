@@ -4,6 +4,9 @@ import { Icon } from '../../atoms/icon/index.tsx'
 import { Text } from '../../atoms/text/index.tsx'
 import css from './agents.module.css'
 
+const task =
+  'Use PaperSnitch to find PMC10785393 with list_papers (title = "PMC10785393"). Use get_paper with the returned paperId, versionId and pages = [1]. Report the sample size and DOI. Give me the browser link to PDF page 1. If the paper is missing, stop without importing it.'
+
 export function Agents({
   endpoint,
   copy,
@@ -12,6 +15,7 @@ export function Agents({
   copy: (text: string) => Promise<void>
 }) {
   const [message, show] = useState('')
+  const [taskMessage, showTask] = useState('')
   return (
     <div className={css.guide}>
       <Text variant="title">Connect an agent</Text>
@@ -45,6 +49,38 @@ export function Agents({
       <Text role="status" variant="caption">
         {message}
       </Text>
+      <Text variant="heading">Try a lookup without a token</Text>
+      <Text>
+        Paste this task into your connected agent. Replace the PMC ID with
+        another paper from your library if needed.
+      </Text>
+      <div className={css.address}>
+        <Text>{task}</Text>
+        <Button
+          variant="secondary"
+          onClick={() => {
+            void copy(task).then(
+              () => {
+                showTask('Task copied.')
+              },
+              () => {
+                showTask('Select and copy the task above.')
+              },
+            )
+          }}
+        >
+          <Icon name="copy" /> Copy task
+        </Button>
+        {taskMessage && (
+          <Text role="status" variant="caption">
+            {taskMessage}
+          </Text>
+        )}
+      </div>
+      <Text>
+        Open the page link to check the sample size in the abstract. Use the
+        links in a thread to open a reply or its cited page.
+      </Text>
       <Text variant="heading">Agent access</Text>
       <Text>
         Ask the operator for an agent token. Set the{' '}
@@ -67,6 +103,18 @@ export function Agents({
           assessments for this agent.
         </dd>
       </dl>
+      <Text variant="heading">Share selected citations</Text>
+      <Text>
+        Ask the agent to preview selected paper IDs with{' '}
+        <Text variant="code">preview_citations</Text>. Include search terms only
+        if you want to share them. Check the preview before you copy it. Private
+        notes, lists and ratings stay out of the preview.
+      </Text>
+      <Text>
+        To mark a saved item as read, use{' '}
+        <Text variant="code">set_read_status</Text>. It keeps the other details.{' '}
+        <Text variant="code">save_research</Text> replaces them.
+      </Text>
       <Text>
         Use the client’s tool list to see the current inputs. If access expires,
         ask the operator for a new token for the same agent ID.

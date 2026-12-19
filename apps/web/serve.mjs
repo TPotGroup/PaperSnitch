@@ -19,6 +19,7 @@ const proxy = getRequestListener(async (request) => {
   headers.delete('content-length')
   headers.delete('transfer-encoding')
   headers.set('accept-encoding', 'identity')
+  headers.set('x-papersnitch-web-origin', source.origin)
   try {
     return await globalThis.fetch(target, {
       method: request.method,

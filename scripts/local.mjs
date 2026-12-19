@@ -147,6 +147,7 @@ async function start() {
       ...bucket,
       HOST: '127.0.0.1',
       PORT: env.API_PORT ?? '3000',
+      WEB_ORIGIN: 'http://127.0.0.1:' + (env.WEB_PORT ?? '3100'),
     }
     for (let attempt = 0; attempt < 60; attempt++) {
       try {
