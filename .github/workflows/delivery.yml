@@ -1,0 +1,113 @@
+name: Delivery
+on:
+  workflow_run:
+    workflows: [Verify]
+    branches: [main]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      approval:
+        description: Approved action
+        required: true
+        type: choice
+        options:
+          - cancel
+          - publish-to-staging
+          - promote-staging-after-restore-check
+      run:
+        description: Successful Delivery build run ID for staging, or successful staging run ID for production
+        required: true
+        type: string
+permissions:
+  contents: read
+jobs:
+  build:
+    if: github.event_name == 'workflow_run' && github.event.workflow_run.event == 'push' && github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          persist-credentials: false
+      - run: |
+          for role in api worker web; do
+            docker build --target "$role" -t "papersnitch-$role:verified" .
+          done
+          bash scripts/test-images.sh papersnitch-api:verified papersnitch-worker:verified papersnitch-web:verified
+          git rev-parse HEAD > revision
+          docker save papersnitch-api:verified papersnitch-worker:verified papersnitch-web:verified | gzip > images.tar.gz
+      - uses: actions/upload-artifact@v4
+        with:
+          name: verified-images
+          path: |
+            images.tar.gz
+            revision
+          retention-days: 7
+          compression-level: 0
+  release:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.approval != 'cancel'
+    runs-on: ubuntu-24.04
+    environment: ${{ inputs.approval == 'publish-to-staging' && 'staging' || 'production' }}
+    concurrency: papersnitch-release
+    permissions:
+      actions: read
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify the source run
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ inputs.run }}
+          EVENT: ${{ inputs.approval == 'publish-to-staging' && 'workflow_run' || 'workflow_dispatch' }}
+        run: |
+          [[ "$RUN_ID" =~ ^[0-9]+$ ]]
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID" | jq -e --arg event "$EVENT" '
+            .path == ".github/workflows/delivery.yml" and .event == $event and .conclusion == "success" and .head_branch == "main"'
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ inputs.approval == 'publish-to-staging' && 'verified-images' || 'staged-digests' }}
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.run }}
+      - name: Sign in to the container registry
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+      - name: Publish the verified images
+        if: inputs.approval == 'publish-to-staging'
+        run: |
+          docker load -i images.tar.gz
+          for role in api worker web; do
+            image="ghcr.io/${GITHUB_REPOSITORY,,}-$role:$(cat revision)"
+            docker tag "papersnitch-$role:verified" "$image"
+            docker push "$image"
+            echo "$role=$(docker inspect --format '{{index .RepoDigests 0}}' "$image")" >> digests
+          done
+      - name: Migrate, deploy and check the release
+        env:
+          DOCKER_HOST: ${{ secrets.DOCKER_HOST }}
+          SSH_KEY: ${{ secrets.SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.KNOWN_HOSTS }}
+          API_ENV: ${{ secrets.API_ENV }}
+          WORKER_ENV: ${{ secrets.WORKER_ENV }}
+          MIGRATION_ENV: ${{ secrets.MIGRATION_ENV }}
+        run: |
+          umask 077
+          [[ "$DOCKER_HOST" == ssh://* && -n "$API_ENV" && -n "$WORKER_ENV" && -n "$MIGRATION_ENV" ]]
+          mkdir -p ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_ed25519
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          export API_ENV_FILE="$RUNNER_TEMP/api" WORKER_ENV_FILE="$RUNNER_TEMP/worker" MIGRATION_ENV_FILE="$RUNNER_TEMP/migrate"
+          printf '%s\n' "$API_ENV" > "$API_ENV_FILE"
+          printf '%s\n' "$WORKER_ENV" > "$WORKER_ENV_FILE"
+          printf '%s\n' "$MIGRATION_ENV" > "$MIGRATION_ENV_FILE"
+          bash scripts/release.sh deploy digests
+      - uses: actions/upload-artifact@v4
+        if: inputs.approval == 'publish-to-staging'
+        with:
+          name: staged-digests
+          path: |
+            digests
+            revision

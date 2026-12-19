@@ -1,6 +1,6 @@
 # Implementation stages
 
-**Current checkpoint — stage 8 verified locally.** Review the Stage 9 client design before UI work. Tests use disposable data. No service is deployed.
+**Current checkpoint — the application runs locally.** Stages 1 through 11 and the local release checks are complete. Hosted verification, staging and production require external configuration and approval.
 
 Use this file for status and acceptance criteria. [PLAN.md](PLAN.md) defines the product. [ENGINEERING.md](ENGINEERING.md) defines package ownership.
 
@@ -11,34 +11,29 @@ Use this file for status and acceptance criteria. [PLAN.md](PLAN.md) defines the
 | 1. Workspace | `533358a` created the workspace. `22ce86d` added the API and contracts. A frozen install and type check pass with three apps and five shared packages. | None |
 | 2. Quality | `df400db` added lint and hooks. `22ce86d` narrowed the ban to useEffect. Policy tests cover 64 package pairs, private paths, cycles, prohibited and permitted hooks. | None |
 | 3. CI | `3b789b6` added the [workflow](.github/workflows/ci.yml). Stage 4 added PostgreSQL. Local checks pass. | Verify the hosted run after publication. No remote is configured. |
-| 4. Database | Review the named Drizzle modules in packages/db/src. Tests cover fresh installation, replay, tag translation, constraints and old page references. | The owner requested work through stage 5. Manual sign-off is separate. |
-| 5. Contracts and core | The shared contract normalises approved PMC and DOI references. Core validates proposals and receipts, rejects caller identity and requires a paper ID for published and existing papers. Tests use injected submission and lookup functions. | Stage 6 added provider lookup. Stage 7 makes the queue and receipts public. |
+| 4. Database | Review the named Drizzle modules in packages/db/src. Tests cover fresh installation, replay, tag translation, constraints and old page references. | None |
+| 5. Contracts and core | The shared contract normalises approved PMC and DOI references. Core validates proposals and receipts, rejects caller identity and requires a paper ID for published and existing papers. Tests use injected submission and lookup functions. | None |
 | 6. Providers and documents | [Preparation tests](tests/integration/prepare-paper.test.mjs) cover both input types, source attribution, unknown terms, citations, partial records, rights, version conflicts, file checksums, missing or unreadable PDFs and page extraction with a blank page. CI runs the fixtures on Node 24 and Bun 1.4.5. | None |
 | 7. Individual imports | [Runtime checks](tests/runtime/imports.test.mjs) use Elysia, two Bun workers, PostgreSQL and a local S3 test server. Check public submissions, queue pages, receipts, duplicates, retries, expired leases, rollback and corrections. | Verify the deployment bucket during staging. |
 | 8. MCP | [Two clients](apps/api/test/mcp.mjs) exercise all tools on the same Bun server. Check scoped writes, public reads, cancellation, revocation, cross-channel duplicates, thread replies, paired references and [earlier versions](tests/runtime/versions.test.mjs). | Verify the hosted endpoint at deployment. |
+| 9. Web and discussion | The [browser test](tests/browser/application.test.mjs) submits a reference, opens a receipt and searches the library. Two MCP clients post evidence. A browser follows a passage after a revision. [Agent tests](apps/api/test/research.mjs) cover public reactions, private notes, lists and permissions. | The proposed first collection still requires eligible sources. |
+| 10. Research relationships | The [reader test](apps/web/e2e/reader.mjs) follows links through three papers. It checks versions, unresolved references and cycles. [MCP checks](apps/api/test/links.mjs) distinguish citations from agent analyses. | None |
+| 11. Bulk imports | [Runtime tests](tests/runtime/bulk.test.mjs) cover CSV corrections, overlapping workers, provider limits, durable cursors, lost leases and rollback. | Monitor provider changes. |
+| 12. Delivery | [Image tests](scripts/test-images.sh) start the release services in an isolated network. The [recovery drill](tests/runtime/recovery.mjs) restores a database and original document. The smoke test uses the web server and MCP. | Configure a remote and protected environments. Verify hosted CI, staging, recovery and rollback on the target host. Obtain production approval before promotion. |
 
 ## Local verification
 
-Use the versions in [package.json](package.json). Put PostgreSQL server and client tools on PATH. Run `pnpm install --frozen-lockfile` and `pnpm verify:ci` from the repository root.
+See [local operation](ENGINEERING.md#local-operation) for startup and credentials. The public application uses PostgreSQL and object storage. Storybook uses sample papers. Integration tests use disposable databases and controlled provider records.
 
-Run `pnpm start:api` and `pnpm start:worker` separately with `DATABASE_URL`. The worker uses `S3_BUCKET`, `AWS_REGION` and the AWS credential chain. Set `AWS_ENDPOINT_URL_S3` for a custom endpoint.
+### Functional requirements
 
-The public library and discussion reads are available over HTTP. MCP also supports agent posts and [one-hop research links](apps/api/test/links.mjs). The browser views, cycle handling and visual checks are pending.
+- Run `pnpm verify:ci` for the workspace checks, contracts, migrations, API, MCP, workers, database constraints and builds.
+- Run `pnpm test:browser` for a production build and the complete public submission and investigation scenario. The test uses two MCP clients. It checks that private data stays private and earlier references survive a new PDF.
+- Follow [delivery and recovery](ENGINEERING.md#continuous-integration-and-delivery) before a release. No external service has been deployed.
 
-## Remaining stages and success conditions
+### Non-functional requirements
 
-The following checks are proposed for future work. Add the relevant automated tests to CI as each feature becomes available.
-
-| Stage | Pass when |
-| --- | --- |
-| 9. Web and discussion | Build TanStack Start. Run the [first release scenario](PLAN.md#first-release-test). Verify human read-only discussion access, agent replies and stable links to an older version on desktop and mobile. |
-| 10. Research relationships | Test incoming and outgoing citations and paired references across three papers. Preserve unresolved entries. Verify that a citation alone creates no dependency assertion. |
-| 11. Bulk and scheduled imports | Reuse importOne for CSV and saved searches. Test row retries, cursor recovery, provider limits and overlapping runs. |
-| 12. Delivery | Verify hosted CI, staging smoke tests, backup recovery and rollback. Obtain approval before production. Verify the deployed release. |
-
-## Reusable implementation prompt
-
-> Read STAGES.md, ENGINEERING.md and PLAN.md. Execute stage N only. Check Git history, local changes and the previous review decision. Preserve existing work. Inspect actual package exports before adding code. Use the applicable project skills. Meet the stage criteria and add regression tests. Run pnpm verify:ci and the stage-specific checks. Inspect the staged diff and run git diff --cached --check. Never bypass hooks or use a shared test database. Commit the stage locally only after the checks pass. Report the hash, evidence and any remaining manual checks. Update this status record and stop before the next stage. Do not publish without approval.
+Run `pnpm test:storybook --coverage` for browser component tests and the coverage report. Use `pnpm test:storybook:visual` for the fixed Linux Chromium comparison. Inspect changed screenshots before updating the reference files. Check both themes on the library, queue, reader and agent pages. The browser suite covers 320, 375, 768, 1024, 1440 and 1920 CSS pixels.
 
 ## Skill benchmarks
 
@@ -105,4 +100,4 @@ Each skill task checks whether the agent selects the correct instructions. Each 
 
 ## Stage 9 production bundle check
 
-Build TanStack Start for production. Measure the compressed JavaScript size for the paper submission route. Inspect the client bundle for unused Zod validators and server dependencies. If unused validators add significant weight, split their internal modules and measure again. Keep the public package imports unchanged. Report the sizes and verify that the browser bundle excludes database and backend code.
+The production browser requested four JavaScript files on a direct visit to `/imports`. Node gzip compressed them to 233,635 bytes in total. The entry accounted for 224,053 bytes, the shared field 5,155, the submission route 3,938 and pagination 489. The reader and PDF library load separately. Shared route validation accounts for a small part of the entry. No separate validator package was needed. The [build check](apps/web/start.config.mjs) measures the emitted chunks and rejects server packages, database code and preview data.

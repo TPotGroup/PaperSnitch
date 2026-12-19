@@ -1,0 +1,44 @@
+services:
+  api:
+    image: ${API_IMAGE:?}
+    restart: unless-stopped
+    env_file:
+      - path: ${API_ENV_FILE:?}
+        format: raw
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://127.0.0.1:3000/api/tags').then(r => process.exit(r.ok ? 0 : 1))",
+        ]
+      interval: 15s
+      timeout: 5s
+      start_interval: 1s
+      start_period: 15s
+  worker:
+    image: ${WORKER_IMAGE:?}
+    restart: unless-stopped
+    env_file:
+      - path: ${WORKER_ENV_FILE:?}
+        format: raw
+  web:
+    image: ${WEB_IMAGE:?}
+    restart: unless-stopped
+    environment:
+      API_ORIGIN: http://api:3000
+    ports:
+      - '127.0.0.1:3100:3100'
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://127.0.0.1:3100/').then(r => process.exit(r.ok ? 0 : 1))",
+        ]
+      interval: 15s
+      timeout: 5s
+      start_interval: 1s
+      start_period: 15s

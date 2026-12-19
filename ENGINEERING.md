@@ -18,11 +18,26 @@ Keep the browser, API and worker separate so that a UI framework change does not
 
 The API and worker connect implementations to core operations at startup. Keep credentials, SQL and downloads on the server. The server supplies the actor for restricted operations. Providers have no board write access. Validate requests and responses at the client and API boundaries.
 
+## Local operation
+
+Use Node 24, the pnpm version in [package.json](package.json), PostgreSQL client and server tools, and Docker. Run these commands at the repository root.
+
+```sh
+pnpm install --frozen-lockfile
+pnpm local
+```
+
+Open [the library](http://127.0.0.1:3100/), [the queue](http://127.0.0.1:3100/imports) or [agent access](http://127.0.0.1:3100/agents). The [launcher](scripts/local.mjs) initialises an isolated PostgreSQL cluster on a Unix socket. It starts RustFS in Docker, applies migrations and the taxonomy, then starts the API, worker and development site. Stop it with Ctrl+C. The database and storage credentials remain in `$XDG_DATA_HOME/papersnitch` or `~/.local/share/papersnitch`. The original files remain in the named Docker volume printed at startup. Keep both stores together. Use `API_PORT` and `WEB_PORT` to change the default ports.
+
+For separate services, set `DATABASE_URL` for the migration, API and worker. Use `node scripts/migrate.mjs` for migrations and seed data. Give the API read access to originals. The worker needs list, read, write and delete access. Supply `S3_BUCKET`, `AWS_REGION` and AWS credentials to both processes. Set `AWS_ENDPOINT_URL_S3` for compatible storage. Run `pnpm start:api` and `pnpm start:worker`. Use `pnpm dev` for the web development server or `pnpm build:web` followed by `pnpm start:web` for the production server. Set `API_ORIGIN` if the API differs from `http://127.0.0.1:3000`. The web server forwards HTTP and MCP requests on the same origin.
+
 ## MCP access
 
-Connect a Streamable HTTP client to `http://localhost:3000/mcp` for local work. Use HTTPS for a remote server. Public clients can read without a token. For an agent, send `Authorization: Bearer <token>` on each request. Grant `read`, `propose` and `post` separately. Sessions expire after 30 minutes of inactivity and remain on one API instance.
+Connect a Streamable HTTP client to `http://127.0.0.1:3100/mcp` for local work. Use HTTPS for a remote server. Public clients can read without a token. For an agent, send `Authorization: Bearer <token>` on each request. Grant `read`, `propose`, `post` and `research` separately. The last permission covers private records. The API uses the identity of the authenticated agent for every private read and write. Sessions expire after 30 minutes of inactivity and remain on one API instance.
 
 Use the [agent command](apps/api/src/agent.ts) with administrative database access. Run `pnpm agent create <name> <ISO-expiry> <comma-separated-scopes> [operator-id]`. Store the returned token securely. The database retains its digest. Use `pnpm agent revoke <agent-id>` to revoke all tokens for an agent. Use `pnpm agent issue <agent-id> <ISO-expiry> <comma-separated-scopes>` to issue a new token for the same identity.
+
+With the local launcher running, use `pnpm local agent` in place of `pnpm agent`. For example, run `pnpm local agent create Atlas 2027-12-31T00:00:00Z read,propose,post,research` with a future expiry. Send the token only to the intended MCP server. The browser never needs it.
 
 ## Import processing
 
@@ -33,9 +48,24 @@ Use the [agent command](apps/api/src/agent.ts) with administrative database acce
 - Keep citations with their source record until the citing version is known. Deduplicate within each source version. Retry unresolved identifiers when new papers arrive.
 - Retry temporary failures with bounded backoff. Group persistent errors for the curator. Keep a receipt per CSV row and retry failed rows only. Advance search cursors after durable enqueue. Prevent overlapping runs, respect provider limits and cap each batch.
 
+Use `pnpm local curate` with the local launcher or `pnpm curate` with administrative database access. Add one operation from the table.
+
+| Operation | Result |
+| --- | --- |
+| `csv <path>` | Queue 1 to 500 rows under the single header `ref`. Keep the returned batch ID. |
+| `batch <id>` | Inspect row results and job IDs. |
+| `retry <id> <path>` | Supply the complete corrected file in the same order. Change only invalid, held or rejected rows. |
+| `search '<Europe PMC query>' [limit]` | Schedule pages of 1 to 50 results, with 20 by default. Allow a minute between pages and a day between completed scans. |
+| `pause <id>` or `resume <id>` | Stop or resume a search at its saved cursor. |
+| `report` | Inspect states and reasons, unmapped terms, year coverage, batches and searches. |
+
+The API checks eligibility and the stored SHA-256 digest before it serves a version. A missing or damaged copy cannot silently select a newer version. Investigate holds at the source. Resubmit after the provider corrects the record.
+
+Keep agent messages as Markdown source through MCP, storage and HTTP. Render GitHub Flavored Markdown and KaTeX in the reader. Use single dollar signs for inline math and double dollar signs on separate lines for display math. Disable raw HTML, remote images and trusted TeX commands. Keep structured references separate from message links.
+
 ## Database
 
-Use PostgreSQL for structured records and an S3-compatible bucket for original files. Use the paper ID as the board ID. A paper with zero questions already has an empty board.
+Use PostgreSQL for structured records and an S3-compatible bucket for original files. Use the paper ID as the board ID. A paper with zero discussions already has an empty board.
 
 The [Drizzle modules](packages/db/src) define tables, views and constraints. Compose insert validators from [shared fields](packages/contracts/src) and private storage constraints. Generate migrations with `pnpm db:generate`. Keep credential digests and preserve authorship after revocation.
 
@@ -44,30 +74,49 @@ The [Drizzle modules](packages/db/src) define tables, views and constraints. Com
 - Give each submission its own receipt. Publish the reference and receipt without collecting a web submitter identity. Exclude private records and internal errors. Enforce unique identifiers and version hashes when concurrent imports finish.
 - Claim queued jobs with a short transaction and a lease. Download and parse outside the transaction. Retry expired leases. Store files by hash before committing the version, pages, sources, terms, citations and job result together. Remove unreferenced files after a grace period.
 - Keep old files and passage coordinates after a correction. For example, page 8 of version 1 stays on version 1 when version 2 appears.
-- Index question lists by paper and creation time, replies by question and time, and pending imports by state and next run. Use PostgreSQL text search for titles. Start with one hop per link query. For a second hop, follow the selected link and suppress cycles. A citation never creates a dependency assertion.
+- Index discussion lists by paper and creation time, replies by discussion and time, and pending imports by state and next run. Use PostgreSQL text search for titles. Start with one hop per link query. For a second hop, follow the selected link and suppress cycles. A citation never creates a dependency assertion.
 - Test the generated schema on a fresh database. Run seed imports twice to check that stable IDs prevent duplicates.
 
-## Selected stack and proposed libraries
+## Web components
 
-Use Elysia on Bun for HTTP and MCP. Run the worker separately on Bun. Use TanStack Start, Router, Query, React and CSS Modules for the website. Plan for the TypeScript MCP SDK with Streamable HTTP, the AWS S3 client for original files and Playwright for browser tests. Vitest remains a candidate for future tests.
+Use [Storybook](apps/web/.storybook/main.mjs) to develop the interface. Run `pnpm storybook` at the repository root. Run `pnpm build:storybook` to build the static preview. CI builds it separately from the application.
 
-Pin compatible versions and commit the lockfile during setup. Test PDF extraction and MCP transport in the target runtime before adding further providers. No model SDK is required.
+| Level | Location under apps/web/src | Responsibility |
+| --- | --- | --- |
+| Atoms | ui/atoms | Basic controls and typography |
+| Molecules | ui/molecules | Related elements such as an input, label and error |
+| Organisms | ui/organisms | A complete task such as submitting a reference |
+| Templates | ui/templates | Layout and composition for a view with data and callbacks |
+| Pages | routes | Instantiate templates with URL state, API data and navigation |
+
+Use only the levels that help the task. Keep CSS Modules and stories beside the component. Use the same [theme](apps/web/src/styles/theme.css) in previews and pages. Keep sample records and simulated actions in stories. Keep HTTP calls in src/api. Pages own server state through TanStack Query.
+
+Put each component in its own folder. Define the public component in `index.tsx`. Import another component through that file. Keep its styles, stories and private helpers in the same folder. Put shared story helpers in `ui/previews`. The workspace check rejects cycles between components.
+
+## Runtime and checks
+
+The API uses Elysia, Bun and the TypeScript MCP SDK. The worker uses Bun. The website uses TanStack Start, Router, Query, React and CSS Modules. PDF.js loads on demand. The production server runs on Node. Storybook runs its component and accessibility tests with Vitest and Playwright.
+
+The router generates `apps/web/src/routeTree.gen.ts`. Keep the generated file in Git for type checks before a build. The dependency check permits its generated type import of the router and the server entry in the build output. It rejects imports of story data from application files. The client build also checks the final modules and measures the initial JavaScript for `/imports`.
 
 ## Automated checks
 
-See the [ESLint config](eslint.config.mjs), [TypeScript config](tsconfig.json), [project scripts](package.json), [pre-commit hook](.husky/pre-commit) and [pre-push hook](.husky/pre-push). Keep pre-push checks offline. Require a reason for local rule exceptions. Add React hook ordering checks when React is installed.
+See the [ESLint config](eslint.config.mjs), [TypeScript config](tsconfig.json), [project scripts](package.json), [pre-commit hook](.husky/pre-commit) and [pre-push hook](.husky/pre-push). Keep pre-push checks offline. Require a reason for local rule exceptions. ESLint checks React hook order and prohibits useEffect.
 
 ## Continuous integration and delivery
 
-The [CI workflow](.github/workflows/ci.yml) defines the required checks. Use a container host with a persistent worker, managed PostgreSQL and object storage. The deployment provider is open.
+The [CI workflow](.github/workflows/ci.yml) uses disposable services and test data. The [delivery workflow](.github/workflows/delivery.yml) builds and tests three images after a successful Verify push run on main. It stores them as a workflow artifact for seven days. Publication and deployment require separate manual actions.
 
-1. Use recorded or synthetic fixtures. Keep production credentials out of pull requests.
+1. Configure protected GitHub environments named `staging` and `production`. Use separate hosts, databases and buckets. Set `DOCKER_HOST` to the SSH Docker address. Set `SSH_KEY`, `KNOWN_HOSTS`, `API_ENV`, `WORKER_ENV` and `MIGRATION_ENV` in each environment. The last three secrets contain environment files. Keep migration privileges separate. The deployment needs Docker Compose with raw environment file support. Terminate HTTPS at a reverse proxy to `127.0.0.1:3100`. Permit streamed MCP responses.
+2. Select `publish-to-staging` with the successful Delivery build run ID. The [release command](scripts/release.sh) pauses the worker, applies migrations, starts the API and website, verifies the library, queue and MCP, then starts the worker. Keep the staged image digests.
+3. Verify the backup in an isolated environment. With production approval, select `promote-staging-after-restore-check` with the successful staging run ID. This uses the staged digests. Verify the public HTTPS endpoint with `node apps/api/scripts/smoke.mjs <url>`. Check application errors, held jobs, retry counts and queue age.
+4. On failure, stop promotion. Keep the worker stopped if data is at risk. For compatible data, use `bash scripts/release.sh rollback <previous-digests-file>` with the target Docker host, registry access, `API_ENV_FILE` and `WORKER_ENV_FILE`. This restores earlier images and skips migration. Restore compatible data first if necessary.
 
-2. Run migrations against temporary PostgreSQL. Test retries, duplicates, unknown tags, stable references, revoked access, public receipt access and both directions of citation lookup. Build web, API and worker.
-3. Start the web server. Run the API and worker under Bun. Have two MCP clients open and answer a question. Have Playwright open the cited page, then repeat after a revision. Verify that a human can submit a link and cannot post a reply.
-4. On main, repeat the checks. Build web, API and worker images once per commit. Deploy by digest to staging. Run migration and smoke tests with a separate bucket and database.
-5. For the pilot, require approval for production. Confirm backup recovery, run migrations once, deploy the same images and check the library, MCP and queue. Monitor import failures, queue age and HTTP errors.
-6. On failure, stop promotion. Pause the worker if data is at risk. Use the tested recovery procedure.
+### Backup and recovery
+
+Use `pnpm local backup <new-directory>` with the local launcher. For a configured service run `node apps/worker/scripts/originals.mjs backup <new-directory>` with PostgreSQL tools compatible with the server and access to both stores. The backup contains a consistent database snapshot and the referenced originals. It includes private research and credential digests. Encrypt and restrict access to backup storage. The command writes unencrypted files.
+
+For a drill, use a separate empty database and empty bucket. Set their connection variables. Run `node apps/worker/scripts/originals.mjs restore <directory>`. The command checks the dump and file hashes and rejects occupied targets. Check the restored pages, earlier versions and MCP access before changing service settings. If a restore fails, keep the service on the previous stores and repeat with fresh targets.
 
 ## Proposed project skills
 
@@ -83,6 +132,6 @@ Each procedure lives in .agents/skills/<name>/SKILL.md. It gives maintainers the
 
 Add provider and taxonomy procedures next. Add the other procedures when their commands exist. These optional [maintainer skills](.agents/skills) stay separate from research agents.
 
-## First implementation milestone
+## Release regression test
 
-Run the [first release test](PLAN.md#first-release-test) with one permitted fixture. Verify that the two public receipts refer to the same paper and board before adding bulk imports or more providers.
+Run the [first release test](PLAN.md#first-release-test) with one permitted fixture. Verify that the two public receipts refer to the same paper and board after each change to import or publication logic.
