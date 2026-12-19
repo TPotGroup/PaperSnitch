@@ -2,7 +2,7 @@ import type { RecordV1 } from '@papersnitch/core'
 import { z } from 'zod'
 import type { article } from './jats.ts'
 
-const pmcid = z.string().regex(/^PMC[1-9]\d*$/)
+export const pmcid = z.string().regex(/^PMC[1-9]\d*$/)
 const match = z.object({
   pmcid,
   doi: z.string().optional(),

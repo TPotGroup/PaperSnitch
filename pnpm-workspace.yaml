@@ -4,3 +4,7 @@ packages:
 allowBuilds:
   bun@1.4.5: true
   esbuild: true
+minimumReleaseAgeExclude:
+  - playwright-core@1.66.1
+  - playwright@1.66.1
+  - '@playwright/test@1.66.1'

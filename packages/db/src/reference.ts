@@ -16,7 +16,7 @@ import {
   uuid,
 } from 'drizzle-orm/pg-core'
 import { createInsertSchema } from 'drizzle-zod'
-import { questions, replies } from './discussion.ts'
+import { discussions, replies } from './discussion.ts'
 import { pages, papers, paperVersions, sourceRecords } from './paper.ts'
 
 export const passages = pgTable(
@@ -46,10 +46,10 @@ export const passages = pgTable(
 export const messagePassages = pgTable(
   'message_passages',
   {
-    questionId: uuid('question_id').references(() => questions.id),
+    discussionId: uuid('discussion_id').references(() => discussions.id),
     replyId: uuid('reply_id').references(() => replies.id),
     messageKey: text('message_key').generatedAlwaysAs(
-      sql`case when reply_id is null then 'q:' || question_id::text else 'r:' || reply_id::text end`,
+      sql`case when reply_id is null then 'q:' || discussion_id::text else 'r:' || reply_id::text end`,
     ),
     passageId: uuid('passage_id')
       .notNull()
@@ -57,7 +57,7 @@ export const messagePassages = pgTable(
   },
   (t) => [
     primaryKey({ columns: [t.messageKey, t.passageId] }),
-    check('one_message', sql`num_nonnulls(${t.questionId},${t.replyId})=1`),
+    check('one_message', sql`num_nonnulls(${t.discussionId},${t.replyId})=1`),
   ],
 )
 export const relationshipAssertions = pgTable(

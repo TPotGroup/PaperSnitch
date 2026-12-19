@@ -1,0 +1,184 @@
+import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
+import { writeFile } from 'node:fs/promises'
+import { env, execPath } from 'node:process'
+import test from 'node:test'
+import { runSearch } from '../../apps/worker/src/search.ts'
+import {
+  claimSearch,
+  createDatabase,
+  queueCsv,
+  queueSearchPage,
+  selectCsvBatch,
+  selectImportReport,
+  setSearchActive,
+} from '../../packages/db/public.ts'
+
+function connect(t) {
+  assert.ok(
+    env.DATABASE_URL?.startsWith(
+      'postgresql://ps_test@localhost:5432/ps_bulk_test?host=/tmp/ps-db.',
+    ),
+  )
+  const db = createDatabase()
+  t.after(() => db.$client.end())
+  return db
+}
+
+const curate = (...args) =>
+  JSON.parse(
+    execFileSync(execPath, ['apps/worker/src/curate.ts', ...args], {
+      encoding: 'utf8',
+    }),
+  )
+
+test('CSV retries affect only failed rows, including simultaneous corrections', async (t) => {
+  const db = connect(t)
+  await assert.rejects(
+    queueCsv(db, 'ref\n"invalid\nPMC123\ninput"'),
+    /one quoted or unquoted reference/,
+  )
+  const path =
+    new globalThis.URL(env.DATABASE_URL).searchParams.get('host') + '/input.csv'
+  await writeFile(
+    path,
+    '\uFEFFref\r\n"pmc123"\r\nprivate text\r\n10.1234/STUDY\r\nPMC123\r\n',
+  )
+  const { batchId, rows } = curate('csv', path)
+  assert.deepEqual(
+    rows.map((row) => row.ref),
+    ['PMC123', null, '10.1234/study', 'PMC123'],
+  )
+  assert.equal(rows[1].reason, 'invalid-reference')
+  assert.notEqual(rows[0].jobId, rows[3].jobId)
+  await db.$client.query(
+    `update import_jobs set state='held', reason='missing-pdf' where id=$1`,
+    [rows[0].jobId],
+  )
+  await db.$client.query(
+    `with paper as (insert into papers(title) values ('Sample') returning id)
+    update import_jobs set state='published',paper_id=paper.id from paper where import_jobs.id=$1`,
+    [rows[2].jobId],
+  )
+  const corrected = 'ref\nPMC123\nPMC456\n10.1234/study\nPMC123'
+  await assert.rejects(
+    queueCsv(db, corrected.replace('study', 'new'), batchId),
+    /active or completed/,
+  )
+  assert.equal(
+    (await db.$client.query("select id from import_jobs where channel='csv'"))
+      .rowCount,
+    3,
+  )
+  const [a, b] = await Promise.all([
+    queueCsv(db, corrected, batchId),
+    queueCsv(db, corrected, batchId),
+  ])
+  assert.deepEqual(a, b)
+  assert.deepEqual(a, await selectCsvBatch(db, batchId))
+  assert.notEqual(a.rows[0].jobId, rows[0].jobId)
+  assert.equal(a.rows[1].ref, 'PMC456')
+  assert.equal(a.rows[2].jobId, rows[2].jobId)
+  assert.equal(a.rows[3].jobId, rows[3].jobId)
+  assert.equal(
+    (await db.$client.query("select id from import_jobs where channel='csv'"))
+      .rowCount,
+    5,
+  )
+  const report = curate('report')
+  assert.ok(
+    report.states.some(
+      (row) => row.reason === 'missing-pdf' && row.count === 1,
+    ),
+  )
+  assert.deepEqual(report.batches, [{ batchId, rows: 4 }])
+})
+
+test('scheduled searches retain cursors through overlap, provider limits, rollback and lease loss', async (t) => {
+  const db = connect(t)
+  const { id } = curate('search', 'memory AND PUB_YEAR:1998', '2')
+  const claimable = () =>
+    db.$client.query(`update saved_searches set next_run=now();
+    update provider_limits set available_at=now()`)
+  const status = async () => (await selectImportReport(db)).searches[0]
+  const refs = async () =>
+    (
+      await db.$client.query(
+        "select normalized_ref from import_jobs where search_id=$1 and channel='schedule' order by normalized_ref",
+        [id],
+      )
+    ).rows.map((row) => row.normalized_ref)
+  const requests = []
+  const json = (ids, nextCursorMark) =>
+    globalThis.Response.json({
+      hitCount: 3,
+      nextCursorMark,
+      resultList: { result: ids.map((pmcid) => ({ pmcid })) },
+    })
+  const pages = [
+    json(['PMC101', 'PMC102'], 'cursor+/='),
+    new globalThis.Response(null, {
+      status: 429,
+      headers: { 'Retry-After': '300' },
+    }),
+    json(['PMC103', 'PMC104', 'PMC105']),
+    json(['PMC102', 'PMC103']),
+  ]
+  const fetch = t.mock.method(globalThis, 'fetch', async (url) => {
+    requests.push(url)
+    return pages.shift()
+  })
+  try {
+    await Promise.all([runSearch(db), runSearch(db)])
+    assert.equal(requests.length, 1)
+    assert.equal(requests[0].searchParams.get('pageSize'), '2')
+    assert.match(requests[0].searchParams.get('query'), /PUB_YEAR:1998/)
+    assert.deepEqual(await refs(), ['PMC101', 'PMC102'])
+    assert.equal((await status()).cursorValue, 'cursor+/=')
+    await claimable()
+    await runSearch(db)
+    await setSearchActive(db, id, false)
+    await setSearchActive(db, id, true)
+    assert.equal(await claimSearch(db), undefined)
+    const paused = await db.$client.query(
+      "select available_at > now()+interval '4 minutes' as blocked from provider_limits where provider='europe-pmc'",
+    )
+    assert.equal(paused.rows[0].blocked, true)
+    await claimable()
+    await runSearch(db)
+    assert.equal((await status()).failures, 2)
+    assert.deepEqual(await refs(), ['PMC101', 'PMC102'])
+    await claimable()
+    const stale = await claimSearch(db)
+    await assert.rejects(
+      queueSearchPage(db, stale, {
+        refs: ['PMC111', 'bad'],
+        nextCursor: 'lost',
+        hitCount: 4,
+      }),
+      { name: 'ZodError' },
+    )
+    assert.equal((await status()).cursorValue, 'cursor+/=')
+    assert.deepEqual(await refs(), ['PMC101', 'PMC102'])
+    await claimable()
+    await runSearch(db)
+    await queueSearchPage(db, stale, {
+      refs: ['PMC111'],
+      nextCursor: 'lost',
+      hitCount: 4,
+    })
+    assert.deepEqual(
+      requests.map((url) => url.searchParams.get('cursorMark')),
+      ['*', 'cursor+/=', 'cursor+/=', 'cursor+/='],
+    )
+    assert.deepEqual(await refs(), ['PMC101', 'PMC102', 'PMC103'])
+    const result = await status()
+    assert.equal(result.failures, 0)
+    assert.ok(result.completedAt)
+    assert.equal(result.cursorValue, null)
+    await setSearchActive(db, id, false)
+    assert.equal((await status()).nextRun, null)
+  } finally {
+    fetch.mock.restore()
+  }
+})

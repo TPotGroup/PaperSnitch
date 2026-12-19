@@ -10,6 +10,11 @@ export async function holdImport(
 ) {
   await db
     .update(importJobs)
-    .set({ state: 'held', reason, records, leaseUntil: null })
+    .set({
+      state: reason === 'missing-record' ? 'rejected' : 'held',
+      reason,
+      records,
+      leaseUntil: null,
+    })
     .where(activeClaim(job))
 }

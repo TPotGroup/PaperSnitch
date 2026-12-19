@@ -10,6 +10,7 @@ import { sql } from 'drizzle-orm'
 import {
   check,
   date,
+  index,
   integer,
   jsonb,
   pgTable,
@@ -28,7 +29,13 @@ export const papers = pgTable(
     title: text().notNull(),
     publishedOn: date('published_on'),
   },
-  (t) => [check('paper_title', sql`btrim(${t.title}) <> ''`.inlineParams())],
+  (t) => [
+    index('paper_title_search').using(
+      'gin',
+      sql`to_tsvector('simple',${t.title})`,
+    ),
+    check('paper_title', sql`btrim(${t.title}) <> ''`.inlineParams()),
+  ],
 )
 export const paperIdentifiers = pgTable(
   'paper_identifiers',

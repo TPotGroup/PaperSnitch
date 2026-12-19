@@ -8,6 +8,13 @@
     "@papersnitch/core": "workspace:*",
     "@papersnitch/db": "workspace:*",
     "elysia": "^1.4.32",
-    "zod": "4.6.7"
+    "katex": "0.16.47",
+    "remark-gfm": "4.0.1",
+    "remark-math": "6.0.0",
+    "remark-parse": "11.0.0",
+    "unified": "11.0.5",
+    "unist-util-visit": "5.2.0",
+    "zod": "4.6.7",
+    "@aws-sdk/client-s3": "3.1192.0"
   }
 }

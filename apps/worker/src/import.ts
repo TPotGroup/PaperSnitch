@@ -1,6 +1,7 @@
 import {
   claimImport,
   holdImport,
+  importsPaused,
   publishImport,
   retryImport,
   withOriginal,
@@ -13,10 +14,11 @@ export async function runImport(
   db: Database,
   store: ReturnType<typeof originalStore>,
 ) {
+  if (await importsPaused(db)) return false
   const job = await claimImport(db)
   if (!job) return false
   try {
-    const result = await preparePaper(job.ref)
+    const result = await preparePaper(job.ref, db)
     if (result.status === 'held') await holdImport(db, job, result)
     else {
       const { sha256, bytes } = result.document

@@ -5,17 +5,17 @@ import { passageJson } from './passages.ts'
 
 export async function selectThread(
   db: Database,
-  { questionId }: ReturnType<typeof getThread.params.parse>,
+  { discussionId }: ReturnType<typeof getThread.params.parse>,
 ) {
   const { rows } = await db.execute(sql`
     with messages as (
       select 0 as kind,'q:'||id as key,author_id,body,created_at,
-        jsonb_build_object('paperId',paper_id,'title',title,'questionId',id) as fields
-      from questions where id=${questionId}
+        jsonb_build_object('paperId',paper_id,'title',title,'discussionId',id) as fields
+      from discussions where id=${discussionId}
       union all
       select 1,'r:'||id,author_id,body,created_at,
-        jsonb_build_object('replyId',id,'questionId',question_id,'parentId',parent_id)
-      from replies where question_id=${questionId}
+        jsonb_build_object('replyId',id,'discussionId',discussion_id,'parentId',parent_id)
+      from replies where discussion_id=${discussionId}
     )
     select fields || jsonb_build_object('authorId',author_id,'displayName',a.display_name,'body',body,
       'createdAt',to_char(created_at at time zone 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"'),
@@ -34,7 +34,7 @@ export async function selectThread(
   const [first, ...rest] = rows
   if (!first) return null
   return getThread.response.parse({
-    question: first.message,
+    discussion: first.message,
     replies: rest.map((row) => row.message),
   })
 }

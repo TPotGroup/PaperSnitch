@@ -55,7 +55,7 @@ test('roll back incomplete versions and preserve older pages on correction', asy
   const { paperId } = await receipt(first)
   const initial = await agent.call('get_paper', { paperId })
   assert.deepEqual(initial.pages, [])
-  const { questionId } = await agent.call('ask_question', {
+  const { discussionId } = await agent.call('start_discussion', {
     paperId,
     title: 'Original source',
     body: 'Which page?',
@@ -74,17 +74,23 @@ test('roll back incomplete versions and preserve older pages on correction', asy
   await publishImport(db, correction, result, result.document.sha256)
   assert.deepEqual(await receipt(correction), {
     jobId: correction.id,
+    ref: 'PMC123',
     paperId,
     state: 'published',
   })
-  const thread = await agent.call('get_thread', { questionId })
-  const [ref] = thread.question.passages
+  const thread = await agent.call('get_thread', { discussionId })
+  const [ref] = thread.discussion.passages
   const current = await agent.call('get_paper', { paperId, pages: [1] })
   const old = await agent.call('get_paper', {
     paperId: ref.paperId,
     versionId: ref.versionId,
     pages: [ref.firstPage],
   })
+  assert.deepEqual(
+    current.versions.map((item) => item.versionId),
+    [current.versionId, initial.versionId],
+  )
+  assert.equal(old.versions[1].sha256, original.sha256)
   assert.equal(current.pages[0].text, 'Revision')
   assert.equal(old.pages[0].text, 'Introduction')
   const response = await globalThis.fetch(

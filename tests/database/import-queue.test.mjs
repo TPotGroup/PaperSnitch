@@ -31,7 +31,7 @@ test('one worker claims each job and stale attempts cannot release a new lease',
     assert.equal(second.attempts, 2)
     await retryImport(db, first)
     const read = async () => selectImportStatus(db)({ jobId })
-    assert.deepEqual(await read(), { jobId, state: 'queued' })
+    assert.deepEqual(await read(), { jobId, ref: 'PMC123', state: 'queued' })
     await retryImport(db, second)
     assert.equal((await read()).state, 'retry')
     assert.equal(await claimImport(db), undefined)

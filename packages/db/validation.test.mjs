@@ -11,6 +11,7 @@ import * as paperSchema from './src/paper.ts'
 import { insertPage } from './src/paper.ts'
 import * as referenceSchema from './src/reference.ts'
 import { insertPassage } from './src/reference.ts'
+import * as researchSchema from './src/research.ts'
 import * as tagsAndCategoriesSchema from './src/tags-and-categories.ts'
 import { insertTag } from './src/tags-and-categories.ts'
 
@@ -48,7 +49,7 @@ test('job completion and public receipt require a paper', () => {
   )
   for (const state of ['published', 'existing']) {
     for (const [schema, value] of [
-      [proposePaper.response, { jobId: id, state }],
+      [proposePaper.response, { jobId: id, ref: job.normalizedRef, state }],
       [insertImportJob, { ...job, state }],
     ]) {
       assert.equal(schema.safeParse(value).success, false)
@@ -81,6 +82,7 @@ test('Drizzle definitions match the latest generated migration', async () => {
     ...importSchema,
     ...paperSchema,
     ...referenceSchema,
+    ...researchSchema,
     ...tagsAndCategoriesSchema,
   }
   const { readFileSync } = await import('node:fs')

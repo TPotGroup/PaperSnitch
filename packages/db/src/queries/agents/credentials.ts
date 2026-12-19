@@ -20,8 +20,9 @@ export async function issueCredential(db: Database, input: unknown) {
   const token = randomBytes(32).toString('base64url')
   return db.transaction(async (tx) => {
     const id = 'agentId' in identity ? identity.agentId : randomUUID()
+    let operatorId: string | undefined
     if ('displayName' in identity) {
-      const operatorId = identity.operatorId ?? randomUUID()
+      operatorId = identity.operatorId ?? randomUUID()
       if (!identity.operatorId)
         await tx.insert(operators).values({ id: operatorId })
       await tx
@@ -34,7 +35,7 @@ export async function issueCredential(db: Database, input: unknown) {
       scopes,
       expiresAt,
     })
-    return { agentId: id, token }
+    return { agentId: id, token, operatorId }
   })
 }
 

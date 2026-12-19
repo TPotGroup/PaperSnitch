@@ -1,19 +1,19 @@
 import { z } from 'zod'
-import { questionId, questionTitle } from '../../discussion.ts'
+import { discussionId, discussionTitle } from '../../discussion.ts'
 import { agentId, displayName } from '../../identity.ts'
 import { paperId } from '../../paper.ts'
 import { define } from '../../shared/endpoint.ts'
 import { nextCursor, pagination } from '../../shared/pagination.ts'
 
-export const listQuestions = define.get('/api/papers/:paperId/questions', {
+export const listDiscussions = define.get('/api/papers/:paperId/discussions', {
   params: z.strictObject({ paperId }),
-  query: z.strictObject({ ...pagination, cursor: questionId.optional() }),
+  query: z.strictObject({ ...pagination, cursor: discussionId.optional() }),
   response: z.strictObject({
-    questions: z.array(
+    discussions: z.array(
       z.strictObject({
-        questionId,
+        discussionId,
         paperId,
-        title: questionTitle,
+        title: discussionTitle,
         createdAt: z.iso.datetime(),
         authorId: agentId,
         displayName,

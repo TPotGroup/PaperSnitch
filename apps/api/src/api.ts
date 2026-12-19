@@ -1,12 +1,14 @@
 import type { Database } from '@papersnitch/db'
 import { registerGetThreadRoute } from './endpoints/discussions/get-thread.ts'
-import { registerListQuestionsRoute } from './endpoints/discussions/list-questions.ts'
+import { registerListDiscussionsRoute } from './endpoints/discussions/list-discussions.ts'
 import { registerGetImportStatusRoute } from './endpoints/imports/get-import-status.ts'
 import { registerListImportsRoute } from './endpoints/imports/list-imports.ts'
 import { registerProposePaperRoute } from './endpoints/imports/propose-paper.ts'
+import { registerGetDocumentRoute } from './endpoints/papers/get-document.ts'
 import { registerGetPaperRoute } from './endpoints/papers/get-paper.ts'
 import { registerListLinksRoute } from './endpoints/papers/list-links.ts'
 import { registerListPapersRoute } from './endpoints/papers/list-papers.ts'
+import { registerGetReactionsRoute } from './endpoints/reactions/get-reactions.ts'
 import { registerListTagsRoute } from './endpoints/tags/list-tags.ts'
 import { createHttpApp } from './http.ts'
 import { registerMcp } from './mcp/route.ts'
@@ -19,9 +21,11 @@ export function createApi(db: Database) {
   registerGetImportStatusRoute(app)
   registerListPapersRoute(app)
   registerGetPaperRoute(app)
+  registerGetDocumentRoute(app)
   registerListLinksRoute(app)
-  registerListQuestionsRoute(app)
+  registerListDiscussionsRoute(app)
   registerGetThreadRoute(app)
+  registerGetReactionsRoute(app)
   registerMcp(app)
   return app
 }

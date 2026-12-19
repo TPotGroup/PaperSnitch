@@ -1,5 +1,5 @@
 import type { listImports } from '@papersnitch/contracts'
-import { and, eq, gt } from 'drizzle-orm'
+import { and, desc, eq, sql } from 'drizzle-orm'
 import type { Database } from '../../connection/database.ts'
 import { importJobs as jobs } from '../../import.ts'
 
@@ -12,11 +12,13 @@ export async function selectImports(
     .from(jobs)
     .where(
       and(
-        cursor ? gt(jobs.id, cursor) : undefined,
+        cursor
+          ? sql`(${jobs.submittedAt},${jobs.id}) < (select submitted_at,id from import_jobs where id=${cursor})`
+          : undefined,
         state ? eq(jobs.state, state) : undefined,
       ),
     )
-    .orderBy(jobs.id)
+    .orderBy(desc(jobs.submittedAt), desc(jobs.id))
     .limit(limit + 1)
   if (imports.length > limit) {
     imports.pop()

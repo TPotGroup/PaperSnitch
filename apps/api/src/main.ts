@@ -3,7 +3,10 @@ import { createDatabase } from '@papersnitch/db'
 import { createApi } from './api.ts'
 
 const db = createDatabase()
-const app = createApi(db).listen(Number(env.PORT ?? 3000))
+const app = createApi(db).listen({
+  hostname: env.HOST ?? '127.0.0.1',
+  port: Number(env.PORT ?? 3000),
+})
 
 async function stop() {
   await app.stop()

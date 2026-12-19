@@ -2,6 +2,7 @@ import { once } from 'node:process'
 import { setTimeout } from 'node:timers/promises'
 import { createDatabase } from '@papersnitch/db'
 import { runImport } from './import.ts'
+import { runSearch } from './search.ts'
 import { originalStore } from './storage.ts'
 
 const store = originalStore()
@@ -20,6 +21,7 @@ try {
         nextCleanup = Date.now() + 3600000
         await store.clean(db)
       }
+      await runSearch(db)
       if (!(await runImport(db, store))) await setTimeout(1000)
     } catch {
       console.error('Import worker unavailable')

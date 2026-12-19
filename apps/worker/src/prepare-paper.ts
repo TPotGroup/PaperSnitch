@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto'
+import { setTimeout } from 'node:timers/promises'
 import {
   checkDocument,
   mergeRecords,
@@ -8,26 +9,48 @@ import {
   type PreparedImport,
   type RecordV1,
 } from '@papersnitch/core'
+import {
+  importsPaused,
+  pauseProvider,
+  takeProviderSlot,
+  type Database,
+} from '@papersnitch/db'
 import { downloadPdf, extractPages } from '@papersnitch/documents'
-import { crossref, pmc } from '@papersnitch/providers'
+import { crossref, pmc, ProviderDelay } from '@papersnitch/providers'
 
-async function lookup<T>(source: PaperSource<T>, ref: string) {
-  const raw = await source.extract(ref)
-  return raw === undefined ? undefined : source.transform(raw)
+async function lookup<T>(
+  db: Database | undefined,
+  name: 'pmc' | 'crossref',
+  source: PaperSource<T>,
+  ref: string,
+) {
+  while (db && !(await takeProviderSlot(db, name))) {
+    if (await importsPaused(db)) throw Error('Provider unavailable')
+    await setTimeout(1000)
+  }
+  try {
+    const raw = await source.extract(ref)
+    return raw === undefined ? undefined : source.transform(raw)
+  } catch (error) {
+    if (db && error instanceof ProviderDelay)
+      await pauseProvider(db, name, error.seconds)
+    throw error
+  }
 }
 
 export async function preparePaper(
   ref: ImportRequest['ref'],
+  db?: Database,
 ): Promise<HeldImport | PreparedImport> {
   const records: RecordV1[] = []
   const held = (reason: HeldImport['reason']) =>
     ({ status: 'held', reason, records }) as const
-  const article = await lookup(pmc, ref)
+  const article = await lookup(db, 'pmc', pmc, ref)
   if (article) records.push(article)
   if (article?.issue === 'conflicting-identifiers') return held(article.issue)
   const id = ref.startsWith('10.') ? ref : article?.ids.doi
   if (id) {
-    const work = await lookup(crossref, id)
+    const work = await lookup(db, 'crossref', crossref, id)
     if (work) records.push(work)
   }
   if (!records.length) return held('missing-record')

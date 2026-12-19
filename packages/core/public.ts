@@ -28,3 +28,12 @@ export {
   type PreparedImport,
 } from './src/papers/preparation.ts'
 export { authorize, AccessDenied, credentialDigest } from './src/access.ts'
+export {
+  csvReferences,
+  queueCsvRow,
+} from './src/operations/imports/queue-csv.ts'
+export {
+  searchBatchLimit,
+  type SavedSearch,
+  type SearchPage,
+} from './src/operations/imports/search.ts'

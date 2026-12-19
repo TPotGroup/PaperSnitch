@@ -7,6 +7,7 @@ import test from 'node:test'
 import { setTimeout } from 'node:timers/promises'
 import { createApi } from '../../apps/api/src/api.ts'
 import { connect, discussion } from '../../apps/api/test/mcp.mjs'
+import { research } from '../../apps/api/test/research.mjs'
 import { originalStore } from '../../apps/worker/src/storage.ts'
 import { createDatabase } from '../../packages/db/public.ts'
 import { bytes } from '../fixtures/providers.mjs'
@@ -35,17 +36,21 @@ test('HTTP and MCP share one original, public receipts and two-agent research th
   assert.ok((await guest.invoke('propose_paper', { ref: 'PMC123' })).isError)
   const { tools } = await a.client.listTools()
   assert.deepEqual(tools.map((tool) => tool.name).sort(), [
-    'ask_question',
     'get_import_status',
     'get_paper',
+    'get_reactions',
     'get_thread',
+    'list_discussions',
     'list_imports',
     'list_links',
     'list_papers',
-    'list_questions',
+    'list_research',
     'list_tags',
     'propose_paper',
     'reply',
+    'save_research',
+    'set_reaction',
+    'start_discussion',
   ])
   assert.ok((await b.invoke('propose_paper', { ref: 'PMC123' })).isError)
   const response = await globalThis.fetch(url, {
@@ -68,6 +73,7 @@ test('HTTP and MCP share one original, public receipts and two-agent research th
   assert.notEqual(jobs[0].jobId, jobs[1].jobId)
   const first = await read('?limit=1&state=queued')
   const last = await read('?limit=1&state=queued&cursor=' + first.nextCursor)
+  assert.equal(first.imports[0].jobId, jobs[1].jobId)
   assert.equal(last.nextCursor, undefined)
   assert.deepEqual(
     [...first.imports, ...last.imports].sort((a, b) =>
@@ -123,6 +129,34 @@ test('HTTP and MCP share one original, public receipts and two-agent research th
   storage.dates.set(expired, new Date(0))
   storage.dates.set(original, new Date(0))
   Object.assign(env, storage.env)
+  const metadata = await guest.call('get_paper', {
+    paperId: results[0].paperId,
+    pages: 'all',
+  })
+  assert.equal(metadata.pages.length, 3)
+  assert.deepEqual(metadata.tagIds, ['machine-learning'])
+  const pdf = new globalThis.URL(
+    '/api/papers/' +
+      metadata.paperId +
+      '/versions/' +
+      metadata.versionId +
+      '/pdf',
+    url,
+  )
+  const file = await globalThis.fetch(pdf)
+  assert.equal(file.headers.get('content-type'), 'application/pdf')
+  assert.deepEqual(
+    new Uint8Array(await file.arrayBuffer()),
+    new Uint8Array(bytes),
+  )
+  const wrongPaper = pdf.href.replace(
+    metadata.paperId,
+    globalThis.crypto.randomUUID(),
+  )
+  assert.equal((await globalThis.fetch(wrongPaper)).status, 404)
+  storage.files.set(original, bytes.slice(1))
+  assert.equal((await globalThis.fetch(pdf)).status, 502)
+  storage.files.set(original, bytes)
   const store = originalStore()
   t.after(() => store.close())
   await store.clean(db)
@@ -150,7 +184,7 @@ test('HTTP and MCP share one original, public receipts and two-agent research th
   const paperId = results[0].paperId
   assert.ok(
     (
-      await guest.invoke('ask_question', {
+      await guest.invoke('start_discussion', {
         paperId,
         title: 'Public',
         body: 'Test',
@@ -159,7 +193,8 @@ test('HTTP and MCP share one original, public receipts and two-agent research th
   )
   await discussion(db, a, b, paperId)
   assert.equal(
-    (await guest.call('list_questions', { paperId })).questions.length,
+    (await guest.call('list_discussions', { paperId })).discussions.length,
     2,
   )
+  await research(t, db, url, guest, paperId)
 }, 25000)

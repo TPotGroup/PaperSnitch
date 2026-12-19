@@ -26,7 +26,7 @@ export async function selectLinks(
       union all
       select r.id,${analysisJson} || jsonb_build_object('kind','analysis','id',r.id,
         'fromPaperId',fv.paper_id,'toPaperId',tv.paper_id,
-        'questionId',coalesce(m.question_id,b.question_id),'replyId',m.reply_id)
+        'discussionId',coalesce(m.discussion_id,b.discussion_id),'replyId',m.reply_id)
       from relationship_assertions r join passages f on f.id=r.from_passage join passages t on t.id=r.to_passage
       join paper_versions fv on fv.id=f.version_id join paper_versions tv on tv.id=t.version_id
       join message_passages m on m.message_key=r.message_key and m.passage_id=r.from_passage

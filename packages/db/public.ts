@@ -7,14 +7,33 @@ export { withOriginal } from './src/queries/imports/original.ts'
 export { holdImport } from './src/queries/imports/hold-import.ts'
 export { publishImport } from './src/queries/imports/publish-import.ts'
 export { selectImports } from './src/queries/imports/list-imports.ts'
-export { selectQuestions } from './src/queries/discussions/list-questions.ts'
+export { selectDiscussions } from './src/queries/discussions/list-discussions.ts'
 export { selectThread } from './src/queries/discussions/get-thread.ts'
 export { selectPaper } from './src/queries/papers/get-paper.ts'
 export { selectPapers } from './src/queries/papers/list-papers.ts'
 export { selectLinks } from './src/queries/papers/list-links.ts'
 export { selectAgent, agentWrite } from './src/queries/agents/access.ts'
 export { postMessage } from './src/queries/discussions/post-message.ts'
+export { selectReactions } from './src/queries/reactions/get-reactions.ts'
+export { recordReaction } from './src/queries/reactions/set-reaction.ts'
+export { storeResearch } from './src/queries/research/save-research.ts'
+export { selectResearch } from './src/queries/research/list-research.ts'
 export {
   issueCredential,
   revokeAgent,
 } from './src/queries/agents/credentials.ts'
+export { queueCsv, selectCsvBatch } from './src/queries/imports/queue-csv.ts'
+export { selectDocument } from './src/queries/papers/get-document.ts'
+export {
+  takeProviderSlot,
+  pauseProvider,
+  importsPaused,
+} from './src/queries/imports/provider-limit.ts'
+export {
+  scheduleSearch,
+  setSearchActive,
+  claimSearch,
+  retrySearch,
+  queueSearchPage,
+} from './src/queries/imports/saved-searches.ts'
+export { selectImportReport } from './src/queries/imports/get-import-report.ts'

@@ -12,8 +12,10 @@ import {
   integer,
   jsonb,
   pgTable,
+  primaryKey,
   text,
   timestamp,
+  uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core'
 import { createInsertSchema } from 'drizzle-zod'
@@ -28,13 +30,28 @@ export const savedSearches = pgTable(
     cursorValue: text('cursor_value'),
     batchLimit: integer('batch_limit').notNull(),
     nextRun: timestamp('next_run', { withTimezone: true }),
+    claim: uuid(),
+    failures: integer().notNull().default(0),
+    hitCount: integer('hit_count'),
+    completedAt: timestamp('completed_at', { withTimezone: true }),
   },
-  (t) => [check('positive_batch', sql`${t.batchLimit}>0`)],
+  (t) => [
+    check('positive_batch', sql`${t.batchLimit}>0`),
+    check('nonnegative_failures', sql`${t.failures}>=0`),
+    index('due_searches').on(t.nextRun),
+  ],
 )
+export const providerLimits = pgTable('provider_limits', {
+  provider: text().primaryKey(),
+  availableAt: timestamp('available_at', { withTimezone: true }).notNull(),
+})
 export const importJobs = pgTable(
   'import_jobs',
   {
     id: uuid().defaultRandom().primaryKey(),
+    submittedAt: timestamp('submitted_at', { withTimezone: true })
+      .defaultNow()
+      .notNull(),
     channel: text().notNull(),
     normalizedRef: text('normalized_ref').notNull(),
     searchId: uuid('search_id').references(() => savedSearches.id),
@@ -66,7 +83,25 @@ export const importJobs = pgTable(
     ),
     check('nonnegative_attempts', sql`${t.attempts}>=0`),
     check('nonempty_reference', sql`btrim(${t.normalizedRef})<>''`),
+    index('recent_imports').on(t.submittedAt, t.id),
     index('available_jobs').on(t.state, t.nextRun),
+    uniqueIndex('scheduled_reference')
+      .on(t.searchId, t.normalizedRef)
+      .where(sql`${t.searchId} is not null`),
+  ],
+)
+export const csvRows = pgTable(
+  'csv_rows',
+  {
+    batchId: uuid('batch_id').notNull(),
+    rowNumber: integer('row_number').notNull(),
+    jobId: uuid('job_id')
+      .unique()
+      .references(() => importJobs.id),
+  },
+  (t) => [
+    primaryKey({ columns: [t.batchId, t.rowNumber] }),
+    check('positive_row_number', sql`${t.rowNumber}>0`),
   ],
 )
 export const insertImportJob = createInsertSchema(importJobs, {

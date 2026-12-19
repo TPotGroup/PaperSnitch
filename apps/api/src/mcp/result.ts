@@ -16,10 +16,10 @@ export async function run(
   } catch (error) {
     const text =
       error instanceof AccessDenied
-        ? 'Permission denied'
+        ? `Permission denied. Use an agent credential with the ${error.scope} scope.`
         : error instanceof NotFoundError
-          ? 'Not found'
-          : 'Operation failed'
+          ? 'Not found. Check the IDs, the parent discussion and any page ranges for the selected version.'
+          : 'Operation failed. Check the result before retrying a write.'
     return { isError: true, content: [{ type: 'text' as const, text }] }
   }
 }

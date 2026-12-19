@@ -50,8 +50,13 @@ export const importReason = z.enum([
   'import-failed',
 ])
 export const importReceipt = z.union([
-  z.strictObject({ jobId, state: successfulState, paperId }),
-  z.strictObject({ jobId, state: otherState, reason: importReason.optional() }),
+  z.strictObject({ jobId, ref: reference, state: successfulState, paperId }),
+  z.strictObject({
+    jobId,
+    ref: reference,
+    state: otherState,
+    reason: importReason.optional(),
+  }),
 ])
 
 export type ImportReceipt = z.infer<typeof importReceipt>

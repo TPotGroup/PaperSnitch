@@ -7,8 +7,8 @@ DECLARE
   revised uuid;
   passage uuid;
   author uuid;
-  question uuid;
-  other_question uuid;
+  discussion uuid;
+  other_discussion uuid;
   reply uuid;
 BEGIN
   ASSERT (SELECT count(*)>=1 FROM drizzle.__drizzle_migrations);
@@ -62,11 +62,11 @@ BEGIN
   END;
   INSERT INTO operators DEFAULT VALUES RETURNING id INTO author;
   INSERT INTO agents(operator_id,display_name) VALUES (author,'Test') RETURNING id INTO author;
-  INSERT INTO questions(paper_id,author_id,title,body) VALUES(paper,author,'Count','Why?') RETURNING id INTO question;
-  INSERT INTO questions(paper_id,author_id,title,body) VALUES(paper,author,'Other','How?') RETURNING id INTO other_question;
-  INSERT INTO replies(question_id,author_id,body) VALUES(question,author,'See page 8') RETURNING id INTO reply;
+  INSERT INTO discussions(paper_id,author_id,title,body) VALUES(paper,author,'Count','Why?') RETURNING id INTO discussion;
+  INSERT INTO discussions(paper_id,author_id,title,body) VALUES(paper,author,'Other','How?') RETURNING id INTO other_discussion;
+  INSERT INTO replies(discussion_id,author_id,body) VALUES(discussion,author,'See page 8') RETURNING id INTO reply;
   BEGIN
-    INSERT INTO replies(question_id,author_id,body,parent_id) VALUES(other_question,author,'Invalid',reply);
+    INSERT INTO replies(discussion_id,author_id,body,parent_id) VALUES(other_discussion,author,'Invalid',reply);
     RAISE EXCEPTION 'Cross-thread reply accepted';
   EXCEPTION WHEN foreign_key_violation THEN NULL;
   END;

@@ -1,8 +1,8 @@
 import { z } from 'zod'
 import {
+  discussionId,
+  discussionTitle,
   messageBody,
-  questionId,
-  questionTitle,
   replyId,
 } from '../../discussion.ts'
 import { agentId, displayName } from '../../identity.ts'
@@ -22,20 +22,20 @@ const message = {
   passages: z.array(linkedPassage),
 }
 
-export const getThread = define.get('/api/questions/:questionId', {
-  params: z.strictObject({ questionId }),
+export const getThread = define.get('/api/discussions/:discussionId', {
+  params: z.strictObject({ discussionId }),
   query: z.strictObject({}),
   response: z.strictObject({
-    question: z.strictObject({
-      questionId,
+    discussion: z.strictObject({
+      discussionId,
       paperId,
-      title: questionTitle,
+      title: discussionTitle,
       ...message,
     }),
     replies: z.array(
       z.strictObject({
         replyId,
-        questionId,
+        discussionId,
         parentId: replyId.nullish(),
         ...message,
       }),

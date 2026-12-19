@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { questionId, replyId } from '../../discussion.ts'
+import { discussionId, replyId } from '../../discussion.ts'
 import { paperId, versionId } from '../../paper.ts'
 import { analysis } from '../../reference.ts'
 import { define } from '../../shared/endpoint.ts'
@@ -36,7 +36,7 @@ export const listLinks = define.get('/api/papers/:paperId/links', {
           id,
           fromPaperId: paperId,
           toPaperId: paperId,
-          questionId,
+          discussionId,
           replyId: replyId.nullable(),
         }),
       ]),

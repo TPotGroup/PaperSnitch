@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import type { Post } from '@papersnitch/contracts'
-import { questions, replies } from '../../discussion.ts'
+import { discussions, replies } from '../../discussion.ts'
 import {
   messagePassages,
   passages,
@@ -14,20 +14,20 @@ export async function postMessage(
   input: Post,
 ) {
   const id = randomUUID()
-  const question = 'paperId' in input
+  const discussion = 'paperId' in input
   const values = { id, authorId, body: input.body }
-  if (question)
+  if (discussion)
     await tx
-      .insert(questions)
+      .insert(discussions)
       .values({ ...values, title: input.title, paperId: input.paperId })
   else
     await tx.insert(replies).values({
       ...values,
-      questionId: input.questionId,
+      discussionId: input.discussionId,
       parentId: input.parentId,
     })
-  const message = question ? { questionId: id } : { replyId: id }
-  const messageKey = (question ? 'q:' : 'r:') + id
+  const message = discussion ? { discussionId: id } : { replyId: id }
+  const messageKey = (discussion ? 'q:' : 'r:') + id
   async function attach(range: NonNullable<Post['passages']>[number]) {
     const passageId = randomUUID()
     await tx.insert(passages).values({ id: passageId, ...range })
@@ -42,7 +42,7 @@ export async function postMessage(
       .insert(relationshipAssertions)
       .values({ messageKey, fromPassage, toPassage, relation, explanation })
   }
-  return question
-    ? { questionId: id }
-    : { questionId: input.questionId, replyId: id }
+  return discussion
+    ? { discussionId: id }
+    : { discussionId: input.discussionId, replyId: id }
 }

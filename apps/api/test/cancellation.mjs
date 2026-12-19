@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { setTimeout } from 'node:timers/promises'
 
-export async function cancellation(db, a, questionId) {
+export async function cancellation(db, a, discussionId) {
   const lock = await db.$client.connect()
   try {
     await lock.query('begin')
@@ -9,7 +9,7 @@ export async function cancellation(db, a, questionId) {
     const controller = new globalThis.AbortController()
     const pending = a.invoke(
       'reply',
-      { questionId, body: 'cancelled' },
+      { discussionId, body: 'cancelled' },
       { signal: controller.signal },
     )
     const rejected = assert.rejects(pending, /cancel/)
@@ -31,5 +31,5 @@ export async function cancellation(db, a, questionId) {
   await db.$client.query(
     'begin; lock table replies in access exclusive mode; commit',
   )
-  assert.equal((await a.call('get_thread', { questionId })).replies.length, 2)
+  assert.equal((await a.call('get_thread', { discussionId })).replies.length, 2)
 }

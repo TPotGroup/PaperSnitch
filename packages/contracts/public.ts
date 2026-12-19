@@ -11,7 +11,7 @@ export {
   reference,
 } from './src/import.ts'
 export { agentId, displayName } from './src/identity.ts'
-export { messageBody, questionTitle } from './src/discussion.ts'
+export { messageBody, discussionTitle } from './src/discussion.ts'
 export {
   paperTitle,
   publicationDate,
@@ -42,17 +42,30 @@ export { getImportStatus } from './src/endpoints/imports/get-import-status.ts'
 export { getPaper } from './src/endpoints/papers/get-paper.ts'
 export { getThread } from './src/endpoints/discussions/get-thread.ts'
 export { listPapers } from './src/endpoints/papers/list-papers.ts'
-export { listQuestions } from './src/endpoints/discussions/list-questions.ts'
+export { listDiscussions } from './src/endpoints/discussions/list-discussions.ts'
 export { listTags } from './src/endpoints/tags/list-tags.ts'
 export { proposePaper } from './src/endpoints/imports/propose-paper.ts'
 export { listImports } from './src/endpoints/imports/list-imports.ts'
 export {
-  askQuestion,
+  startDiscussion,
   reply,
   type Post,
-  questionId,
+  discussionId,
   replyId,
 } from './src/discussion.ts'
 export { paperId } from './src/paper.ts'
 export { listLinks } from './src/endpoints/papers/list-links.ts'
 export { agentScope, type Scope } from './src/identity.ts'
+export {
+  getReactions,
+  reactionIds,
+} from './src/endpoints/reactions/get-reactions.ts'
+export {
+  itemKind,
+  reaction,
+  assessment,
+  setReaction,
+  saveResearch,
+  listResearch,
+} from './src/research.ts'
+export { getDocument } from './src/endpoints/papers/get-document.ts'

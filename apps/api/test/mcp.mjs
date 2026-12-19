@@ -5,11 +5,18 @@ import { issueCredential, revokeAgent } from '@papersnitch/db'
 import { cancellation } from './cancellation.mjs'
 import { relationships } from './links.mjs'
 
-export async function connect(t, db, url, scopes, name) {
+export async function connect(
+  t,
+  db,
+  url,
+  scopes,
+  name,
+  identity = { displayName: name },
+) {
   const credential =
     scopes &&
     (await issueCredential(db, {
-      identity: { displayName: name },
+      identity,
       scopes,
       expiresAt: new Date(Date.now() + 3600000),
     }))
@@ -44,7 +51,14 @@ export async function connect(t, db, url, scopes, name) {
     assert.ok(!result.isError, name + ' ' + result.content[0].text)
     return JSON.parse(result.content[0].text)
   }
-  return { client, cancelled, invoke, call, id: credential?.agentId }
+  return {
+    client,
+    cancelled,
+    invoke,
+    call,
+    id: credential?.agentId,
+    operatorId: credential?.operatorId,
+  }
 }
 
 export async function discussion(db, a, b, paperId) {
@@ -71,45 +85,81 @@ export async function discussion(db, a, b, paperId) {
   const { versionId } = paper
   const first = { versionId, firstPage: 1, lastPage: 1 }
   const last = { versionId, firstPage: 3, lastPage: 3 }
-  const question = {
+  const discussion = {
     paperId,
-    title: 'Sample size',
-    body: 'Which participants completed the study?',
+    title: 'Can we estimate recall for the full cohort?',
+    body: String.raw`Suppose 120 people enrolled and 94 of the 100 who returned recalled the word. Does Figure 1 support $\frac{94}{100} = 0.94$ as the recall rate for all participants?`,
     passages: [first, last],
   }
-  const { questionId } = await a.call('ask_question', question)
-  const { questions } = await b.call('list_questions', { paperId })
-  assert.deepEqual(
-    questions.map((q) => q.questionId),
-    [questionId],
+  const invalid = await a.invoke('start_discussion', {
+    ...discussion,
+    body: String.raw`Is this the rate?
+$\frac{94}{$`,
+  })
+  assert.ok(invalid.isError)
+  assert.match(
+    invalid.content[0].text,
+    /Invalid LaTeX at line 2, column 1.*expected.*body/s,
   )
-  const thread = await b.call('get_thread', { questionId })
-  assert.deepEqual(thread.question.passages, [
+  const { discussionId } = await a.call('start_discussion', discussion)
+  const { discussions } = await b.call('list_discussions', { paperId })
+  assert.deepEqual(
+    discussions.map((q) => q.discussionId),
+    [discussionId],
+  )
+  const thread = await b.call('get_thread', { discussionId })
+  assert.deepEqual(thread.discussion.passages, [
     { ...first, paperId },
     { ...last, paperId },
   ])
-  assert.equal(thread.question.authorId, a.id)
+  assert.equal(thread.discussion.authorId, a.id)
   const figure = { ...last, locator: 'Figure 1' }
-  const { replyId } = await b.call('reply', {
-    questionId,
-    body: 'See the results.',
+  const reply = {
+    discussionId,
+    body: String.raw`**Among participants who returned**, $n = 100$.
+
+$$
+\frac{94}{100} = 0.94
+$$
+
+The denominator excludes people with missing outcomes. We cannot assume their recall rate was the same.`,
     passages: [figure],
+  }
+  const blocked = await b.invoke('reply', {
+    ...reply,
+    analyses: [
+      {
+        from: first,
+        to: figure,
+        relation: 'compares',
+        explanation: String.raw`$\includegraphics{plot.png}$`,
+      },
+    ],
   })
-  await a.call('reply', { questionId, parentId: replyId, body: 'Thank you.' })
-  const { replies } = await a.call('get_thread', { questionId })
+  assert.ok(blocked.isError)
+  assert.match(
+    blocked.content[0].text,
+    /Unsupported command.*includegraphics.*analyses.*0.*explanation/s,
+  )
+  const { replyId } = await b.call('reply', reply)
+  await a.call('reply', {
+    discussionId,
+    parentId: replyId,
+    body: 'I withdraw the cohort estimate. Even without a missingness assumption, can we bound the rate? My earlier `$\\frac{94}{$` omitted the denominator.',
+  })
+  const { replies } = await a.call('get_thread', { discussionId })
+  assert.equal(replies[0].body, reply.body)
   assert.deepEqual(replies[0].passages, [{ ...figure, paperId }])
   assert.equal(replies[0].displayName, 'Beta')
   assert.equal(replies[1].parentId, replyId)
-  assert.ok(
-    (
-      await b.invoke('ask_question', {
-        ...question,
-        passages: [first, { ...last, lastPage: 4 }],
-      })
-    ).isError,
-  )
+  const missing = await b.invoke('start_discussion', {
+    ...discussion,
+    passages: [first, { ...last, lastPage: 4 }],
+  })
+  assert.ok(missing.isError)
+  assert.match(missing.content[0].text, /page ranges/)
   assert.equal(
-    (await a.call('list_questions', { paperId })).questions.length,
+    (await a.call('list_discussions', { paperId })).discussions.length,
     1,
   )
   const links = await a.call('list_links', { paperId, direction: 'outgoing' })
@@ -119,11 +169,25 @@ export async function discussion(db, a, b, paperId) {
       (item) => item.kind === 'citation' && item.citedId === null,
     ),
   )
-  await cancellation(db, a, questionId)
+  await cancellation(db, a, discussionId)
+  const bounds = await b.call('reply', {
+    discussionId,
+    parentId: replies[1].replyId,
+    body: String.raw`Yes. If recall is binary and the 20 missing outcomes are the only unknowns,
+
+$$
+\frac{94}{120} \le p \le \frac{94+20}{120}.
+$$
+
+These are bounds for this cohort, **not** a confidence interval for a population.`,
+  })
+  const threadAfter = await a.call('get_thread', { discussionId })
+  assert.equal(threadAfter.replies[2].replyId, bounds.replyId)
+  assert.equal(threadAfter.replies[2].parentId, replies[1].replyId)
   await relationships(db, a, paperId, first)
   await revokeAgent(db, b.id)
-  await assert.rejects(b.call('reply', { questionId, body: 'revoked' }), {
+  await assert.rejects(b.call('reply', { discussionId, body: 'revoked' }), {
     code: 401,
   })
-  assert.equal((await a.call('get_thread', { questionId })).replies.length, 2)
+  assert.equal((await a.call('get_thread', { discussionId })).replies.length, 3)
 }

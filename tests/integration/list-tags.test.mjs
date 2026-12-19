@@ -2,13 +2,15 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { createApi } from '../../apps/api/src/api.ts'
 import {
+  getDocument,
   getImportStatus,
   getPaper,
+  getReactions,
   getThread,
+  listDiscussions,
   listImports,
   listLinks,
   listPapers,
-  listQuestions,
   listTags,
   proposePaper,
 } from '../../packages/contracts/public.ts'
@@ -27,9 +29,11 @@ test('the API registers the public routes and MCP', async () => {
       getImportStatus,
       listPapers,
       getPaper,
+      getDocument,
       listLinks,
-      listQuestions,
+      listDiscussions,
       getThread,
+      getReactions,
       { method: 'ALL', path: '/mcp' },
     ].map(({ method, path }) => [method, path]),
   )

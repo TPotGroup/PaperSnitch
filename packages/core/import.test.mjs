@@ -13,10 +13,10 @@ test('a direct import returns a validated receipt to the next operation', async 
     channel,
     async (command) => {
       assert.deepEqual(command, { ref: 'PMC123', channel })
-      return { jobId, state: 'queued' }
+      return { jobId, ref: 'PMC123', state: 'queued' }
     },
   )
-  assert.deepEqual(receipt, { jobId, state: 'queued' })
+  assert.deepEqual(receipt, { jobId, ref: 'PMC123', state: 'queued' })
 })
 
 test('direct callers cannot inject identity or return private receipt data', async () => {
@@ -27,6 +27,7 @@ test('direct callers cannot inject identity or return private receipt data', asy
   await assert.rejects(
     importOne({ ref: 'PMC123' }, channel, async () => ({
       jobId,
+      ref: 'PMC123',
       state: 'queued',
       ownerId: 'owner',
     })),
@@ -43,7 +44,7 @@ test('approved references reach the queue as identifiers', async () => {
   ]) {
     await importOne({ ref }, channel, async (command) => {
       assert.deepEqual(command, { channel, ref: expected })
-      return { jobId, state: 'queued' }
+      return { jobId, ref: expected, state: 'queued' }
     })
   }
 })
@@ -52,7 +53,7 @@ test('invalid references and channel cannot reach submission', async () => {
   let calls = 0
   const submit = async () => {
     calls++
-    return { jobId, state: 'queued' }
+    return { jobId, ref: 'PMC123', state: 'queued' }
   }
   for (const ref of [
     'PMC',
@@ -85,6 +86,7 @@ test('public status requires the requested job', async () => {
   await assert.rejects(
     readImportStatus({ jobId }, async () => ({
       jobId: globalThis.crypto.randomUUID(),
+      ref: 'PMC123',
       state: 'queued',
     })),
     /Wrong job/,

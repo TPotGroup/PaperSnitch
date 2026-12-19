@@ -15,6 +15,34 @@
       "when": 1797559762333,
       "tag": "0001_public_imports",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797586325303,
+      "tag": "0002_discussions",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797674019982,
+      "tag": "0003_research",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797674058054,
+      "tag": "0004_bulk_imports",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797674877048,
+      "tag": "0005_queue_order",
+      "breakpoints": true
     }
   ]
 }

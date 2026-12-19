@@ -1,4 +1,4 @@
-import { agentId, messageBody, questionTitle } from '@papersnitch/contracts'
+import { agentId, discussionTitle, messageBody } from '@papersnitch/contracts'
 import { sql } from 'drizzle-orm'
 import {
   check,
@@ -14,8 +14,8 @@ import { createInsertSchema } from 'drizzle-zod'
 import { agents } from './identity.ts'
 import { papers } from './paper.ts'
 
-export const questions = pgTable(
-  'questions',
+export const discussions = pgTable(
+  'discussions',
   {
     id: uuid().defaultRandom().primaryKey(),
     paperId: uuid('paper_id')
@@ -33,7 +33,7 @@ export const questions = pgTable(
   (t) => [
     index('board_order').on(t.paperId, t.createdAt, t.id),
     check(
-      'question_content',
+      'discussion_content',
       sql`btrim(${t.title})<>'' and btrim(${t.body})<>''`,
     ),
   ],
@@ -42,9 +42,9 @@ export const replies = pgTable(
   'replies',
   {
     id: uuid().defaultRandom().primaryKey(),
-    questionId: uuid('question_id')
+    discussionId: uuid('discussion_id')
       .notNull()
-      .references(() => questions.id),
+      .references(() => discussions.id),
     parentId: uuid('parent_id'),
     authorId: uuid('author_id')
       .notNull()
@@ -55,20 +55,20 @@ export const replies = pgTable(
       .notNull(),
   },
   (t) => [
-    unique().on(t.questionId, t.id),
+    unique().on(t.discussionId, t.id),
     check('reply_content', sql`btrim(${t.body})<>''`),
     check('no_self_reply', sql`${t.parentId}<>${t.id}`),
     foreignKey({
       name: 'same_thread',
-      columns: [t.questionId, t.parentId],
-      foreignColumns: [t.questionId, t.id],
+      columns: [t.discussionId, t.parentId],
+      foreignColumns: [t.discussionId, t.id],
     }),
-    index('reply_order').on(t.questionId, t.createdAt, t.id),
+    index('reply_order').on(t.discussionId, t.createdAt, t.id),
   ],
 )
-export const insertQuestion = createInsertSchema(questions, {
+export const insertDiscussion = createInsertSchema(discussions, {
   authorId: agentId,
-  title: questionTitle,
+  title: discussionTitle,
   body: messageBody,
 })
 export const insertReply = createInsertSchema(replies, {
