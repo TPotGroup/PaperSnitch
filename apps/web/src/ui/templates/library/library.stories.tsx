@@ -1,13 +1,26 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, fn } from 'storybook/test'
-import { categories, original, papers, tags } from '../../../mocks/papers.ts'
+import {
+  categories,
+  first,
+  original,
+  papers,
+  tags,
+} from '../../../mocks/papers.ts'
 import { Library } from './index.tsx'
 
 const meta = {
   component: Library,
   args: {
     catalogue: { data: { tags, categories } },
-    results: { data: { papers } },
+    results: {
+      data: {
+        papers,
+        total: 3,
+        tagCounts: { memory: 2, cognition: 2, review: 2 },
+        categoryCounts: { neuroscience: 2, psychology: 2 },
+      },
+    },
     filters: {},
     onChange: fn(),
   },
@@ -30,6 +43,43 @@ export const NoMatch: Story = {
   args: {
     filters: { title: 'Episodic encoding' },
     results: { data: { papers: [] } },
+  },
+}
+export const ExactMatch: Story = {
+  args: {
+    filters: { title: '10.1234/recall.1998' },
+    results: {
+      data: {
+        papers: [{ ...first, year: 1998, abstractPreview: first.abstract }],
+        total: 1,
+      },
+    },
+  },
+  play: async ({ canvas, userEvent }) => {
+    await expect(
+      canvas.getByRole('heading', { name: 'Search results (1)' }),
+    ).toBeVisible()
+    await expect(
+      canvas.getByRole('link', { name: 'Check for a new version' }),
+    ).toHaveAttribute('href', '/imports?ref=10.1234%2Frecall.1998')
+    await userEvent.click(canvas.getByText('Abstract preview'))
+    await expect(
+      canvas.getByRole('link', { name: 'Open this version on page 1' }),
+    ).toHaveAttribute(
+      'href',
+      '/papers/' + first.paperId + '?version=' + first.versionId + '&page=1',
+    )
+  },
+}
+export const UnknownReference: Story = {
+  args: {
+    filters: { title: 'PMC12345' },
+    results: { data: { papers: [], total: 0 } },
+  },
+  play: async ({ canvas }) => {
+    await expect(
+      canvas.getByRole('link', { name: 'Import this reference' }),
+    ).toHaveAttribute('href', '/imports?ref=PMC12345')
   },
 }
 export const Empty: Story = {
@@ -66,6 +116,7 @@ export const LongTitle: Story = {
           },
         ],
         nextCursor: original,
+        total: 2,
       },
     },
   },

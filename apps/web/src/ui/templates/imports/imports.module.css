@@ -17,16 +17,20 @@
   background: var(--panel);
   border-radius: var(--panel-radius);
 }
-.result h1 {
-  font-size: clamp(2rem, 4vw, 2.6rem);
+.layout h1 {
+  font-size: min(var(--title-size), calc(1.5 * var(--heading-size)));
   text-wrap: pretty;
 }
 .success,
 .actions,
+.copy,
 .open {
   display: flex;
   align-items: center;
   gap: var(--space-2);
+}
+.copy {
+  flex-wrap: wrap;
 }
 .success {
   color: var(--success);

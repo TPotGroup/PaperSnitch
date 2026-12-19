@@ -3,5 +3,6 @@ pnpm-lock.yaml
 index.html
 packages/db/drizzle/**
 **/dist/**
+.playwright-mcp/
 
 apps/web/src/routeTree.gen.ts

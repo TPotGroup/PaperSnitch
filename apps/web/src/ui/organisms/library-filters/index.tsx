@@ -1,10 +1,10 @@
-import type { listPapers } from '@papersnitch/contracts'
+import { reference, type listPapers } from '@papersnitch/contracts'
 import { useCallback, useId, useRef, useState } from 'react'
 import { Button } from '../../atoms/button/index.tsx'
 import { Select } from '../../atoms/select/index.tsx'
-import type { Catalogue } from '../../data.ts'
+import { Text } from '../../atoms/text/index.tsx'
+import type { Catalogue, LibraryResults } from '../../data.ts'
 import { Feedback } from '../../molecules/feedback/index.tsx'
-import { TagChip } from '../../molecules/tag-chip/index.tsx'
 import { TextField } from '../../molecules/text-field/index.tsx'
 import css from './library-filters.module.css'
 
@@ -17,12 +17,23 @@ export type FilterProps = {
   filters: Filters
   onChange: (next: Filters, replace?: boolean) => void
 }
+
+function count(counts: Record<string, number> | undefined, id: string) {
+  return counts ? ' (' + String(counts[id] ?? 0) + ')' : ''
+}
+
 export function LibraryFilters({
   catalogue: { tags, categories },
   filters,
   onChange,
   onSearch,
-}: FilterProps & { onSearch: () => void }) {
+  counts,
+}: FilterProps & {
+  onSearch: () => void
+  counts?:
+    | Pick<LibraryResults, 'tagCounts' | 'categoryCounts' | 'withoutTagCounts'>
+    | undefined
+}) {
   const help = useId()
   const timer = useRef<number | undefined>(undefined)
   const query = JSON.stringify(filters)
@@ -59,7 +70,7 @@ export function LibraryFilters({
       replace,
     )
   }
-  const selected = tags.filter((tag) => tagIds.includes(tag.id))
+  const exact = reference.safeParse(draft).success
   function toggle(id: string) {
     const ids = tagIds.includes(id)
       ? tagIds.filter((t) => t !== id)
@@ -88,9 +99,9 @@ export function LibraryFilters({
           type="search"
           id="paper-title"
           ref={focusSearch}
-          label="Paper title"
+          label="Paper title, author, DOI or PMC ID"
           value={draft}
-          placeholder="Search"
+          placeholder="Enter words, an ID or a link"
           onChange={(e) => {
             const value = e.currentTarget.value
             setDraft(value)
@@ -104,6 +115,39 @@ export function LibraryFilters({
         />
         <Button type="submit">Search</Button>
       </div>
+      <div className={css.options}>
+        {exact ? (
+          <Text variant="caption">Exact identifier search</Text>
+        ) : (
+          <label>
+            <input
+              type="checkbox"
+              checked={filters.broaden === 'abstract'}
+              onChange={(event) => {
+                apply({
+                  broaden: event.currentTarget.checked ? 'abstract' : undefined,
+                })
+              }}
+            />
+            Also search abstracts
+          </label>
+        )}
+        <Button
+          className={css.clear}
+          variant="quiet"
+          disabled={
+            !draft && !date && !categoryId && !tagIds.length && !filters.broaden
+          }
+          onClick={() => {
+            window.clearTimeout(timer.current)
+            setDraft('')
+            setDate('')
+            onChange({})
+          }}
+        >
+          Clear filters
+        </Button>
+      </div>
       <div className={css.subjects}>
         <Select
           label="Category"
@@ -116,6 +160,7 @@ export function LibraryFilters({
           {categories.map((c) => (
             <option value={c.id} key={c.id}>
               {c.emoji} {c.label}
+              {count(counts?.categoryCounts, c.id)}
             </option>
           ))}
         </Select>
@@ -127,13 +172,14 @@ export function LibraryFilters({
           }}
         >
           <option value="">
-            {selected.length ? 'Choose another' : 'All tags'}
+            {tagIds.length ? 'Choose another' : 'All tags'}
           </option>
           {tags
             .filter((tag) => !tagIds.includes(tag.id))
             .map((tag) => (
               <option value={tag.id} key={tag.id}>
                 {tag.emoji} {tag.label}
+                {count(counts?.tagCounts, tag.id)}
               </option>
             ))}
         </Select>
@@ -157,37 +203,30 @@ export function LibraryFilters({
         id={help}
         state={invalid ? 'error' : 'hint'}
         messages={{
-          hint: 'Results must match every selected tag.',
+          hint: 'Papers must have every selected tag. Counts show how many papers each choice would return.',
           error: 'Enter a year from 1 to 9999.',
         }}
       />
-      {selected.length > 0 && (
+      {tagIds.length > 0 && (
         <div className={css.selected}>
-          {selected.map((tag) => (
-            <TagChip
-              key={tag.id}
-              tag={tag}
-              pressed
-              onClick={() => {
-                toggle(tag.id)
-              }}
-            />
-          ))}
+          {tagIds.map((id) => {
+            const tag = tags.find((item) => item.id === id)
+            return (
+              <Button
+                key={id}
+                variant="secondary"
+                onClick={() => {
+                  toggle(id)
+                }}
+              >
+                <span aria-hidden>{tag?.emoji}</span>
+                Remove {tag?.label ?? id}
+                {count(counts?.withoutTagCounts, id)}
+              </Button>
+            )
+          })}
         </div>
       )}
-      <Button
-        className={css.clear}
-        variant="quiet"
-        disabled={!draft && !date && !categoryId && !tagIds.length}
-        onClick={() => {
-          window.clearTimeout(timer.current)
-          setDraft('')
-          setDate('')
-          onChange({})
-        }}
-      >
-        Clear filters
-      </Button>
     </form>
   )
 }

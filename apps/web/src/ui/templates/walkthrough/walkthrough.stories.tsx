@@ -1,15 +1,90 @@
+import { reference } from '@papersnitch/contracts'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useState, type ComponentProps } from 'react'
-import { expect } from 'storybook/test'
+import { expect, fn } from 'storybook/test'
 import { receipts } from '../../../mocks/imports.ts'
 import { categories, documents, papers, tags } from '../../../mocks/papers.ts'
 import styles from '../../../styles/shell.module.css'
+import { formatCitation, searchContext } from '../../citation.ts'
 import type { Filters } from '../../organisms/library-filters/index.tsx'
 import { Navigation } from '../../organisms/navigation/index.tsx'
+import type { Shortlist } from '../../organisms/shortlist/index.tsx'
 import { ReaderPreview } from '../../previews/reader.preview.tsx'
 import { Agents } from '../agents/index.tsx'
 import { Imports } from '../imports/index.tsx'
 import { Library } from '../library/index.tsx'
+
+const copyCitations = fn(() => Promise.resolve())
+const copyStatus = fn(() => Promise.resolve())
+const sample = papers.map((paper) => {
+  const doc = documents.findLast((item) => item.paperId === paper.paperId)
+  if (!doc) throw Error('Missing sample document')
+  return { ...paper, versionId: doc.versionId, abstractPreview: doc.abstract }
+})
+function matches({ title, year, categoryId, tagIds, broaden }: Filters) {
+  const id = reference.safeParse(title).data
+  const words = title?.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []
+  return sample.filter((paper) => {
+    if (year && paper.year !== year) return false
+    if (
+      categoryId &&
+      !tags.some(
+        (tag) => tag.categoryId === categoryId && paper.tagIds.includes(tag.id),
+      )
+    )
+      return false
+    if (tagIds?.some((tag) => !paper.tagIds.includes(tag))) return false
+    if (id)
+      return (
+        documents.some(
+          (doc) =>
+            doc.paperId === paper.paperId &&
+            doc.identifiers.some(({ value }) => value === id),
+        ) ||
+        receipts.some(
+          (row) =>
+            'paperId' in row && row.paperId === paper.paperId && row.ref === id,
+        )
+      )
+    const fields = [paper.title, paper.authors.join(' ')]
+    if (broaden && paper.abstractPreview) fields.push(paper.abstractPreview)
+    return fields.some((field) =>
+      words.every((word) =>
+        field
+          .toLowerCase()
+          .split(/[^\p{L}\p{N}]+/u)
+          .includes(word),
+      ),
+    )
+  })
+}
+function results(filters: Filters) {
+  const rows = matches(filters)
+  const selected = filters.tagIds ?? []
+  return {
+    papers: rows,
+    total: rows.length,
+    categoryCounts: Object.fromEntries(
+      categories.map(({ id }) => [
+        id,
+        matches({ ...filters, categoryId: id }).length,
+      ]),
+    ),
+    tagCounts: Object.fromEntries(
+      tags.map(({ id }) => [
+        id,
+        rows.filter((p) => p.tagIds.includes(id)).length,
+      ]),
+    ),
+    withoutTagCounts: Object.fromEntries(
+      selected.map((id) => [
+        id,
+        matches({ ...filters, tagIds: selected.filter((tag) => tag !== id) })
+          .length,
+      ]),
+    ),
+  }
+}
 
 type Start =
   | 'landing'
@@ -24,9 +99,13 @@ type Start =
   | 'rejected'
   | ComponentProps<typeof ReaderPreview>['state']
 function Walkthrough({ start, dark }: { start: Start; dark: boolean }) {
+  const [entries, setEntries] = useState<
+    ComponentProps<typeof Shortlist>['entries']
+  >([])
   const [night, toggle] = useState(dark)
   const [view, open] = useState<Start>(start)
   const [target, select] = useState<string>()
+  const [initialRef, setRef] = useState<string>()
   const [filters, search] = useState<Filters>(
     start === 'search'
       ? { title: 'sleep' }
@@ -41,16 +120,6 @@ function Walkthrough({ start, dark }: { start: Start; dark: boolean }) {
     receipt && 'paperId' in receipt
       ? documents.find((doc) => doc.paperId === receipt.paperId)
       : undefined
-  const matches = papers.filter(
-    (p) =>
-      p.title.toLowerCase().includes(filters.title?.toLowerCase() ?? '') &&
-      (!filters.year || p.year === filters.year) &&
-      (!filters.categoryId ||
-        tags.some(
-          (t) => t.categoryId === filters.categoryId && p.tagIds.includes(t.id),
-        )) &&
-      filters.tagIds?.every((id) => p.tagIds.includes(id)) !== false,
-  )
   function render() {
     switch (view) {
       case 'agents':
@@ -66,10 +135,22 @@ function Walkthrough({ start, dark }: { start: Start; dark: boolean }) {
       case 'import':
         return (
           <Imports
+            initialRef={initialRef}
+            lookup={
+              initialRef ? { data: results({ title: initialRef }) } : undefined
+            }
+            origin="https://research.example.org"
+            copy={copyStatus}
             receipt={receipt ? { data: receipt } : undefined}
             paper={paper ? { data: paper } : undefined}
             submission="idle"
-            onSubmit={({ ref }) => {
+            onSubmit={({ ref }, mode) => {
+              if (!mode && matches({ title: ref }).length) {
+                setRef(ref)
+                showImport(undefined)
+                return
+              }
+              setRef(undefined)
               showImport({ ref, jobId: crypto.randomUUID(), state: 'queued' })
             }}
           />
@@ -81,6 +162,30 @@ function Walkthrough({ start, dark }: { start: Start; dark: boolean }) {
       case 'none':
         return (
           <Library
+            shortlist={{
+              entries,
+              stored: true,
+              onAdd: ({ versionId }) => {
+                const doc = documents.find(
+                  (item) => item.versionId === versionId,
+                )
+                if (doc)
+                  setEntries([
+                    ...entries,
+                    {
+                      id: doc.versionId,
+                      title: doc.title,
+                      citation: { data: formatCitation(doc) },
+                      context: searchContext(filters, { tags, categories }),
+                    },
+                  ])
+              },
+              onRemove: (id) => {
+                setEntries(entries.filter((entry) => entry.id !== id))
+              },
+              onCopy: copyCitations,
+              onDownload: fn(),
+            }}
             filters={filters}
             catalogue={{ data: { tags, categories } }}
             results={
@@ -92,7 +197,7 @@ function Walkthrough({ start, dark }: { start: Start; dark: boolean }) {
                         open('landing')
                       },
                     }
-                  : { data: { papers: matches } }
+                  : { data: results(filters) }
             }
             onChange={(next) => {
               open('search')
@@ -131,7 +236,13 @@ function Walkthrough({ start, dark }: { start: Start; dark: boolean }) {
           return
         event.preventDefault()
         const path = anchor.pathname
-        if (path === '/imports') showImport(undefined)
+        if (path === '/imports') {
+          setRef(
+            reference.safeParse(new URL(anchor.href).searchParams.get('ref'))
+              .data,
+          )
+          showImport(undefined)
+        }
         select(path.split('/')[2])
         open(
           path === '/'
@@ -199,13 +310,48 @@ export const ResearchLinks: Story = { args: { start: 'links' } }
 export const SubmitPaper: Story = {
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole('link', { name: 'Import a paper' }))
-    await userEvent.type(canvas.getByRole('textbox'), 'PMC1234567{Enter}')
+    await userEvent.type(canvas.getByRole('textbox'), 'PMC7654321{Enter}')
     await expect(
       canvas.getByRole('region', { name: 'Import status' }),
-    ).toHaveTextContent('PMC1234567')
+    ).toHaveTextContent('PMC7654321')
     await expect(
       canvas.getByRole('heading', { name: 'Import in progress' }),
     ).toBeVisible()
+    await userEvent.click(
+      canvas.getByRole('button', { name: 'Copy status link' }),
+    )
+    await expect(copyStatus).toHaveBeenCalledWith(
+      expect.stringContaining('https://research.example.org/imports?job='),
+    )
+    await expect(await canvas.findByText('Status link copied.')).toBeVisible()
+  },
+}
+export const FindPaper: Story = {
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.type(
+      canvas.getByRole('searchbox'),
+      'https://doi.org/10.1234/recall.1998{Enter}',
+    )
+    const paper = canvas.getByRole('link', {
+      name: 'Delayed recall after a night of sleep',
+    })
+    const href = paper.getAttribute('href')
+    await userEvent.click(
+      canvas.getByRole('link', { name: 'Check for a new version' }),
+    )
+    await expect(
+      canvas.getByRole('link', { name: 'Open paper' }),
+    ).toHaveAttribute('href', href)
+    await userEvent.click(
+      canvas.getByRole('link', { name: 'Import another paper' }),
+    )
+    await userEvent.type(canvas.getByRole('textbox'), 'PMC1234567{Enter}')
+    await expect(
+      canvas.getByRole('link', { name: 'Open paper' }),
+    ).toHaveAttribute('href', href)
+    await expect(
+      canvas.queryByRole('region', { name: 'Import status' }),
+    ).not.toBeInTheDocument()
   },
 }
 export const OpenImportedPaper: Story = {
@@ -216,5 +362,38 @@ export const OpenImportedPaper: Story = {
     await expect(canvas.getByRole('heading', { level: 1 })).toHaveTextContent(
       title,
     )
+  },
+}
+
+export const ReviewCitations: Story = {
+  args: { start: 'search' },
+  play: async ({ canvas, userEvent }) => {
+    const [first, second] = canvas.getAllByRole('button', {
+      name: 'Add to shortlist',
+    })
+    if (!first || !second) throw Error('Expected two papers to select')
+    await userEvent.click(first)
+    await userEvent.click(second)
+    await userEvent.click(
+      canvas.getByText('Review shortlist (2)', { selector: 'summary' }),
+    )
+    await userEvent.click(
+      canvas.getByRole('checkbox', { name: /Include search terms/ }),
+    )
+    await userEvent.click(
+      canvas.getByRole('button', { name: 'Copy shortlist' }),
+    )
+    await expect(copyCitations).toHaveBeenCalledWith(
+      expect.stringContaining('Search “sleep”'),
+    )
+    await userEvent.click(
+      canvas.getByRole('button', { name: /Remove Estimating/ }),
+    )
+    await expect(
+      canvas.getByRole('button', { name: 'Copy shortlist' }),
+    ).toBeVisible()
+    await expect(
+      canvas.getByRole('checkbox', { name: /Include search terms/ }),
+    ).not.toBeChecked()
   },
 }

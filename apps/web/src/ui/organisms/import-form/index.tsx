@@ -48,7 +48,7 @@ export function ImportForm({
             hint: 'Use links from doi.org or PubMed Central.',
             error:
               'Enter a complete DOI, PMC ID or link from doi.org or PubMed Central.',
-            loading: 'the import status…',
+            loading: 'the paper record…',
           },
         }}
         readOnly={pending}
@@ -58,7 +58,8 @@ export function ImportForm({
       />
       <div className={styles.action}>
         <Text variant="caption">
-          Anyone can see the reference and its import status.
+          We check the library first. Anyone can see a submitted reference and
+          its import status.
         </Text>
         <Button type="submit" disabled={pending}>
           Import paper

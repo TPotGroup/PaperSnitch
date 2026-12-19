@@ -9,8 +9,12 @@ export function fetchPaper(
   return readApi(getPaper, { paperId }, { versionId, pages: 'all' }, signal)
 }
 
-export function fetchPaperDetails(paperId: string, signal: AbortSignal) {
-  return readApi(getPaper, { paperId }, {}, signal)
+export function fetchPaperDetails(
+  paperId: string,
+  signal: AbortSignal,
+  versionId?: string,
+) {
+  return readApi(getPaper, { paperId }, { versionId }, signal)
 }
 
 export async function fetchTitle(paperId: string, signal: AbortSignal) {

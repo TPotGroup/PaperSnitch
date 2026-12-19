@@ -27,6 +27,8 @@ See [local operation](ENGINEERING.md#local-operation) for startup and credential
 
 ### Functional requirements
 
+- The first collection has 12 papers. A local check resolved all 12 DOIs and 12 PMC IDs without new imports. The Xu abstract has one copy of each expression from PDF page 1. The reader reopened the second occurrence of “memory” on page 1 of PMC9481799. Four records gave two citing papers. Paper path restored result 76 on page 4 of the references for PMC11076432.
+- The [library checks](apps/web/e2e/library.mjs) cover known identifiers, pending receipts and shortlist export. The [reader checks](apps/web/e2e/reader.mjs) cover precise passage links and return navigation. The [agent checks](apps/api/test/research.mjs) cover direct links, public citation previews and private read status.
 - Run `pnpm verify:ci` for the workspace checks, contracts, migrations, API, MCP, workers, database constraints and builds.
 - Run `pnpm test:browser` for a production build and the complete public submission and investigation scenario. The test uses two MCP clients. It checks that private data stays private and earlier references survive a new PDF.
 - Follow [delivery and recovery](ENGINEERING.md#continuous-integration-and-delivery) before a release. No external service has been deployed.
