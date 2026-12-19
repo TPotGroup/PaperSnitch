@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { createRouter } from '@tanstack/react-router'
+import { recordPageView } from './analytics.ts'
 import { StartFollowing, type Target } from './following.ts'
 import { routeTree } from './routeTree.gen.ts'
 
@@ -16,7 +17,7 @@ export function getRouter() {
     )
     return updates.map((update) => update.stamp)
   }
-  return createRouter({
+  const router = createRouter({
     routeTree,
     scrollRestoration: true,
     Wrap: ({ children }) => (
@@ -25,6 +26,9 @@ export function getRouter() {
       </QueryClientProvider>
     ),
   })
+  if (typeof window !== 'undefined')
+    router.subscribe('onResolved', recordPageView)
+  return router
 }
 
 declare module '@tanstack/react-router' {

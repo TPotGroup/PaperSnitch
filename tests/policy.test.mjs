@@ -230,6 +230,7 @@ test('only the Icon atom can import Lucide', async () => {
     assert.equal(
       result.messages.filter((m) => m.ruleId === 'workspace/imports').length,
       expected,
+      JSON.stringify(result.messages),
     )
   }
 })
