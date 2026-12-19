@@ -214,8 +214,8 @@ import '@papersnitch/contracts'
   )
 })
 
-test('only the Icon atom can import Lucide', async () => {
-  const lint = new ESLint({
+function workspaceImportLinter() {
+  return new ESLint({
     overrideConfigFile: true,
     overrideConfig: {
       files: ['**/*.tsx'],
@@ -224,6 +224,10 @@ test('only the Icon atom can import Lucide', async () => {
       rules: { 'workspace/imports': 'error' },
     },
   })
+}
+
+test('only the Icon atom can import Lucide', async () => {
+  const lint = workspaceImportLinter()
   const code = `
     import { Search } from 'lucide-react'
     export * from 'lucide-react/icons'
@@ -267,7 +271,7 @@ test('cross-component imports use the component entry file', async () => {
     ),
   )
 
-  const [result] = await new ESLint().lintText(
+  const [result] = await workspaceImportLinter().lintText(
     [
       "import '../icon/index.tsx'",
       "import './button.module.css'",
