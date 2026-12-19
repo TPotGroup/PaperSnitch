@@ -72,3 +72,11 @@
 .text {
   white-space: pre-wrap;
 }
+.share {
+  display: grid;
+  gap: var(--space-1);
+  overflow-wrap: anywhere;
+}
+.share button {
+  padding-inline: var(--space-2);
+}

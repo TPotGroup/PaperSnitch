@@ -39,6 +39,7 @@ export function PaperView({
     <div className={css.paper}>
       <div className={css.details}>
         <PaperShelf
+          location={location}
           key={versionId}
           paper={paper}
           tags={tags}

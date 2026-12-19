@@ -47,19 +47,28 @@ function ReaderPage() {
   const ready = panel.kind !== 'loading'
   const target = hash || location.reply
   const passage = location.excerpt?.join('-')
+  const rowTop = location.row?.top
   const focus = useCallback(
     (container: HTMLDivElement | null) => {
       if (!container || !target || (!ready && target !== 'reader')) return
       const node = document.getElementById(target)
-      if (node && container.contains(node)) focusEvidence(node)
+      if (node && container.contains(node))
+        focusEvidence(
+          node,
+          target.startsWith('reference-') ? rowTop : undefined,
+        )
     },
-    [target, ready, id, version, location.page, passage],
+    [target, ready, id, version, location.page, passage, rowTop],
   )
   const go: Navigate = ({ paperId, ...search }, focus) => {
     void navigate({
       to: '/papers/$paperId',
       params: { paperId },
-      search,
+      search: {
+        ...search,
+        row: focus?.startsWith('reference-') ? search.row : undefined,
+        library: search.links === 'outgoing' ? search.library : undefined,
+      },
       hash: focus ?? '',
       hashScrollIntoView: false,
       resetScroll: false,

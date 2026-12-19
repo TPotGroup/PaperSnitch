@@ -13,29 +13,46 @@ import type { Thread } from './data.ts'
 const excerptRange = z
   .tuple([z.int().nonnegative(), z.int().positive()])
   .refine(([start, end]) => start < end)
-const step = z.object({
+const source = z.object({
   paperId,
   version: versionId.optional(),
   page: pageNumber.optional(),
+  excerpt: excerptRange.optional(),
 })
+const linkState = {
+  links: listLinks.query.shape.direction.optional(),
+  cursor: listLinks.query.shape.cursor,
+  library: z.boolean().optional(),
+  row: z.object({ id: z.uuid(), top: z.int() }).optional(),
+}
+const step = source.extend(linkState)
 export const maxSteps = 12
 export const readerSearch = z.object({
   version: versionId.optional(),
   page: pageNumber.optional(),
   excerpt: excerptRange.optional(),
-  source: step.extend({ excerpt: excerptRange.optional() }).optional(),
+  source: source.optional(),
   discussion: discussionId.optional(),
   reply: replyId.optional(),
-  links: listLinks.query.shape.direction.optional(),
+  ...linkState,
   trail: z.array(step).max(maxSteps).optional(),
-  cursor: listLinks.query.shape.cursor,
 })
 
 export type ReaderLocation = z.infer<typeof readerSearch> & { paperId: string }
 export type Navigate = (location: ReaderLocation, focus?: string) => void
-export function focusEvidence(target: HTMLElement) {
-  target.focus({ preventScroll: true })
+export function focusEvidence(target: HTMLElement, top?: number) {
   const match = target.id === 'reader' && target.querySelector('mark')
+  if (!match || !document.activeElement?.closest('form[role="search"]'))
+    target.focus({ preventScroll: true })
+  if (top !== undefined) {
+    const bounds = target.getBoundingClientRect()
+    const offset = Math.max(
+      0,
+      Math.min(top, window.innerHeight - Math.min(bounds.height, 100)),
+    )
+    window.scrollBy({ top: bounds.top - offset, behavior: 'instant' })
+    return
+  }
   if (match) match.scrollIntoView({ block: 'center' })
   else {
     if (target.id === 'reader') target.scrollTop = 0

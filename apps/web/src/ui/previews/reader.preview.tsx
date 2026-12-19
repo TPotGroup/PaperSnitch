@@ -59,7 +59,7 @@ export function ReaderPreview({
                 : [link.fromPaperId, link.toPaperId]
             return location.links === 'incoming'
               ? to === paperId
-              : from === paperId
+              : from === paperId && (!location.library || !!to)
           }),
         },
       }
@@ -89,7 +89,7 @@ export function ReaderPreview({
         if (focus)
           requestAnimationFrame(() => {
             const element = document.getElementById(focus)
-            if (element) focusEvidence(element)
+            if (element) focusEvidence(element, next.row?.top)
           })
       }}
     />

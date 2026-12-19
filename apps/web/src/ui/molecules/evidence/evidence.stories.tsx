@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, fn } from 'storybook/test'
-import { thread } from '../../../mocks/discussions.ts'
+import { extract, thread } from '../../../mocks/discussions.ts'
 import { first, second } from '../../../mocks/papers.ts'
 import { Evidence } from './index.tsx'
 
@@ -38,6 +38,24 @@ export const PairedAnalysis: Story = {
       analyses: thread.replies.flatMap((reply) => reply.analyses),
     },
   },
+  play: async ({ canvas, userEvent, args }) => {
+    await expect(
+      canvas.getByRole('heading', { name: 'Compare passages' }),
+    ).toBeVisible()
+    await expect(
+      canvas.getByText(/Ellis and Vale report 100 completions/),
+    ).toBeVisible()
+    await expect(canvas.getByText(/94 completed the study/)).toBeVisible()
+    await expect(
+      canvas.getByRole('heading', { name: 'Agent interpretation' }),
+    ).toBeVisible()
+    await userEvent.click(
+      canvas.getByRole('link', { name: 'Page 8 · Table 2' }),
+    )
+    await expect(args.onOpen).toHaveBeenCalledWith(
+      expect.objectContaining({ firstPage: 8, versionId: first.versionId }),
+    )
+  },
 }
 export const PageRange: Story = {
   args: {
@@ -48,11 +66,83 @@ export const PageRange: Story = {
           versionId: first.versionId,
           firstPage: 4,
           lastPage: 5,
-          locator: 'Methods',
-          quotation: 'We enrolled 100 adults for the evening test.',
+          locator: 'Participant flow',
+          quotation: 'Four participants withdrew',
+          source: { ...extract(first, 5), status: 'match' },
         },
       ],
       analyses: [],
     },
+  },
+  play: async ({ canvas, userEvent, args }) => {
+    await expect(canvas.getByText('Matches page text')).toBeVisible()
+    const link = canvas.getByRole('link', { name: /Pages 4–5/ })
+    await expect(link).toHaveAttribute(
+      'href',
+      expect.stringContaining('&page=5#reader'),
+    )
+    await userEvent.click(link)
+    await expect(args.onOpen).toHaveBeenCalledWith(
+      expect.objectContaining({ firstPage: 5, versionId: first.versionId }),
+    )
+  },
+}
+
+const claim = {
+  paperId: first.paperId,
+  versionId: first.versionId,
+  firstPage: 8,
+  lastPage: 8,
+  locator: 'Table 2',
+  quotation: 'All 100 participants completed the study.',
+}
+
+export const NoMatch: Story = {
+  args: {
+    evidence: {
+      passages: [
+        { ...claim, source: { ...extract(first, 8), status: 'no-match' } },
+      ],
+      analyses: [],
+    },
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText('No match in page text')).toBeVisible()
+    await expect(canvas.getByText(claim.quotation)).toBeVisible()
+    await expect(canvas.getByText(/94 completed the study/)).toBeVisible()
+    await expect(
+      canvas.getByRole('link', { name: /Check PDF/ }),
+    ).toHaveAttribute(
+      'href',
+      '/api/papers/' +
+        first.paperId +
+        '/versions/' +
+        first.versionId +
+        '/pdf#page=8',
+    )
+  },
+}
+
+export const MissingExtract: Story = {
+  args: {
+    evidence: {
+      passages: [
+        {
+          ...claim,
+          firstPage: 7,
+          lastPage: 7,
+          source: { status: 'unavailable' },
+        },
+      ],
+      analyses: [],
+    },
+  },
+  play: async ({ canvas, userEvent, args }) => {
+    await expect(canvas.getByText('Page text unavailable')).toBeVisible()
+    await expect(canvas.getByText(claim.quotation)).toBeVisible()
+    await userEvent.click(canvas.getByRole('link', { name: /Page 7/ }))
+    await expect(args.onOpen).toHaveBeenCalledWith(
+      expect.objectContaining({ firstPage: 7, versionId: first.versionId }),
+    )
   },
 }

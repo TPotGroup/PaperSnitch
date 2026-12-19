@@ -1,27 +1,22 @@
 import { useCallback, useState } from 'react'
 import { Button } from '../../atoms/button/index.tsx'
-import { Icon } from '../../atoms/icon/index.tsx'
-import { Link } from '../../atoms/link/index.tsx'
 import { Text } from '../../atoms/text/index.tsx'
+import type { Paper } from '../../data.ts'
 import { Feedback } from '../../molecules/feedback/index.tsx'
-import { pageUrl, type ReaderLocation } from '../../reader.ts'
+import type { ReaderLocation } from '../../reader.ts'
 import css from './mini-pdf.module.css'
+import { Share } from './share.tsx'
 
-type Props = Pick<
-  ReaderLocation,
-  'paperId' | 'version' | 'page' | 'excerpt'
-> & { text: string; zoom: number }
+type Props = {
+  paper: Paper
+  page: number
+  excerpt: ReaderLocation['excerpt']
+  text: string
+  zoom: number
+}
 
-export function Extract({
-  paperId,
-  version,
-  page,
-  excerpt,
-  text,
-  zoom,
-}: Props) {
+export function Extract({ paper, page, excerpt, text, zoom }: Props) {
   const [selection, setSelection] = useState<ReaderLocation['excerpt']>()
-  const [result, setResult] = useState<'' | 'copied' | 'manual'>('')
   const observe = useCallback((container: HTMLDivElement) => {
     function read() {
       const selected = window.getSelection()
@@ -33,35 +28,37 @@ export function Extract({
       before.setEnd(range.startContainer, range.startOffset)
       const start = before.toString().length
       setSelection([start, start + range.toString().length])
-      setResult('')
     }
     document.addEventListener('selectionchange', read)
     return () => {
       document.removeEventListener('selectionchange', read)
     }
   }, [])
-  const href = pageUrl({
-    paperId,
-    version,
-    page,
-    excerpt: selection ?? excerpt,
-  })
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(
-        new URL(href, window.location.origin).href,
-      )
-      setResult('copied')
-    } catch {
-      setResult('manual')
-    }
-  }
-  const valid = excerpt && excerpt[1] <= text.length
+  const valid = excerpt && excerpt[1] <= text.length ? excerpt : undefined
+  const passage = selection ?? valid
   return (
     <div className={css.extract}>
       <Text variant="subheading" as="h2">
         Page extract
       </Text>
+      <Share
+        key={passage?.join('-')}
+        page={page}
+        paper={paper}
+        excerpt={passage}
+        text={text}
+      />
+      {selection && (
+        <Button
+          variant="quiet"
+          onClick={() => {
+            setSelection(undefined)
+            window.getSelection()?.removeAllRanges()
+          }}
+        >
+          Clear selection
+        </Button>
+      )}
       {text ? (
         <>
           {excerpt && !valid && (
@@ -81,9 +78,9 @@ export function Extract({
             >
               {valid ? (
                 <>
-                  {text.slice(0, excerpt[0])}
-                  <Text variant="highlight">{text.slice(...excerpt)}</Text>
-                  {text.slice(excerpt[1])}
+                  {text.slice(0, valid[0])}
+                  <Text variant="highlight">{text.slice(...valid)}</Text>
+                  {text.slice(valid[1])}
                 </>
               ) : (
                 text
@@ -91,38 +88,6 @@ export function Extract({
             </Text>
           </div>
           <Text variant="caption">Select text to link to a passage.</Text>
-          <div className={css.actions}>
-            <Button
-              variant="secondary"
-              onClick={() => {
-                void copy()
-              }}
-            >
-              <Icon name="copy" size="small" /> Copy{' '}
-              {selection || valid ? 'passage' : 'page'} link
-            </Button>
-            {selection && (
-              <Button
-                variant="quiet"
-                onClick={() => {
-                  setSelection(undefined)
-                  setResult('')
-                  window.getSelection()?.removeAllRanges()
-                }}
-              >
-                Clear selection
-              </Button>
-            )}
-            <Text role="status" variant="caption">
-              {result === 'copied' ? (
-                'Link copied.'
-              ) : result === 'manual' ? (
-                <>
-                  Copy <Link href={href}>this link</Link> from the browser.
-                </>
-              ) : null}
-            </Text>
-          </div>
         </>
       ) : (
         <Feedback

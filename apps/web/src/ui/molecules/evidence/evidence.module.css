@@ -6,6 +6,7 @@
   gap: var(--space-2);
 }
 .reference {
+  align-content: start;
   justify-items: start;
   gap: var(--space-1);
 }
@@ -16,14 +17,36 @@
 .reference blockquote {
   padding: 0;
   border: none;
+  white-space: pre-wrap;
+}
+.reference .extract {
+  border-inline-start: 2px solid var(--outline);
+  padding-inline-start: var(--space-3);
+}
+.reference span + span,
+.reference blockquote + span {
+  margin-block-start: var(--space-1);
+}
+.match {
+  color: var(--success);
+}
+.warning {
+  color: var(--warning);
 }
 .analysis {
-  padding: var(--space-3) var(--space-4);
-  border-radius: var(--radius);
-  background: var(--accent-soft);
+  border-top: 1px solid var(--line);
+  padding-block-start: var(--space-4);
+  gap: var(--space-3);
 }
-.analysis > span {
-  color: var(--muted);
+.pair {
+  display: grid;
+  gap: var(--space-4);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+}
+.interpretation {
+  background: var(--accent-soft);
+  border-radius: var(--radius);
+  padding: var(--space-3) var(--space-4);
 }
 .analysis p:last-child {
   margin-bottom: 0;

@@ -9,12 +9,13 @@ import type { Panel, ReaderLocation } from './ui/reader.ts'
 export function useResearch({
   paperId,
   links,
+  library,
   cursor,
   discussion,
 }: ReaderLocation): Panel {
   const result = useQuery({
     queryKey: links
-      ? ['links', paperId, links, cursor]
+      ? ['links', paperId, links, cursor, library]
       : discussion
         ? ['thread', discussion]
         : ['discussions', paperId, cursor],
@@ -22,7 +23,13 @@ export function useResearch({
       if (links)
         return {
           kind: 'links',
-          relationships: await fetchLinks(paperId, links, cursor, signal),
+          relationships: await fetchLinks(
+            paperId,
+            links,
+            cursor,
+            library ? 'library' : 'papers',
+            signal,
+          ),
         }
       if (discussion)
         return {
@@ -48,9 +55,7 @@ export function useResearch({
 function relatedPapers(panel: Panel) {
   if (panel.kind === 'links')
     return panel.relationships.links.flatMap((link) =>
-      link.kind === 'citation'
-        ? [link.citingId]
-        : [link.fromPaperId, link.toPaperId],
+      link.kind === 'citation' ? [] : [link.fromPaperId, link.toPaperId],
     )
   if (panel.kind !== 'discussion') return []
   const { discussion, replies } = panel.thread

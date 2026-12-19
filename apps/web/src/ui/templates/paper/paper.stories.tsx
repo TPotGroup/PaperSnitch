@@ -30,7 +30,9 @@ export const Discussion: Story = {
       }),
       'reader',
     )
-    await expect(canvas.getByText(/Ellis and Vale report/)).toBeVisible()
+    await expect(
+      canvas.getByRole('region', { name: 'Paper reader' }),
+    ).toHaveTextContent('Ellis and Vale report')
     await expect(
       canvas.getByRole('heading', { name: /Why do the methods/ }),
     ).toBeVisible()
@@ -63,7 +65,7 @@ export const ResearchLinks: Story = {
       canvas.getByRole('textbox', { name: 'Find in paper' }),
       'overnight{Enter}',
     )
-    await expect(canvas.getByText(/Page 1 · 1 of/)).toBeVisible()
+    await expect(canvas.getByText('Match 1 of 1 · Page 1')).toBeVisible()
     await userEvent.click(
       canvas.getByRole('link', { name: 'Page 12 · Table 3' }),
     )
@@ -71,7 +73,7 @@ export const ResearchLinks: Story = {
       expect.objectContaining({ page: 12, excerpt: undefined }),
       'reader',
     )
-    await expect(canvas.queryByText(/Page 1 · 1 of/)).toBeNull()
+    await expect(canvas.queryByText('Match 1 of 1 · Page 1')).toBeNull()
   },
 }
 export const ReturnToEvidence: Story = {

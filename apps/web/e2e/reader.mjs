@@ -50,6 +50,19 @@ export async function openEvidence(
   await text.tap()
   const passage = reader.getByText('Results', { exact: true })
   await passage.dblclick({ position: { x: 18, y: 20 } })
+  await expect(reader.getByText(/works on this device only/)).toBeVisible()
+  await reader.getByRole('button', { name: 'Copy citation' }).tap()
+  await expect(reader.getByText('Citation copied.')).toBeVisible()
+  const citation = await page.evaluate(() =>
+    globalThis.navigator.clipboard.readText(),
+  )
+  for (const detail of [
+    'Results',
+    'https://doi.org/10.1234/study',
+    versionId,
+    'PDF page 3',
+  ])
+    expect(citation).toContain(detail)
   await reader.getByRole('button', { name: 'Copy passage link' }).tap()
   await expect(reader.getByText('Link copied.')).toBeVisible()
   const copied = await page.evaluate(() =>
@@ -68,6 +81,33 @@ export async function openEvidence(
   ).toBeVisible()
   await thread.getByRole('link', { name: 'Page 1', exact: true }).press('Enter')
   await expect(reader.getByText('Introduction', { exact: true })).toBeVisible()
+  const find = page.getByRole('textbox', { name: 'Find in paper' })
+  await find.fill('t')
+  await find.press('Enter')
+  await expect(page.getByText('Match 1 of 3 · Page 1')).toBeVisible()
+  await page.getByRole('button', { name: 'Next match' }).tap()
+  await expect(page.getByText('Match 2 of 3 · Page 1')).toBeVisible()
+  await reader.getByRole('button', { name: 'Copy passage link' }).tap()
+  await expect(reader.getByText('Link copied.')).toBeVisible()
+  const hit = await page.evaluate(() =>
+    globalThis.navigator.clipboard.readText(),
+  )
+  expect(new URL(hit).searchParams.get('excerpt')).toBe('[8,9]')
+  const fresh = await page.context().browser().newPage()
+  try {
+    await fresh.goto(hit)
+    await expect(fresh.getByRole('combobox', { name: 'Version' })).toHaveValue(
+      versionId,
+    )
+    await expect(fresh.locator('#reader mark')).toHaveText('t')
+    expect(
+      await fresh
+        .locator('#reader mark')
+        .evaluate((node) => node.previousSibling.textContent),
+    ).toBe('Introduc')
+  } finally {
+    await fresh.close()
+  }
   await version.selectOption(latest)
   await expect(canvas).toBeVisible()
   await page.route('**/versions/*/pdf', (route) => route.abort('failed'), {
@@ -88,17 +128,26 @@ export async function openEvidence(
   await expect(thread).toBeVisible()
   await page.setViewportSize({ width: 1440, height: 960 })
   await page.getByRole('button', { name: 'Research links' }).click()
-  await page
+  await page.getByRole('button', { name: 'In this library' }).click()
+  const reference = page
     .getByRole('article')
     .filter({ hasText: 'Cited identifier · 10.1234/early' })
     .first()
-    .getByRole('button', { name: 'Open reference' })
-    .click()
+  const open = reference.getByRole('button', { name: 'Open reference' })
+  await open.click()
   await expect(
     page.getByRole('heading', { name: '10.1234/early' }),
   ).toBeVisible()
-  await page.getByRole('link', { name: 'Page 1 · Methods' }).click()
+  await page.getByRole('button', { name: 'Cited by' }).click()
   const path = page.getByRole('navigation', { name: 'Paper path' })
+  await path.getByRole('button', { name: 'A study of memory' }).click()
+  await expect(reference).toBeFocused()
+  await expect(reference).toBeInViewport()
+  await expect(
+    page.getByRole('button', { name: 'In this library' }),
+  ).toHaveAttribute('aria-pressed', 'true')
+  await open.click()
+  await page.getByRole('link', { name: 'Page 1 · Methods' }).click()
   await expect(path.getByRole('listitem')).toHaveCount(3)
   await expect(page.getByText(/Already in path at step 1/)).toBeVisible()
   await expect(

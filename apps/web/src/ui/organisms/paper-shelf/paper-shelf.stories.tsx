@@ -27,6 +27,28 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 export const Shelf: Story = {}
+export const RepeatedOnOnePage: Story = {
+  play: async ({ canvas, userEvent, args }) => {
+    await userEvent.type(canvas.getByRole('textbox'), 'THE{Enter}')
+    await expect(args.onPage).toHaveBeenLastCalledWith(1, [88, 91])
+    await userEvent.click(canvas.getByRole('button', { name: 'Next match' }))
+    await expect(args.onPage).toHaveBeenLastCalledWith(1, [128, 131])
+    await expect(canvas.getByRole('status')).toHaveTextContent(
+      /Match 2 of \d+ · Page 1/,
+    )
+    await userEvent.click(
+      canvas.getByRole('button', { name: 'Previous match' }),
+    )
+    await expect(args.onPage).toHaveBeenLastCalledWith(1, [88, 91])
+  },
+}
+export const EmptyTerm: Story = {
+  play: async ({ canvas, userEvent, args }) => {
+    await userEvent.type(canvas.getByRole('textbox'), ' {Enter}')
+    await expect(canvas.getByRole('status')).toHaveTextContent('Enter a term')
+    await expect(args.onPage).not.toHaveBeenCalled()
+  },
+}
 export const FindPages: Story = {
   play: async ({ canvas, userEvent, args }) => {
     const field = canvas.getByRole('textbox')

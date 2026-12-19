@@ -10,6 +10,7 @@ import type { ReaderLocation } from '../../reader.ts'
 import { Extract } from './extract.tsx'
 import css from './mini-pdf.module.css'
 import { Pdf } from './pdf.tsx'
+import { Share } from './share.tsx'
 
 type Props = {
   paper: Paper
@@ -129,19 +130,21 @@ export function MiniPdf({ paper, previewUrl, page, excerpt, onPage }: Props) {
         </div>
       )}
       {pdf ? (
-        <Pdf
-          url={previewUrl}
-          page={page}
-          zoom={zoom}
-          label={text || paper.title}
-          onError={onError}
-        />
+        <>
+          <Share key={page} paper={paper} page={page} />
+          <Pdf
+            url={previewUrl}
+            page={page}
+            zoom={zoom}
+            label={text || paper.title}
+            onError={onError}
+          />
+        </>
       ) : (
         <Extract
           key={highlight ?? page}
           text={text}
-          paperId={paper.paperId}
-          version={paper.versionId}
+          paper={paper}
           page={page}
           excerpt={excerpt}
           zoom={zoom}

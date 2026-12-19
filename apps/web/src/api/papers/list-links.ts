@@ -6,7 +6,8 @@ export function fetchLinks(
   paperId: string,
   direction: Query['direction'],
   cursor: Query['cursor'],
+  view: Query['view'],
   signal: AbortSignal,
 ) {
-  return readApi(listLinks, { paperId }, { direction, cursor }, signal)
+  return readApi(listLinks, { paperId }, { direction, cursor, view }, signal)
 }

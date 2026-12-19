@@ -33,3 +33,14 @@
   text-align: start;
   padding-inline: 0;
 }
+.record {
+  display: grid;
+  gap: var(--space-1);
+  padding-block: var(--space-2);
+}
+.entry:target,
+.entry:focus {
+  background: var(--accent-soft);
+  outline: 2px solid var(--accent);
+  outline-offset: var(--space-1);
+}

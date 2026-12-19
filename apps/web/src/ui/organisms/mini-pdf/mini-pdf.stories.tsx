@@ -56,7 +56,17 @@ export const Preview: Story = {
   },
 }
 export const Extract: Story = { args: { paper: revised, page: 9 } }
-export const MissingExtract: Story = { args: { paper: revised, page: 3 } }
+export const MissingExtract: Story = {
+  args: { paper: revised, page: 3 },
+  play: async ({ canvas }) => {
+    await expect(
+      canvas.getByRole('button', { name: 'Copy page link' }),
+    ).toBeVisible()
+    await expect(
+      canvas.getByRole('button', { name: 'Copy citation' }),
+    ).toBeVisible()
+  },
+}
 export const Unavailable: Story = {
   args: { previewUrl: 'data:application/pdf;base64,AA==' },
   play: async ({ canvas }) => {
@@ -79,4 +89,26 @@ export const ZoomAndRead: Story = {
     ).toBeDisabled()
   },
 }
-export const Passage: Story = { args: { page: 4, excerpt: [10, 33] } }
+export const Passage: Story = {
+  args: { page: 4, excerpt: [10, 33] },
+  play: async ({ canvas }) => {
+    await expect(
+      canvas.getByRole('button', { name: 'Copy passage link' }),
+    ).toBeVisible()
+    await expect(
+      canvas.getByRole('button', { name: 'Copy citation' }),
+    ).toBeVisible()
+    await expect(canvas.getByText(/DOI may open another version/)).toBeVisible()
+  },
+}
+export const InvalidPassage: Story = {
+  args: { page: 4, excerpt: [10, 999] },
+  play: async ({ canvas }) => {
+    await expect(
+      canvas.getByText('The selection is outside this page.'),
+    ).toBeVisible()
+    await expect(
+      canvas.getByRole('button', { name: 'Copy page link' }),
+    ).toBeVisible()
+  },
+}

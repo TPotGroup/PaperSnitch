@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { Button } from '../../atoms/button/index.tsx'
 import { Icon } from '../../atoms/icon/index.tsx'
 import { Text } from '../../atoms/text/index.tsx'
@@ -6,11 +6,13 @@ import type { Paper, Tag } from '../../data.ts'
 import { AuthorList } from '../../molecules/author-list/index.tsx'
 import { TagChip } from '../../molecules/tag-chip/index.tsx'
 import { TextField } from '../../molecules/text-field/index.tsx'
+import type { ReaderLocation } from '../../reader.ts'
 import css from './paper-shelf.module.css'
 
 type Props = {
   paper: Paper
   tags: Tag[]
+  location?: Pick<ReaderLocation, 'page' | 'excerpt'>
   onPage: (page: number, excerpt: [number, number]) => void
   onDiscussion: () => void
   onLinks: () => void
@@ -18,9 +20,22 @@ type Props = {
   linksActive?: boolean
 }
 
+function findMatches(paper: Paper, term: string) {
+  if (!term) return []
+  const pattern = new RegExp(term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'giu')
+  return paper.pages.flatMap(({ page, text }) =>
+    Array.from(text.matchAll(pattern), ({ index, 0: value }) => ({
+      page,
+      start: index,
+      end: index + value.length,
+    })),
+  )
+}
+
 export function PaperShelf({
   paper,
   tags,
+  location,
   onPage,
   onDiscussion,
   onLinks,
@@ -28,8 +43,30 @@ export function PaperShelf({
   linksActive = false,
 }: Props) {
   const [query, setQuery] = useState('')
-  const [result, setResult] = useState<{ message: string; match: boolean }>()
-  const [index, setIndex] = useState(0)
+  const hint = useId()
+  const [result, setResult] = useState<{
+    matches: ReturnType<typeof findMatches>
+    index: number
+  }>()
+  const index =
+    location && result
+      ? result.matches.findIndex(
+          ({ page, start, end }) =>
+            page === location.page &&
+            start === location.excerpt?.[0] &&
+            end === location.excerpt[1],
+        )
+      : (result?.index ?? -1)
+  const active = result?.matches[index]
+  function find(delta: number) {
+    const matches = result?.matches ?? findMatches(paper, query.trim())
+    const next = matches.length
+      ? (index + delta + matches.length) % matches.length
+      : -1
+    setResult({ matches, index: next })
+    const match = matches[next]
+    if (match) onPage(match.page, [match.start, match.end])
+  }
   return (
     <div className={css.shelf}>
       <div className={css.details}>
@@ -49,37 +86,17 @@ export function PaperShelf({
         )}
       </div>
       <form
+        role="search"
+        aria-label="Find in paper"
         className={css.search}
         onSubmit={(event) => {
           event.preventDefault()
-          const term = query.trim()
-          if (!term) {
-            setResult({ message: 'Enter a term', match: false })
-            return
-          }
-          const pattern = new RegExp(
-            term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'),
-            'iu',
-          )
-          const matches = paper.pages.flatMap(({ page, text }) => {
-            const start = text.search(pattern)
-            return start === -1 ? [] : [{ page, start }]
-          })
-          const match = matches[index]
-          if (!match) {
-            setResult({ message: 'No text match', match: false })
-            return
-          }
-          setResult({
-            match: true,
-            message: `Page ${String(match.page)} · ${String(index + 1)} of ${String(matches.length)}`,
-          })
-          setIndex((index + 1) % matches.length)
-          onPage(match.page, [match.start, match.start + term.length])
+          find(1)
         }}
       >
         <TextField
           label="Find in paper"
+          aria-describedby={hint}
           clearable
           enterKeyHint="search"
           placeholder="Search text"
@@ -88,15 +105,51 @@ export function PaperShelf({
             onClearMatch?.()
             setQuery(event.currentTarget.value)
             setResult(undefined)
-            setIndex(0)
           }}
         />
         <Button type="submit" iconOnly aria-label="Find in paper">
           <Icon name="search" />
         </Button>
-        <Text variant="caption" role="status">
-          {onClearMatch || !result?.match ? result?.message : ''}
-        </Text>
+        <div className={css.matches}>
+          <Text id={hint} variant="caption" role="status">
+            {active ? (
+              <>
+                Match {index + 1} of {result.matches.length} · Page{' '}
+                {active.page}
+              </>
+            ) : result && !result.matches.length ? (
+              query.trim() ? (
+                'No text match'
+              ) : (
+                'Enter a term'
+              )
+            ) : (
+              'Press Enter to find the next match.'
+            )}
+          </Text>
+          {active && result.matches.length > 1 && (
+            <div>
+              <Button
+                iconOnly
+                variant="quiet"
+                aria-label="Previous match"
+                onClick={() => {
+                  find(-1)
+                }}
+              >
+                <Icon name="previous" />
+              </Button>
+              <Button
+                iconOnly
+                variant="quiet"
+                aria-label="Next match"
+                type="submit"
+              >
+                <Icon name="next" />
+              </Button>
+            </div>
+          )}
+        </div>
       </form>
       <div className={css.actions}>
         <Button

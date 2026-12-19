@@ -1,5 +1,4 @@
 import { Button } from '../../atoms/button/index.tsx'
-import { Icon } from '../../atoms/icon/index.tsx'
 import { Text } from '../../atoms/text/index.tsx'
 import { Evidence } from '../../molecules/evidence/index.tsx'
 import {
@@ -8,6 +7,7 @@ import {
   type ReaderLocation,
   type Relationships,
 } from '../../reader.ts'
+import { Citations } from './citations.tsx'
 import css from './research-links.module.css'
 
 type Props = {
@@ -19,10 +19,11 @@ type Props = {
 
 export function ResearchLinks({
   location,
-  relationships: { coverage, links },
+  relationships,
   titles,
   onNavigate,
 }: Props) {
+  const { coverage, links, groups } = relationships
   const { trail = [], links: direction, paperId } = location
   const context = {
     discussion: location.discussion,
@@ -30,27 +31,41 @@ export function ResearchLinks({
     reply: location.reply,
   }
   const incoming = direction === 'incoming'
-  const citations = links.filter((item) => item.kind === 'citation')
   const analyses = links.filter((item) => item.kind === 'analysis')
   const path = [
     ...trail,
-    { paperId, version: location.version, page: location.page },
+    {
+      paperId,
+      version: location.version,
+      page: location.page,
+      excerpt: location.excerpt,
+      links: direction,
+      cursor: location.cursor,
+      library: location.library,
+    },
   ]
   const missing = coverage.filter((record) => !record.available)
   function reason(id: string) {
+    if (id === paperId)
+      return 'This record points to this paper. Check the source.'
     const index = path.findIndex((step) => step.paperId === id)
     if (index !== -1) return 'Already in path at step ' + String(index + 1)
     if (trail.length >= maxSteps) return 'Start a new path to continue.'
     return undefined
   }
-  function follow(id: string, version?: string, page?: number) {
+  function follow(rowId: string, id: string, version?: string, page?: number) {
+    const target = document.getElementById('reference-' + rowId)
+    const row = {
+      id: rowId,
+      top: Math.round(target?.getBoundingClientRect().top ?? 0),
+    }
     const next =
       id === paperId
         ? location
         : {
             paperId: id,
             links: direction,
-            trail: path,
+            trail: [...trail, { ...path[trail.length], paperId, row }],
             ...context,
           }
     onNavigate({ ...next, version, page, excerpt: undefined }, 'reader')
@@ -77,10 +92,10 @@ export function ResearchLinks({
                         {
                           ...step,
                           ...context,
-                          links: direction,
+                          links: step.links ?? direction,
                           trail: trail.slice(0, index),
                         },
-                        'research',
+                        step.row ? 'reference-' + step.row.id : 'research',
                       )
                     }}
                   >
@@ -106,7 +121,11 @@ export function ResearchLinks({
           variant={incoming ? 'secondary' : 'primary'}
           onClick={() => {
             onNavigate(
-              { ...location, links: 'outgoing', cursor: undefined },
+              {
+                ...location,
+                links: 'outgoing',
+                cursor: incoming ? undefined : location.cursor,
+              },
               'research',
             )
           }}
@@ -118,7 +137,12 @@ export function ResearchLinks({
           variant={incoming ? 'primary' : 'secondary'}
           onClick={() => {
             onNavigate(
-              { ...location, links: 'incoming', cursor: undefined },
+              {
+                ...location,
+                links: 'incoming',
+                cursor: incoming ? location.cursor : undefined,
+                library: undefined,
+              },
               'research',
             )
           }}
@@ -147,53 +171,40 @@ export function ResearchLinks({
         </details>
       )}
       <Text variant="subheading">Citation records</Text>
-      {!citations.length && (
-        <Text variant="caption">No citation records on this page.</Text>
+      {!incoming && (
+        <div className={css.options}>
+          <Button
+            variant={location.library ? 'primary' : 'secondary'}
+            aria-pressed={!!location.library}
+            onClick={() => {
+              onNavigate(
+                {
+                  ...location,
+                  library: location.library ? undefined : true,
+                  cursor: undefined,
+                },
+                'research',
+              )
+            }}
+          >
+            In this library
+          </Button>
+        </div>
       )}
-      {citations.map((citation) => {
-        const id = incoming ? citation.citingId : citation.citedId
-        const version = incoming ? citation.citingVersion : undefined
-        const unavailable = id && reason(id)
-        return (
-          <article className={css.entry} key={citation.id}>
-            {incoming && (
-              <Text variant="label">
-                {titles[citation.citingId] ?? citation.recordId}
-              </Text>
-            )}
-            <Text>
-              {citation.referenceNumber &&
-                '[' + citation.referenceNumber + '] '}
-              {citation.entry}
-            </Text>
-            <Text variant="caption">
-              {citation.source} · {citation.recordId}
-              {citation.citingVersion &&
-                ' · Version ' + citation.citingVersion.slice(0, 8)}
-            </Text>
-            {citation.citedIdentifier && (
-              <Text variant="caption">
-                Cited identifier · {citation.citedIdentifier}
-              </Text>
-            )}
-            {!id ? (
-              <Text variant="label">Unresolved reference</Text>
-            ) : unavailable ? (
-              <Text variant="label">{unavailable}</Text>
-            ) : (
-              <Button
-                variant="secondary"
-                onClick={() => {
-                  follow(id, version ?? undefined)
-                }}
-              >
-                {incoming ? 'Open citing paper' : 'Open reference'}{' '}
-                <Icon name="next" size="small" />
-              </Button>
-            )}
-          </article>
-        )
-      })}
+      {groups && (
+        <Text variant="caption">
+          {groups.totalPapers} {incoming ? 'citing' : 'referenced'}{' '}
+          {groups.totalPapers === 1 ? 'paper' : 'papers'} in this library ·
+          Results page {groups.page}
+        </Text>
+      )}
+      <Citations
+        relationships={relationships}
+        incoming={incoming}
+        titles={titles}
+        reason={reason}
+        follow={follow}
+      />
       <Text variant="subheading">Agent analyses</Text>
       {!analyses.length && (
         <Text variant="caption">No agent analyses on this page.</Text>
@@ -207,10 +218,16 @@ export function ResearchLinks({
           to,
           relation,
           explanation,
+          sources,
           discussionId,
           replyId,
         }) => (
-          <article key={id} className={css.entry}>
+          <article
+            key={id}
+            id={'reference-' + id}
+            tabIndex={-1}
+            className={css.entry}
+          >
             <Evidence
               evidence={{
                 passages: [],
@@ -220,13 +237,19 @@ export function ResearchLinks({
                     to: { ...to, paperId: toPaperId },
                     relation,
                     explanation,
+                    sources,
                   },
                 ],
               }}
               titles={titles}
               unavailable={(id) => (id === paperId ? undefined : reason(id))}
               onOpen={(passage) => {
-                follow(passage.paperId, passage.versionId, passage.firstPage)
+                follow(
+                  id,
+                  passage.paperId,
+                  passage.versionId,
+                  passage.firstPage,
+                )
               }}
             />
             <Button
