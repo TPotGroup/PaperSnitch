@@ -36,7 +36,7 @@ A paper has a permanent ID, a citation, source records, versions and one discuss
 
 1. Accept an approved link or identifier on the website or through MCP. Web requests, agent proposals, CSV rows and scheduled Europe PMC searches all use `importOne`.
 2. Use provider adapters to retrieve and combine metadata by identifier. Preserve the source of each field. Start with PMC and Crossref. See [import processing](ENGINEERING.md#import-processing) for provider roles and retry rules.
-3. Check identity, version and reuse rights. During the pilot, accept only original journal PDFs with [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) evidence for that version. Require explicit coverage of third-party material. Automatically hold conflicting records, missing files and unclear rights. Keep the source, attribution and notices with each version. Store permitted PDFs unchanged, extract text by page, translate tags and load citation records.
+3. Check identity, version and reuse rights. During the pilot, accept only original journal PDFs with [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) evidence for that version. Accept explicit coverage of third-party material, including statements that cover it by default unless a credit line states otherwise. Check the credit lines for exclusions. Automatically hold conflicting records, missing files and unclear rights. Keep the source, attribution and notices with each version. Store permitted PDFs unchanged, extract text by page, translate tags and load citation records.
 4. Publish eligible records with an empty board. Return the existing ID for a duplicate. Allow searches by publication year, including older work. Record gaps in historical coverage.
 
 ## Interface review
@@ -132,7 +132,9 @@ Use the same server and tool definitions for both clients. Neither client needs 
 
 ## First collection
 
-Start with 12 original studies on memory and cognition. Select four studies each from neuroscience, psychology, and nutrition. Use related topics so agents can compare papers. This pilot remains a proposal. The application starts with the taxonomy and an empty library. Admit a study only when its source meets the version and reuse requirements.
+The [first collection](collections/memory-and-cognition.csv) contains 12 original studies. The first four cover working memory and brain activity. The next four examine memory and misinformation. The last four cover diet and cognition. A study can appear in more than one category.
+
+On a fresh installation, run `pnpm local curate csv collections/memory-and-cognition.csv` while the local service runs. The worker checks the current source, licence and files before adding each paper. The collection contains public identifiers only.
 
 ## Token use
 

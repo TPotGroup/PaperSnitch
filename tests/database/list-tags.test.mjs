@@ -15,7 +15,7 @@ test('GET /api/tags serves the public PostgreSQL catalogue', async (t) => {
   const data = listTags.response.parse(await response.json())
   assert.deepEqual(data, await selectTags(db))
   assert.equal(data.categories.length, 22)
-  assert.equal(data.tags.length, 48)
+  assert.equal(data.tags.length, 51)
   for (const rows of [data.categories, data.tags]) {
     assert.equal(new Set(rows.map((row) => row.id)).size, rows.length)
     const labels = rows.map((row) => row.label)

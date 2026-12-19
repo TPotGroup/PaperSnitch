@@ -79,7 +79,45 @@ for (const reference of ['PMC123', '10.1234/study']) {
   })
 }
 
+const creditLineArticle = xml
+  .replace(
+    'This article and all third-party material are licensed under CC BY 4.0.',
+    'This work uses CC BY 4.0. The images or other third party material in this article are included in the article’s Creative Commons licence, unless indicated otherwise in a credit line to the material.',
+  )
+  .replace('<abstract><p>', '<abstract><sec><title>Background</title><p>. ')
+  .replace('</p></abstract>', '</p></sec></abstract>')
+
+test('accept article-wide coverage when there is no separate credit restriction', async (t) => {
+  sources(t, { article: creditLineArticle, pdf: new Response(bytes) })
+  const result = await preparePaper('PMC123')
+  assert.equal(result.status, 'ready')
+  assert.equal(
+    result.paper.abstract,
+    'Background: Results from a memory study.',
+  )
+})
+
 for (const [name, options, reason] of [
+  [
+    'an exception to article-wide coverage',
+    {
+      article: creditLineArticle.replace(
+        '</front>',
+        '</front><body><fig><attrib>© Separate owner. Reproduced with permission.</attrib></fig></body>',
+      ),
+    },
+    'unclear-exclusions',
+  ],
+  [
+    'a restriction inside the licence',
+    {
+      article: creditLineArticle.replace(
+        '</license-p>',
+        ' Figure 1 is excluded.</license-p>',
+      ),
+    },
+    'unclear-exclusions',
+  ],
   [
     'missing rights',
     { article: xml.replace(/<permissions>.*?<\/permissions>/s, '') },

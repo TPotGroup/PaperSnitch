@@ -13,8 +13,8 @@ DECLARE
 BEGIN
   ASSERT (SELECT count(*)>=1 FROM drizzle.__drizzle_migrations);
   ASSERT (SELECT count(*)=22 FROM categories);
-  ASSERT (SELECT count(*)=48 FROM tags);
-  ASSERT (SELECT count(*)=10 FROM term_mappings);
+  ASSERT (SELECT count(*)=51 FROM tags);
+  ASSERT (SELECT count(*)=27 FROM term_mappings);
   ASSERT NOT EXISTS (SELECT id FROM categories EXCEPT SELECT category_id FROM tags);
   INSERT INTO papers(title) VALUES ('Test') RETURNING id INTO paper;
   INSERT INTO paper_identifiers VALUES ('doi','example',paper);

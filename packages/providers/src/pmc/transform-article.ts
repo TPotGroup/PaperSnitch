@@ -43,6 +43,15 @@ function publicationDate(meta: JatsNode) {
   return published + '-' + day.padStart(2, '0')
 }
 
+function abstractText(node: JatsNode): string {
+  if (node.name === 'title')
+    return node.text.trim().replace(/[:.]?$/, ':') + ' '
+  if (node.name === 'p') return node.text.replace(/^[.:]\s+/u, '') + ' '
+  return node.children.length
+    ? node.children.map(abstractText).join('')
+    : node.text
+}
+
 export function transformArticle(raw: PmcArticle | PartialArticle): RecordV1 {
   const { info, sourceUrl, retrievedAt } = raw
   const metadataDoi = raw.conversionDoi ?? normalizeDoi(info.doi ?? '')
@@ -66,7 +75,8 @@ export function transformArticle(raw: PmcArticle | PartialArticle): RecordV1 {
   record.ids = ids
   const title = text(meta, 'article-title')
   const journal = text(front, 'journal-title')
-  const abstract = text(meta, 'abstract')
+  const summary = first(meta, 'abstract')
+  const abstract = summary && abstractText(summary).trim().replace(/\s+/gu, ' ')
   const published = publicationDate(meta)
   const citations = articleCitations(root)
   const authors = all(meta, 'contrib')

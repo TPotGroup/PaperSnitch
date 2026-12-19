@@ -9,3 +9,20 @@ europepmc,mesh-label,machine learning,tag,machine-learning
 pmc,keyword,neuroimaging,tag,neuroimaging
 pmc,keyword,neuroscience,category,neuroscience
 pmc,keyword,genomics,tag,genomics
+pmc,keyword,cognitive neuroscience,tag,cognitive-neuroscience
+pmc,keyword,memory,tag,memory
+pmc,keyword,working memory,tag,memory
+pmc,keyword,learning and memory,tag,memory
+pmc,keyword,memory updating,tag,memory
+pmc,keyword,spatial working memory,tag,memory
+pmc,keyword,cognition,tag,cognition
+pmc,keyword,cognitive performance,tag,cognition
+pmc,keyword,cognitive functioning,tag,cognition
+pmc,keyword,misinformation,tag,misinformation-research
+pmc,keyword,misinformation corrections,tag,misinformation-research
+pmc,keyword,fake news,tag,misinformation-research
+pmc,keyword,dietary quality,tag,dietary-patterns
+pmc,keyword,dietary index,tag,dietary-patterns
+pmc,keyword,low-carbohydrate-diet score,tag,dietary-patterns
+pmc,keyword,fruit and vegetable consumption,tag,dietary-patterns
+pmc,keyword,vitamin d,tag,vitamins

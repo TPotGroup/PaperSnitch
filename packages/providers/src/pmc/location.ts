@@ -4,8 +4,23 @@ import type { PmcArticle } from './schemas.ts'
 
 const explicitCoverage =
   /^(?:this|the) article (?:and|including) all (?:images and other )?third[- ]party materials? (?:are|is) (?:licensed under|included in) (?:the )?(?:CC BY 4\.0|Creative Commons Attribution 4\.0 International(?: Licen[cs]e)?)\.?$/i
+const creditLineCoverage =
+  /(?:^|\. )The images or other third[- ]party material in this article are included in the article['’]s Creative Commons licen[cs]e, unless indicated otherwise in a credit line to the material\./i
 const restriction =
-  /\b(?:unless|except|excluding|excluded|not included|all rights reserved|(?:used|reprinted|adapted|reproduced) (?:by|with) permission|permission (?:is )?required)\b/i
+  /\b(?:unless|except|excluding|excluded|not (?:included|covered|licensed)|all rights reserved|(?:used|reprinted|adapted|reproduced) (?:by |with )?permission|permission (?:is )?required|(?:reprinted|adapted|reproduced) from|courtesy of)\b/i
+
+function coversMaterial(statement: string, notices: string) {
+  if (explicitCoverage.test(statement)) return !restriction.test(notices)
+  if (!creditLineCoverage.test(statement)) return false
+  const remainder = notices
+    .replace(creditLineCoverage, ' ')
+    .replace(
+      /If material is not included in the article['’]s Creative Commons licen[cs]e and your intended use/i,
+      '',
+    )
+    .replace(/unless otherwise stated in a credit line to the data\./i, '')
+  return !restriction.test(remainder)
+}
 
 export function documentLocation(
   { root, info, version, sourceUrl }: PmcArticle,
@@ -22,29 +37,34 @@ export function documentLocation(
     ].filter(Boolean),
   )
   const licence = links.size === 1 ? [...links][0] : undefined
+  const paragraphs = all(license, 'license-p')
   const notices =
-    permissions?.children.map((n) => n.text.trim()).filter(Boolean) ?? []
+    permissions?.children
+      .flatMap((n) => (n === license && paragraphs.length ? paragraphs : [n]))
+      .map((n) => n.text.trim().replace(/^Open Access\s*/, 'Open Access '))
+      .filter(Boolean) ?? []
   const journalOriginal =
     !info.is_manuscript &&
     !info.is_historical_ocr &&
     root.attributes['article-type'] === 'research-article' &&
     !!record.journal
-  const paragraphs = all(license, 'license-p')
+  const credits = ['caption', 'attrib', 'fn', 'credit'].flatMap((tag) =>
+    all(root, tag).map((n) => n.text),
+  )
   const includesAllMaterial =
     info.license_code === 'CC BY' &&
     all(root, 'license').length === 1 &&
     all(root, 'permissions').length === 1 &&
-    paragraphs.length === 1 &&
-    explicitCoverage.test(
-      paragraphs[0]?.text.trim().replace(/\s+/gu, ' ') ?? '',
+    coversMaterial(
+      paragraphs
+        .map((p) => p.text)
+        .join(' ')
+        .trim()
+        .replace(/\s+/gu, ' '),
+      permissions?.text.replace(/\s+/gu, ' ') ?? '',
     ) &&
-    !restriction.test(
-      [
-        permissions?.text,
-        ...['caption', 'attrib', 'fn', 'credit'].flatMap((tag) =>
-          all(root, tag).map((n) => n.text),
-        ),
-      ].join(' '),
+    !credits.some(
+      (credit) => restriction.test(credit) || /©|\bcopyright\b/i.test(credit),
     )
   return {
     version,

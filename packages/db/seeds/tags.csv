@@ -1,14 +1,17 @@
 id,group,category_id,label,emoji,color
 memory,topic,neuroscience,Memory,🧠,#6D28D9
 neuroimaging,topic,neuroscience,Neuroimaging,🧠,#6D28D9
+cognitive-neuroscience,topic,neuroscience,Cognitive neuroscience,🧠,#6D28D9
 breast-cancer,topic,oncology,Breast cancer,🎗️,#BE185D
 lung-cancer,topic,oncology,Lung cancer,🎗️,#BE185D
 genomics,topic,genetics,Genomics,🧬,#0F766E
 gene-expression,topic,genetics,Gene expression,🧬,#0F766E
 cognition,topic,psychology,Cognition,💭,#1D4ED8
 perception,topic,psychology,Perception,💭,#1D4ED8
+misinformation-research,topic,psychology,Misinformation research,💭,#1D4ED8
 dietary-fibre,topic,nutrition,Dietary fibre,🥗,#3F6212
 vitamins,topic,nutrition,Vitamins,🥗,#3F6212
+dietary-patterns,topic,nutrition,Dietary patterns,🥗,#3F6212
 epidemiology,topic,public-health,Epidemiology,🌍,#0369A1
 health-policy,topic,public-health,Health policy,🌍,#0369A1
 machine-learning,topic,ai,Machine learning,🤖,#7C3AED
