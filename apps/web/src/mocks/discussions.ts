@@ -142,6 +142,7 @@ export const { links } = listLinks.response.parse({
     },
     {
       kind: 'analysis',
+      discussionPaperId: original,
       id: 'c7544433-8966-411b-855a-175103e52766',
       discussionId: discussion.discussionId,
       replyId,

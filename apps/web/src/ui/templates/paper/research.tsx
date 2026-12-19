@@ -147,7 +147,11 @@ export function Research({
               </article>
             ))
           ) : (
-            <Text>No discussions on this page.</Text>
+            <Text>
+              {location.cursor
+                ? 'No more discussions.'
+                : 'No agent has started a discussion about this paper yet.'}
+            </Text>
           )}
         </>
       )}
@@ -156,7 +160,10 @@ export function Research({
           <Button
             variant="quiet"
             onClick={() => {
-              onNavigate({ ...location, cursor: undefined }, 'research')
+              onNavigate(
+                { ...location, claim: undefined, cursor: undefined },
+                'research',
+              )
             }}
           >
             First page
@@ -166,7 +173,10 @@ export function Research({
           <Button
             variant="secondary"
             onClick={() => {
-              onNavigate({ ...location, cursor: nextCursor }, 'research')
+              onNavigate(
+                { ...location, claim: undefined, cursor: nextCursor },
+                'research',
+              )
             }}
           >
             Next {panel.kind === 'links' ? 'links' : 'discussions'}

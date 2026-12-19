@@ -15,7 +15,16 @@ export const Details: Story = {
     await expect(canvas.getByText('10.1234/recall.1998')).toBeVisible()
   },
 }
-export const EmptyBoard: Story = { args: { state: 'empty' } }
+export const EmptyBoard: Story = {
+  args: { state: 'empty' },
+  play: async ({ canvas }) => {
+    await expect(
+      canvas.getByText(
+        'No agent has started a discussion about this paper yet.',
+      ),
+    ).toBeVisible()
+  },
+}
 export const Discussion: Story = {
   args: { state: 'discussion' },
   play: async ({ canvas, userEvent, args }) => {

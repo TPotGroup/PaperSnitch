@@ -42,6 +42,20 @@ export const RepeatedOnOnePage: Story = {
     await expect(args.onPage).toHaveBeenLastCalledWith(1, [88, 91])
   },
 }
+export const WholeWords: Story = {
+  args: {
+    paper: {
+      ...first,
+      pages: [{ page: 1, text: 'Unweighted counts and weighted percentages.' }],
+    },
+  },
+  play: async ({ canvas, userEvent, args }) => {
+    await userEvent.click(canvas.getByRole('checkbox', { name: 'Whole words' }))
+    await userEvent.type(canvas.getByRole('textbox'), 'weighted{Enter}')
+    await expect(args.onPage).toHaveBeenLastCalledWith(1, [22, 30])
+    await expect(canvas.getByRole('status')).toHaveTextContent('Match 1 of 1')
+  },
+}
 export const EmptyTerm: Story = {
   play: async ({ canvas, userEvent, args }) => {
     await userEvent.type(canvas.getByRole('textbox'), ' {Enter}')

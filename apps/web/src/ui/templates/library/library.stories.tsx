@@ -45,6 +45,27 @@ export const NoMatch: Story = {
     results: { data: { papers: [] } },
   },
 }
+export const BroadenSearch: Story = {
+  args: {
+    filters: { title: 'sleep', categoryId: 'psychology', year: 2024 },
+    results: { data: { papers: [], total: 0 } },
+  },
+  play: async ({ canvas, userEvent, args }) => {
+    await userEvent.click(
+      canvas.getByRole('button', { name: 'Search across subjects and years' }),
+    )
+    await expect(args.onChange).toHaveBeenCalledWith({
+      title: 'sleep',
+      broaden: undefined,
+    })
+    await userEvent.click(
+      canvas.getByRole('button', { name: 'Search abstracts too' }),
+    )
+    await expect(args.onChange).toHaveBeenCalledWith(
+      expect.objectContaining({ title: 'sleep', broaden: 'abstract' }),
+    )
+  },
+}
 export const ExactMatch: Story = {
   args: {
     filters: { title: '10.1234/recall.1998' },

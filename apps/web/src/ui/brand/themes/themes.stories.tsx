@@ -70,6 +70,11 @@ function Specimen({
         ))}
       </div>
       <PaperShelf
+        searchLabel={
+          theme === 'FolioDark'
+            ? 'Find in paper in Folio Dark'
+            : 'Find in paper in Folio'
+        }
         paper={first}
         onClearMatch={() => {
           setDetail(first.abstract)

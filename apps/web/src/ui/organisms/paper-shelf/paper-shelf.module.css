@@ -49,6 +49,20 @@
   flex-wrap: wrap;
   min-height: var(--control-height);
 }
+.alternative {
+  grid-column: 1/-1;
+}
+.whole {
+  display: inline-flex;
+  gap: var(--space-1);
+  align-items: center;
+  font-size: var(--caption-size);
+  cursor: pointer;
+}
+.whole input {
+  accent-color: var(--accent);
+  margin: 0;
+}
 .matches > div {
   display: flex;
   margin-inline-start: auto;

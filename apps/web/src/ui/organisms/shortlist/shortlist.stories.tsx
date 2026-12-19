@@ -60,3 +60,32 @@ export const Incomplete: Story = {
     ).toBeVisible()
   },
 }
+
+export const ComparePassages: Story = {
+  args: {
+    expanded: true,
+    entries: [4, 7].map((page) => ({
+      ...item,
+      id: String(page),
+      page,
+      href: '/papers/one?page=' + String(page) + '#reader',
+      citation: {
+        data:
+          (page === 4 ? '“Protocol.” ' : '“Outcome.” ') +
+          text +
+          ' PDF page ' +
+          String(page) +
+          '.',
+      },
+    })),
+  },
+  play: async ({ canvas, userEvent, args }) => {
+    await expect(
+      canvas.getByRole('link', { name: 'Open passage · page 4' }),
+    ).toBeVisible()
+    await userEvent.click(canvas.getByRole('button', { name: 'Download text' }))
+    await expect(args.onDownload).toHaveBeenCalledWith(
+      expect.stringMatching(/Protocol[\s\S]+Outcome/),
+    )
+  },
+}

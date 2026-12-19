@@ -112,3 +112,39 @@ export const InvalidPassage: Story = {
     ).toBeVisible()
   },
 }
+
+export const KeepPassage: Story = {
+  args: {
+    previewUrl,
+    page: 4,
+    excerpt: [10, 33],
+    onSave: fn(() => true),
+    onSelection: fn(),
+  },
+  play: async ({ canvas, userEvent, args }) => {
+    await userEvent.click(canvas.getByRole('button', { name: 'Show PDF' }))
+    await expect(
+      canvas.getByRole('button', { name: 'Copy passage link' }),
+    ).toBeVisible()
+    await expect(
+      canvas.getByRole('link', { name: /Open PDF/ }),
+    ).toHaveAttribute('href', previewUrl + '#page=4')
+    await userEvent.click(canvas.getByRole('button', { name: 'Save passage' }))
+    await expect(args.onSave).toHaveBeenCalledWith(
+      first,
+      4,
+      [10, 33],
+      expect.any(String),
+    )
+    await expect(
+      canvas.getByRole('link', { name: 'Review shortlist' }),
+    ).toHaveAttribute('href', '/library#shortlist')
+    await expect(
+      canvas.getByRole('link', { name: 'Ask about this passage' }),
+    ).toHaveAttribute('href', '#ask')
+    await userEvent.click(canvas.getByRole('button', { name: 'Show text' }))
+    await expect(
+      canvas.getByRole('button', { name: 'Copy passage link' }),
+    ).toBeVisible()
+  },
+}

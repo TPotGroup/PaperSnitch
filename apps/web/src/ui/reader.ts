@@ -21,6 +21,8 @@ const source = z.object({
 })
 const linkState = {
   links: listLinks.query.shape.direction.optional(),
+  impact: z.boolean().optional(),
+  claim: listLinks.query.shape.claim,
   cursor: listLinks.query.shape.cursor,
   library: z.boolean().optional(),
   row: z.object({ id: z.uuid(), top: z.int() }).optional(),

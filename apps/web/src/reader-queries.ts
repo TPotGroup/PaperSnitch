@@ -10,26 +10,32 @@ export function useResearch({
   paperId,
   links,
   library,
+  impact,
+  claim,
   cursor,
   discussion,
 }: ReaderLocation): Panel {
+  const view: Parameters<typeof fetchLinks>[1]['view'] =
+    impact && links === 'incoming' ? 'impact' : library ? 'library' : 'papers'
+  const filters = links
+    ? {
+        direction: links,
+        cursor,
+        view,
+        claim: view === 'impact' ? claim : undefined,
+      }
+    : undefined
   const result = useQuery({
-    queryKey: links
-      ? ['links', paperId, links, cursor, library]
+    queryKey: filters
+      ? ['links', paperId, filters]
       : discussion
         ? ['thread', discussion]
         : ['discussions', paperId, cursor],
     queryFn: async ({ signal }): Promise<Panel> => {
-      if (links)
+      if (filters)
         return {
           kind: 'links',
-          relationships: await fetchLinks(
-            paperId,
-            links,
-            cursor,
-            library ? 'library' : 'papers',
-            signal,
-          ),
+          relationships: await fetchLinks(paperId, filters, signal),
         }
       if (discussion)
         return {
@@ -55,7 +61,9 @@ export function useResearch({
 function relatedPapers(panel: Panel) {
   if (panel.kind === 'links')
     return panel.relationships.links.flatMap((link) =>
-      link.kind === 'citation' ? [] : [link.fromPaperId, link.toPaperId],
+      link.kind === 'citation' || link.trace
+        ? []
+        : [link.fromPaperId, link.toPaperId],
     )
   if (panel.kind !== 'discussion') return []
   const { discussion, replies } = panel.thread

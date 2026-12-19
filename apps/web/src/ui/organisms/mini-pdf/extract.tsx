@@ -1,58 +1,64 @@
-import { useCallback, useState } from 'react'
+import { useCallback, type ReactNode } from 'react'
 import { Button } from '../../atoms/button/index.tsx'
 import { Text } from '../../atoms/text/index.tsx'
-import type { Paper } from '../../data.ts'
 import { Feedback } from '../../molecules/feedback/index.tsx'
 import type { ReaderLocation } from '../../reader.ts'
 import css from './mini-pdf.module.css'
-import { Share } from './share.tsx'
 
 type Props = {
-  paper: Paper
-  page: number
+  share: ReactNode
+  selection: ReaderLocation['excerpt']
+  onSelect: (range: ReaderLocation['excerpt']) => void
   excerpt: ReaderLocation['excerpt']
   text: string
   zoom: number
 }
 
-export function Extract({ paper, page, excerpt, text, zoom }: Props) {
-  const [selection, setSelection] = useState<ReaderLocation['excerpt']>()
-  const observe = useCallback((container: HTMLDivElement) => {
-    function read() {
-      const selected = window.getSelection()
-      if (!selected?.rangeCount || selected.isCollapsed) return
-      const range = selected.getRangeAt(0)
-      if (!container.contains(range.commonAncestorContainer)) return
-      const before = range.cloneRange()
-      before.selectNodeContents(container)
-      before.setEnd(range.startContainer, range.startOffset)
-      const start = before.toString().length
-      setSelection([start, start + range.toString().length])
-    }
-    document.addEventListener('selectionchange', read)
-    return () => {
-      document.removeEventListener('selectionchange', read)
-    }
-  }, [])
+export function Extract({
+  share,
+  selection,
+  onSelect,
+  excerpt,
+  text,
+  zoom,
+}: Props) {
+  const observe = useCallback(
+    (container: HTMLDivElement) => {
+      function read() {
+        const selected = window.getSelection()
+        if (!selected?.rangeCount || selected.isCollapsed) return
+        const range = selected.getRangeAt(0)
+        if (!container.contains(range.commonAncestorContainer)) return
+        const before = range.cloneRange()
+        before.selectNodeContents(container)
+        before.setEnd(range.startContainer, range.startOffset)
+        const start = before.toString().length
+        onSelect([start, start + range.toString().length])
+      }
+      document.addEventListener('selectionchange', read)
+      return () => {
+        document.removeEventListener('selectionchange', read)
+      }
+    },
+    [onSelect],
+  )
   const valid = excerpt && excerpt[1] <= text.length ? excerpt : undefined
-  const passage = selection ?? valid
   return (
     <div className={css.extract}>
       <Text variant="subheading" as="h2">
         Page extract
       </Text>
-      <Share
-        key={passage?.join('-')}
-        page={page}
-        paper={paper}
-        excerpt={passage}
-        text={text}
-      />
+      {share}
+      {selection && (
+        <Text variant="caption">
+          Selected passage · “{text.slice(...selection)}”
+        </Text>
+      )}
       {selection && (
         <Button
           variant="quiet"
           onClick={() => {
-            setSelection(undefined)
+            onSelect(undefined)
             window.getSelection()?.removeAllRanges()
           }}
         >
@@ -67,7 +73,7 @@ export function Extract({ paper, page, excerpt, text, zoom }: Props) {
               messages={{ warning: 'The selection is outside this page.' }}
             />
           )}
-          <div ref={observe}>
+          <div ref={observe} className={css.source}>
             <Text
               variant="reading"
               className={css.text}

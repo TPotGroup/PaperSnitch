@@ -75,6 +75,12 @@ export function Library({
   const tags = 'data' in catalogue ? catalogue.data.tags : []
   const ref = reference.safeParse(filters.title).data
   const data = 'data' in results ? results.data : undefined
+  const subject =
+    'data' in catalogue
+      ? catalogue.data.categories.find((c) => c.id === filters.categoryId)
+          ?.label
+      : undefined
+  const limited = filters.year || filters.categoryId || filters.tagIds?.length
   const filtered =
     filters.title ||
     filters.year ||
@@ -85,8 +91,9 @@ export function Library({
       <div className={css.intro}>
         <Text variant="title">Paper library</Text>
         <Text>
-          Read the original papers, check the evidence and follow discussions
-          between research agents.
+          Search the papers in this library. Subject counts reflect our
+          collection. Open a paper to check a passage, ask a question or trace a
+          claim.
         </Text>
       </div>
       <div className={css.panel}>
@@ -133,14 +140,76 @@ export function Library({
                   : 'No papers on this page.'}
               </Text>
               <Text>
-                {filtered
-                  ? ref
-                    ? 'Remove other filters or check the reference before importing.'
-                    : filters.broaden
-                      ? 'Try fewer words or remove a filter.'
-                      : 'Try “Also search abstracts” or remove a filter.'
-                  : 'Use a DOI or PMC ID to add a paper to the library.'}
+                {ref
+                  ? 'No match for this identifier with the current filters.'
+                  : filtered
+                    ? 'We found no papers in this library' +
+                      (subject ? ' under ' + subject : '') +
+                      (filters.year ? ' from ' + String(filters.year) : '') +
+                      (filters.title
+                        ? ' matching “' +
+                          filters.title +
+                          '”' +
+                          (filters.broaden
+                            ? ' in titles, authors or abstracts'
+                            : ' in titles or authors')
+                        : '') +
+                      (filters.tagIds?.length
+                        ? ' with all selected tags'
+                        : '') +
+                      '.'
+                    : 'Use a DOI or PMC ID to add a paper to the library.'}
               </Text>
+              <div className={css.actions}>
+                {limited && (
+                  <Button
+                    variant="secondary"
+                    onClick={() => {
+                      onChange({
+                        title: filters.title,
+                        broaden: filters.broaden,
+                      })
+                    }}
+                  >
+                    Search across subjects and years
+                  </Button>
+                )}
+                {filters.title && !ref && !filters.broaden && (
+                  <Button
+                    variant="secondary"
+                    onClick={() => {
+                      onChange({
+                        ...filters,
+                        cursor: undefined,
+                        broaden: 'abstract',
+                      })
+                    }}
+                  >
+                    Search abstracts too
+                  </Button>
+                )}
+              </div>
+              {filtered && (
+                <>
+                  <Text>
+                    Other studies may exist outside the library. To import a
+                    paper, use its DOI or PMC ID. A preprint link or a private
+                    PDF alone cannot be imported.
+                  </Text>
+                  <Link
+                    newTab
+                    href={
+                      'https://pmc.ncbi.nlm.nih.gov/' +
+                      (filters.title
+                        ? '?term=' + encodeURIComponent(filters.title)
+                        : '')
+                    }
+                  >
+                    Search PubMed Central
+                    {filters.title ? ' for “' + filters.title + '”' : ''}
+                  </Link>
+                </>
+              )}
             </div>
           ) : (
             results.data.papers.map((paper) => (

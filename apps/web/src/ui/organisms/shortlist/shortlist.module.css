@@ -13,7 +13,14 @@
   gap: var(--space-3);
   padding-bottom: var(--space-4);
 }
+.entries {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
+  gap: var(--space-4);
+}
 .entry {
+  align-content: start;
+  overflow-wrap: anywhere;
   display: flex;
   align-items: baseline;
   justify-content: space-between;
@@ -23,7 +30,7 @@
   padding-top: var(--space-3);
 }
 .entry > p {
-  flex: 1 1 26rem;
+  flex: 1 1 100%;
   white-space: pre-wrap;
 }
 .options {

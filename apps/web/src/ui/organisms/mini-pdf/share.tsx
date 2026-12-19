@@ -8,14 +8,23 @@ import type { Paper } from '../../data.ts'
 import { pageUrl, type ReaderLocation } from '../../reader.ts'
 import css from './mini-pdf.module.css'
 
+export type SavePassage = (
+  paper: Paper,
+  page: number,
+  excerpt: [number, number],
+  quotation: string,
+) => boolean
 type Props = {
   paper: Paper
   page: number
   excerpt?: ReaderLocation['excerpt']
-  text?: string
+  text: string
+  onSave?: SavePassage | undefined
+  canAsk: boolean
 }
 
-export function Share({ paper, page, excerpt, text }: Props) {
+export function Share({ paper, page, excerpt, text, onSave, canAsk }: Props) {
+  const [saved, setSaved] = useState<boolean>()
   const [message, setMessage] = useState<string>()
   const href = pageUrl({
     paperId: paper.paperId,
@@ -28,7 +37,7 @@ export function Share({ paper, page, excerpt, text }: Props) {
   const citation = formatCitation(
     paper,
     page,
-    excerpt && text?.slice(...excerpt),
+    excerpt && text.slice(...excerpt),
   )
   async function copy(kind: 'link' | 'citation') {
     try {
@@ -67,6 +76,31 @@ export function Share({ paper, page, excerpt, text }: Props) {
         >
           <Icon name="citation" size="small" /> Copy citation
         </Button>
+        {excerpt && onSave && (
+          <Button
+            variant="secondary"
+            onClick={() => {
+              setSaved(onSave(paper, page, excerpt, text.slice(...excerpt)))
+            }}
+          >
+            <Icon name="save" size="small" />
+            Save passage
+          </Button>
+        )}
+        {canAsk && (
+          <Link href="#ask">Ask about this {excerpt ? 'passage' : 'page'}</Link>
+        )}
+        {saved === true && (
+          <Text role="status" variant="caption">
+            Saved in this tab.{' '}
+            <Link href="/library#shortlist">Review shortlist</Link>
+          </Text>
+        )}
+        {saved === false && (
+          <Text role="status" variant="caption">
+            Could not save in this tab. Copy the citation instead.
+          </Text>
+        )}
         <Text role="status" variant="caption">
           {message === 'link' ? (
             <>

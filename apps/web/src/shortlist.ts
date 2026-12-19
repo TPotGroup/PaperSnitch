@@ -1,12 +1,18 @@
-import { paperId, paperTitle, versionId } from '@papersnitch/contracts'
+import {
+  pageNumber,
+  paperId,
+  paperTitle,
+  versionId,
+} from '@papersnitch/contracts'
 import { useQueries } from '@tanstack/react-query'
 import { useState } from 'react'
 import { z } from 'zod'
 import { fetchPaperDetails } from './api/papers/get-paper.ts'
 import { result } from './result.ts'
 import { formatCitation, searchContext } from './ui/citation.ts'
-import type { Catalogue, LibraryPaper } from './ui/data.ts'
+import type { Catalogue, LibraryPaper, Paper } from './ui/data.ts'
 import type { Filters } from './ui/organisms/library-filters/index.tsx'
+import { pageUrl } from './ui/reader.ts'
 
 const key = 'papersnitch:shortlist'
 const selection = z.strictObject({
@@ -14,6 +20,13 @@ const selection = z.strictObject({
   versionId,
   title: paperTitle,
   context: z.string(),
+  passage: z
+    .strictObject({
+      page: pageNumber,
+      excerpt: z.tuple([z.int().nonnegative(), z.int().positive()]),
+      quotation: z.string(),
+    })
+    .optional(),
 })
 type Selection = z.infer<typeof selection>
 
@@ -24,6 +37,36 @@ function restore(): Selection[] {
       .parse(JSON.parse(sessionStorage.getItem(key) ?? '[]'))
   } catch {
     return []
+  }
+}
+
+function selectionId(item: Selection) {
+  return item.passage
+    ? [item.versionId, item.passage.page, ...item.passage.excerpt].join('/')
+    : item.versionId
+}
+
+export function savePassage(
+  { paperId, versionId, title }: Paper,
+  page: number,
+  excerpt: [number, number],
+  quotation: string,
+) {
+  const item = {
+    paperId,
+    versionId,
+    title,
+    context: 'Saved from the reader',
+    passage: { page, excerpt, quotation },
+  }
+  const items = restore()
+  if (items.some((other) => selectionId(other) === selectionId(item)))
+    return true
+  try {
+    sessionStorage.setItem(key, JSON.stringify([...items, item]))
+    return true
+  } catch {
+    return false
   }
 }
 
@@ -40,22 +83,47 @@ export function useShortlist(filters: Filters, catalogue?: Catalogue) {
       setStored(false)
     }
   }
+  const versions = [
+    ...new Map(items.map((item) => [item.versionId, item])).values(),
+  ]
   const requests = useQueries({
-    queries: items.map((item) => ({
+    queries: versions.map((item) => ({
       queryKey: ['paperDetails', item.paperId, item.versionId],
       queryFn: ({ signal }: { signal: AbortSignal }) =>
         fetchPaperDetails(item.paperId, signal, item.versionId),
-      select: (paper: Awaited<ReturnType<typeof fetchPaperDetails>>) =>
-        formatCitation(paper),
       staleTime: Infinity,
     })),
   })
-  const entries = items.map((item, i) => ({
-    id: item.versionId,
-    title: item.title,
-    context: item.context,
-    citation: requests[i] ? result(requests[i]) : { loading: true as const },
-  }))
+  const byVersion = new Map(
+    versions.map((item, i) => [item.versionId, requests[i]]),
+  )
+  const entries = items.map((item) => {
+    const { paperId, versionId, title, context, passage } = item
+    const query = byVersion.get(versionId)
+    const details = query ? result(query) : { loading: true as const }
+    return {
+      id: selectionId(item),
+      title,
+      context,
+      page: passage?.page,
+      href: pageUrl({
+        paperId,
+        version: versionId,
+        page: passage?.page,
+        excerpt: passage?.excerpt,
+      }),
+      citation:
+        'data' in details
+          ? {
+              data: formatCitation(
+                details.data,
+                passage?.page,
+                passage?.quotation,
+              ),
+            }
+          : details,
+    }
+  })
   return {
     entries,
     stored,
@@ -72,7 +140,7 @@ export function useShortlist(filters: Filters, catalogue?: Catalogue) {
         ])
     },
     onRemove: (id: string) => {
-      update(items.filter((item) => item.versionId !== id))
+      update(items.filter((item) => selectionId(item) !== id))
     },
   }
 }

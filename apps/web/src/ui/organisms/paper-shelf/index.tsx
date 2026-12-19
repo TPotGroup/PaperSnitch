@@ -17,12 +17,19 @@ type Props = {
   onDiscussion: () => void
   onLinks: () => void
   onClearMatch: (() => void) | undefined
+  searchLabel?: string
   linksActive?: boolean
 }
 
-function findMatches(paper: Paper, term: string) {
+function findMatches(paper: Paper, term: string, whole: boolean) {
   if (!term) return []
-  const pattern = new RegExp(term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'giu')
+  const literal = term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  const pattern = new RegExp(
+    whole
+      ? `(?<![\\p{L}\\p{N}\\p{M}_])${literal}(?![\\p{L}\\p{N}\\p{M}_])`
+      : literal,
+    'giu',
+  )
   return paper.pages.flatMap(({ page, text }) =>
     Array.from(text.matchAll(pattern), ({ index, 0: value }) => ({
       page,
@@ -40,9 +47,11 @@ export function PaperShelf({
   onDiscussion,
   onLinks,
   onClearMatch,
+  searchLabel = 'Find in paper',
   linksActive = false,
 }: Props) {
   const [query, setQuery] = useState('')
+  const [whole, setWhole] = useState(false)
   const hint = useId()
   const [result, setResult] = useState<{
     matches: ReturnType<typeof findMatches>
@@ -59,7 +68,7 @@ export function PaperShelf({
       : (result?.index ?? -1)
   const active = result?.matches[index]
   function find(delta: number) {
-    const matches = result?.matches ?? findMatches(paper, query.trim())
+    const matches = result?.matches ?? findMatches(paper, query.trim(), whole)
     const next = matches.length
       ? (index + delta + matches.length) % matches.length
       : -1
@@ -87,7 +96,7 @@ export function PaperShelf({
       </div>
       <form
         role="search"
-        aria-label="Find in paper"
+        aria-label={searchLabel}
         className={css.search}
         onSubmit={(event) => {
           event.preventDefault()
@@ -111,6 +120,23 @@ export function PaperShelf({
           <Icon name="search" />
         </Button>
         <div className={css.matches}>
+          <label className={css.whole}>
+            <input
+              type="checkbox"
+              checked={whole}
+              onChange={(event) => {
+                const next = event.currentTarget.checked
+                setWhole(next)
+                if (!result) return
+                const matches = findMatches(paper, query.trim(), next)
+                setResult({ matches, index: 0 })
+                const hit = matches[0]
+                if (hit) onPage(hit.page, [hit.start, hit.end])
+                else onClearMatch?.()
+              }}
+            />
+            Whole words
+          </label>
           <Text id={hint} variant="caption" role="status">
             {active ? (
               <>
@@ -150,6 +176,14 @@ export function PaperShelf({
             </div>
           )}
         </div>
+        {result && !result.matches.length && query.trim() && (
+          <Text variant="caption" className={css.alternative}>
+            {whole
+              ? 'Turn off Whole words to match parts of words.'
+              : 'Try a shorter term or another word ending.'}{' '}
+            Check the PDF if the text is incomplete.
+          </Text>
+        )}
       </form>
       <div className={css.actions}>
         <Button

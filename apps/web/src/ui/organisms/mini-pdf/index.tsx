@@ -10,9 +10,11 @@ import type { ReaderLocation } from '../../reader.ts'
 import { Extract } from './extract.tsx'
 import css from './mini-pdf.module.css'
 import { Pdf } from './pdf.tsx'
-import { Share } from './share.tsx'
+import { Share, type SavePassage } from './share.tsx'
 
 type Props = {
+  onSave?: SavePassage | undefined
+  onSelection?: ((range: ReaderLocation['excerpt']) => void) | undefined
   paper: Paper
   previewUrl?: string | undefined
   page: number
@@ -20,13 +22,24 @@ type Props = {
   onPage: (page: number) => void
 }
 
-export function MiniPdf({ paper, previewUrl, page, excerpt, onPage }: Props) {
+export function MiniPdf({
+  paper,
+  previewUrl,
+  page,
+  excerpt,
+  onPage,
+  onSave,
+  onSelection,
+}: Props) {
   const [zoom, setZoom] = useState(100)
   const [showText, setText] = useState(!!excerpt)
   const highlight = excerpt && [page, ...excerpt].join('-')
-  const [previous, setPrevious] = useState(highlight)
-  if (highlight !== previous) {
-    setPrevious(highlight)
+  const key = highlight ?? page
+  const [selection, setSelection] = useState<ReaderLocation['excerpt']>()
+  const [previous, setPrevious] = useState(key)
+  if (key !== previous) {
+    setPrevious(key)
+    setSelection(undefined)
     if (highlight) setText(true)
   }
   const [failed, setFailed] = useState(false)
@@ -34,6 +47,26 @@ export function MiniPdf({ paper, previewUrl, page, excerpt, onPage }: Props) {
     setFailed(true)
   }, [])
   const text = paper.pages.find((p) => p.page === page)?.text ?? ''
+  const valid = excerpt && excerpt[1] <= text.length ? excerpt : undefined
+  const passage = selection ?? valid
+  const share = (
+    <Share
+      key={[page, ...(passage ?? [])].join('-')}
+      paper={paper}
+      page={page}
+      text={text}
+      excerpt={passage}
+      onSave={onSave}
+      canAsk={!!onSelection}
+    />
+  )
+  const select = useCallback(
+    (range: ReaderLocation['excerpt']) => {
+      setSelection(range)
+      onSelection?.(range)
+    },
+    [onSelection],
+  )
   const pdf = previewUrl && !failed && !showText
   return (
     <div className={css.preview} role="group" aria-label="Document preview">
@@ -131,7 +164,12 @@ export function MiniPdf({ paper, previewUrl, page, excerpt, onPage }: Props) {
       )}
       {pdf ? (
         <>
-          <Share key={page} paper={paper} page={page} />
+          {share}
+          {passage && (
+            <Text variant="caption">
+              Selected on page {page} · “{text.slice(...passage)}”
+            </Text>
+          )}
           <Pdf
             url={previewUrl}
             page={page}
@@ -142,10 +180,11 @@ export function MiniPdf({ paper, previewUrl, page, excerpt, onPage }: Props) {
         </>
       ) : (
         <Extract
-          key={highlight ?? page}
+          key={key}
           text={text}
-          paper={paper}
-          page={page}
+          selection={selection}
+          onSelect={select}
+          share={share}
           excerpt={excerpt}
           zoom={zoom}
         />
@@ -157,7 +196,7 @@ export function MiniPdf({ paper, previewUrl, page, excerpt, onPage }: Props) {
         </Text>
         {previewUrl && (
           <Text variant="caption">
-            <Link href={previewUrl} newTab>
+            <Link href={previewUrl + '#page=' + String(page)} newTab>
               Open PDF
             </Link>
           </Text>

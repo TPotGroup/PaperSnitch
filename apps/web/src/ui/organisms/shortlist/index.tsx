@@ -1,6 +1,7 @@
 import { useState, type Ref } from 'react'
 import { Button } from '../../atoms/button/index.tsx'
 import { Icon } from '../../atoms/icon/index.tsx'
+import { Link } from '../../atoms/link/index.tsx'
 import { Text } from '../../atoms/text/index.tsx'
 import type { Result } from '../../data.ts'
 import { LoadState } from '../../molecules/load-state/index.tsx'
@@ -9,6 +10,8 @@ import css from './shortlist.module.css'
 type Entry = {
   id: string
   title: string
+  href?: string | undefined
+  page?: number | undefined
   citation: Result<string>
   context: string
 }
@@ -20,6 +23,7 @@ type Props = {
   onCopy: (text: string) => Promise<void>
   onDownload: (text: string) => void
   stored: boolean
+  expanded?: boolean | undefined
 }
 
 export function Shortlist({
@@ -29,6 +33,7 @@ export function Shortlist({
   onCopy,
   onDownload,
   stored,
+  expanded,
 }: Props) {
   const [approved, setApproved] = useState<string>()
   const selection = JSON.stringify(
@@ -46,7 +51,7 @@ export function Shortlist({
   const ready = preview.every(Boolean)
   const text = preview.join('\n\n')
   return (
-    <details ref={ref} className={css.panel}>
+    <details id="shortlist" open={expanded} ref={ref} className={css.panel}>
       <summary>
         <Icon name="save" /> Review shortlist ({entries.length})
       </summary>
@@ -70,29 +75,36 @@ export function Shortlist({
             Include search terms and filters for each paper
           </Text>
         </label>
-        {entries.map(({ id, title, citation }, index) => (
-          <div key={id} className={css.entry}>
-            {'data' in citation ? (
-              <Text>{preview[index]}</Text>
-            ) : (
-              <LoadState
-                subject={'the citation for ' + title}
-                onRetry={'retry' in citation ? citation.retry : undefined}
-              />
-            )}
-            <Button
-              variant="quiet"
-              aria-label={'Remove ' + title}
-              onClick={() => {
-                onRemove(id)
-                setApproved(undefined)
-                show(undefined)
-              }}
-            >
-              <Icon name="clear" /> Remove
-            </Button>
-          </div>
-        ))}
+        <div className={css.entries}>
+          {entries.map(({ id, title, citation, href, page }, index) => (
+            <div key={id} className={css.entry}>
+              {'data' in citation ? (
+                <Text>{preview[index]}</Text>
+              ) : (
+                <LoadState
+                  subject={'the citation for ' + title}
+                  onRetry={'retry' in citation ? citation.retry : undefined}
+                />
+              )}
+              {href && (
+                <Link href={href}>
+                  {page ? 'Open passage · page ' + String(page) : 'Open paper'}
+                </Link>
+              )}
+              <Button
+                variant="quiet"
+                aria-label={'Remove ' + title}
+                onClick={() => {
+                  onRemove(id)
+                  setApproved(undefined)
+                  show(undefined)
+                }}
+              >
+                <Icon name="clear" /> Remove
+              </Button>
+            </div>
+          ))}
+        </div>
         <div className={css.options}>
           <Button
             disabled={!ready}

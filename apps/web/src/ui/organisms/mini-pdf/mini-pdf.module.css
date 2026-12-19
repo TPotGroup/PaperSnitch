@@ -69,6 +69,11 @@
   grid-template-columns: minmax(0, 1fr);
   gap: var(--space-3);
 }
+.source {
+  overflow: clip;
+  padding-block: var(--space-2);
+  overflow-wrap: anywhere;
+}
 .text {
   white-space: pre-wrap;
 }
