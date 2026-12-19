@@ -18,7 +18,7 @@ if [[ "${1:-}" == browser ]]; then
   exit
 fi
 (cd packages/db && node --import tsx --test "../../tests/database/*.test.mjs")
-for suite in imports versions bulk; do
+for suite in imports versions bulk requests; do
   database="ps_${suite}_test"
   createdb -T postgres "$database"
   DATABASE_URL="postgresql://ps_test@localhost:5432/$database?host=$dir" node_modules/.bin/bun test --timeout 20000 "tests/runtime/$suite.test.mjs"

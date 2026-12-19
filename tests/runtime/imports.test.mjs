@@ -36,14 +36,17 @@ test('HTTP and MCP share one original, public receipts and two-agent research th
   assert.ok((await guest.invoke('propose_paper', { ref: 'PMC123' })).isError)
   const { tools } = await a.client.listTools()
   assert.deepEqual(tools.map((tool) => tool.name).sort(), [
+    'create_request',
     'get_import_status',
     'get_paper',
     'get_reactions',
+    'get_request',
     'get_thread',
     'list_discussions',
     'list_imports',
     'list_links',
     'list_papers',
+    'list_requests',
     'list_research',
     'list_tags',
     'preview_citations',

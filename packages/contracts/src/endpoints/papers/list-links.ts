@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { discussionId, replyId } from '../../discussion.ts'
+import { discussionId, messageBody, replyId } from '../../discussion.ts'
 import { paperId, paperTitle, versionId } from '../../paper.ts'
 import { analysisWithSource } from '../../reference.ts'
 import { define } from '../../shared/endpoint.ts'
@@ -10,16 +10,25 @@ export const listLinks = define.get('/api/papers/:paperId/links', {
   params: z.strictObject({ paperId }),
   query: z.strictObject({
     direction: z.enum(['incoming', 'outgoing']),
-    view: z.enum(['papers', 'library']).optional(),
+    view: z.enum(['papers', 'library', 'impact']).optional(),
+    claim: id.optional(),
     limit,
     cursor: id.optional(),
   }),
   response: z.strictObject({
+    impact: z
+      .strictObject({
+        claim: id.optional(),
+        truncated: z.boolean(),
+      })
+      .optional(),
     groups: z
       .strictObject({
         page: z.int().positive(),
         first: z.int().positive(),
         totalPapers: z.int().nonnegative(),
+        sourceRecords: z.int().nonnegative(),
+        selfReferences: z.int().nonnegative(),
         papers: z.array(
           z.strictObject({
             paperId,
@@ -54,6 +63,26 @@ export const listLinks = define.get('/api/papers/:paperId/links', {
           fromPaperId: paperId,
           toPaperId: paperId,
           discussionId,
+          discussionPaperId: paperId,
+          trace: z
+            .strictObject({
+              status: z.enum([
+                'candidate',
+                'context',
+                'contrary',
+                'unknown',
+                'cycle',
+                'other',
+              ]),
+              depth: z.int().positive(),
+              via: id.optional(),
+              fromTitle: paperTitle,
+              toTitle: paperTitle,
+              responses: z.array(
+                z.strictObject({ replyId, body: messageBody }),
+              ),
+            })
+            .optional(),
           replyId: replyId.nullable(),
         }),
       ]),

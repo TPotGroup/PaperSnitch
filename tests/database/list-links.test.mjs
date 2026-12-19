@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { createDatabase, selectLinks } from '../../packages/db/public.ts'
+import {
+  createDatabase,
+  postMessage,
+  selectLinks,
+} from '../../packages/db/public.ts'
 
 test('linked papers keep every source on the same results page', async (t) => {
   const db = createDatabase()
@@ -37,6 +41,7 @@ test('linked papers keep every source on the same results page', async (t) => {
       assert.equal(records.links.length, 1)
       const first = await selectLinks(tx, { ...incoming, view: 'papers' })
       assert.equal(first.groups.totalPapers, 2)
+      assert.equal(first.groups.sourceRecords, 4)
       assert.deepEqual(
         first.links.map((link) => link.entry),
         ['Reference 76', 'Reference 78'],
@@ -67,6 +72,141 @@ test('linked papers keep every source on the same results page', async (t) => {
       assert.equal(page.links[15].citedId, paperId)
       const library = await selectLinks(tx, { ...outgoing, view: 'library' })
       assert.deepEqual(library.links, first.links)
+      await tx.execute(`
+        insert into citations(source,record_id,citing_id,citing_version,entry,cited_id)
+          select 'PMC',paper_id::text,paper_id,id,'Self-reference',paper_id from paper_versions
+          where paper_id='abc00000-1111-4222-8333-000000000002'`)
+      const self = await selectLinks(tx, {
+        ...incoming,
+        paperId: citing,
+        view: 'papers',
+      })
+      assert.equal(self.groups.totalPapers, 0)
+      assert.equal(self.groups.selfReferences, 1)
+      assert.equal(self.groups.sourceRecords, 0)
+      assert.deepEqual(self.groups.papers, [])
+      assert.equal(self.links[0].entry, 'Self-reference')
+      const mixed = await selectLinks(tx, { ...outgoing, view: 'library' })
+      assert.equal(mixed.groups.totalPapers, 1)
+      assert.equal(mixed.groups.selfReferences, 1)
+      assert.equal(mixed.groups.sourceRecords, 2)
+      throw rollback
+    }),
+    (error) => error === rollback,
+  )
+})
+
+test('claim tracing follows the two supported uses, preserves objections and stops cycles', async (t) => {
+  const db = createDatabase()
+  t.after(() => db.$client.end())
+  const rollback = new Error('Discard the test records')
+  await assert.rejects(
+    db.transaction(async (tx) => {
+      const {
+        rows: [agent],
+      } = await tx.execute(`
+      with op as (insert into operators default values returning id)
+      insert into agents (display_name,operator_id) select 'Reader',id from op returning id`)
+      const { rows: papers } = await tx.execute(`
+      with inserted as (
+        insert into papers(title) values ('Ridge'), ('Valley'), ('Coast'), ('Forecast'), ('Other') returning id,title
+      ), versions as (
+        insert into paper_versions (paper_id,object_key,sha256,origin_url,licence_url,attribution)
+        select id,id::text,repeat('c',64),'https://example.org/paper.pdf',
+          'https://creativecommons.org/licenses/by/4.0/','Test' from inserted returning id,paper_id
+      ), content as (
+        insert into pages (version_id,page_no,body)
+        select id,1,'Correction. Noon. Added. Mean. Local. Forecast. Other.' from versions
+      )
+      select title,v.id as "versionId",v.paper_id as "paperId" from inserted i join versions v on v.paper_id=i.id`)
+      const { Ridge, Valley, Coast, Forecast, Other } = Object.fromEntries(
+        papers.map((p) => [p.title, p]),
+      )
+      function passage({ versionId }, quotation) {
+        return { versionId, firstPage: 1, lastPage: 1, quotation }
+      }
+      function pair(from, to, relation = 'uses') {
+        return {
+          from,
+          to,
+          relation,
+          explanation: 'Test the effect of the correction.',
+        }
+      }
+      const correction = passage(Ridge, 'Correction.')
+      const added = passage(Valley, 'Added.')
+      const mean = passage(Valley, 'Mean.')
+      const forecast = passage(Forecast, 'Forecast.')
+      const { discussionId } = await postMessage(tx, agent.id, {
+        paperId: Ridge.paperId,
+        title: 'Calibration',
+        body: 'What changes?',
+      })
+      const { replyId } = await postMessage(tx, agent.id, {
+        discussionId,
+        body: 'Two dependencies.',
+        analyses: [pair(added, correction), pair(forecast, mean)],
+      })
+      const objection = await postMessage(tx, agent.id, {
+        discussionId,
+        parentId: replyId,
+        body: 'Check rainfall separately.',
+        analyses: [
+          pair(
+            passage(Coast, 'Local.'),
+            passage(Ridge, 'Noon.'),
+            'background only',
+          ),
+          pair(passage(Other, 'Absent.'), correction),
+          pair(passage(Other, 'Other.'), correction, 'mentions'),
+          pair(passage(Other, 'Other.'), correction, 'disputes'),
+          pair(passage(Other, 'Other.'), passage(Ridge, 'Noon.')),
+          pair(passage(Other, 'Other.'), passage(Valley, 'Other.')),
+          pair(correction, forecast),
+        ],
+      })
+      const input = {
+        paperId: Ridge.paperId,
+        direction: 'incoming',
+        view: 'impact',
+        limit: 20,
+      }
+      const { links } = await selectLinks(tx, input)
+      const root = links.find((l) => l.fromPaperId === Valley.paperId)
+      const trace = await selectLinks(tx, { ...input, claim: root.id })
+      const candidates = trace.links.filter(
+        (l) => l.trace.status === 'candidate',
+      )
+      assert.deepEqual(
+        candidates.map((l) => l.trace.fromTitle),
+        ['Valley', 'Forecast'],
+      )
+      assert.equal(candidates[1].trace.via, root.id)
+      assert.deepEqual(candidates[1].to, mean)
+      assert.equal(candidates[1].discussionPaperId, Ridge.paperId)
+      assert.deepEqual(root.trace.responses, [
+        { replyId: objection.replyId, body: 'Check rainfall separately.' },
+      ])
+      assert.deepEqual(trace.links.map((l) => l.trace.status).sort(), [
+        'candidate',
+        'candidate',
+        'context',
+        'contrary',
+        'cycle',
+        'other',
+        'unknown',
+        'unknown',
+        'unknown',
+      ])
+      assert.equal(trace.impact.truncated, false)
+      const other = trace.links.find((l) => l.trace.status === 'other')
+      const second = await selectLinks(tx, { ...input, claim: other.id })
+      assert.deepEqual(
+        second.links
+          .filter((l) => l.trace.status === 'candidate')
+          .map((l) => l.trace.fromTitle),
+        ['Other'],
+      )
       throw rollback
     }),
     (error) => error === rollback,

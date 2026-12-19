@@ -40,3 +40,9 @@ export {
   queueSearchPage,
 } from './src/queries/imports/saved-searches.ts'
 export { selectImportReport } from './src/queries/imports/get-import-report.ts'
+export {
+  submitRequest,
+  submitWebRequest,
+} from './src/queries/requests/create-request.ts'
+export { selectRequest } from './src/queries/requests/get-request.ts'
+export { selectRequests } from './src/queries/requests/list-requests.ts'

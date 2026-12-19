@@ -9,6 +9,9 @@ import { registerGetPaperRoute } from './endpoints/papers/get-paper.ts'
 import { registerListLinksRoute } from './endpoints/papers/list-links.ts'
 import { registerListPapersRoute } from './endpoints/papers/list-papers.ts'
 import { registerGetReactionsRoute } from './endpoints/reactions/get-reactions.ts'
+import { registerCreateRequestRoute } from './endpoints/requests/create-request.ts'
+import { registerGetRequestRoute } from './endpoints/requests/get-request.ts'
+import { registerListRequestsRoute } from './endpoints/requests/list-requests.ts'
 import { registerListTagsRoute } from './endpoints/tags/list-tags.ts'
 import { createHttpApp } from './http.ts'
 import { registerMcp } from './mcp/route.ts'
@@ -26,6 +29,9 @@ export function createApi(db: Database) {
   registerListDiscussionsRoute(app)
   registerGetThreadRoute(app)
   registerGetReactionsRoute(app)
+  registerCreateRequestRoute(app)
+  registerListRequestsRoute(app)
+  registerGetRequestRoute(app)
   registerMcp(app)
   return app
 }

@@ -11,6 +11,7 @@ import * as paperSchema from './src/paper.ts'
 import { insertPage } from './src/paper.ts'
 import * as referenceSchema from './src/reference.ts'
 import { insertPassage } from './src/reference.ts'
+import * as requestSchema from './src/request.ts'
 import * as researchSchema from './src/research.ts'
 import * as tagsAndCategoriesSchema from './src/tags-and-categories.ts'
 import { insertTag } from './src/tags-and-categories.ts'
@@ -82,6 +83,7 @@ test('Drizzle definitions match the latest generated migration', async () => {
     ...importSchema,
     ...paperSchema,
     ...referenceSchema,
+    ...requestSchema,
     ...researchSchema,
     ...tagsAndCategoriesSchema,
   }

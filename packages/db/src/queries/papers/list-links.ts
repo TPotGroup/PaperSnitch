@@ -2,14 +2,24 @@ import { listLinks } from '@papersnitch/contracts'
 import { sql } from 'drizzle-orm'
 import type { Database } from '../../connection/database.ts'
 import { analysisJson } from '../discussions/passages.ts'
+import { traceImpact } from './trace-impact.ts'
 
 type Input = ReturnType<typeof listLinks.params.parse> &
   ReturnType<typeof listLinks.query.parse>
 
-export async function selectLinks(
-  db: Database,
-  { paperId, direction, cursor, limit, view }: Input,
-) {
+const analysis = sql`${analysisJson} || jsonb_build_object('kind','analysis','id',r.id,
+        'fromPaperId',fv.paper_id,'toPaperId',tv.paper_id,'discussionPaperId',d.paper_id,
+        'discussionId',d.id,'replyId',m.reply_id)`
+const assertions = sql`from relationship_assertions r
+      join passages f on f.id=r.from_passage join passages t on t.id=r.to_passage
+      join paper_versions fv on fv.id=f.version_id join paper_versions tv on tv.id=t.version_id
+      join message_passages m on m.message_key=r.message_key and m.passage_id=r.from_passage
+      left join replies b on b.id=m.reply_id
+      join discussions d on d.id=coalesce(m.discussion_id,b.discussion_id)`
+
+export async function selectLinks(db: Database, input: Input) {
+  const { paperId, direction, cursor, limit, view } = input
+  if (view === 'impact') return traceImpact(db, input, analysis, assertions)
   const outgoing = direction === 'outgoing'
   const target = sql`coalesce(c.cited_id,i.paper_id)`
   const { rows } = await db.execute(sql`
@@ -26,13 +36,8 @@ export async function selectLinks(
       where ${outgoing ? sql`c.citing_id` : target}=${paperId}
         ${view === 'library' ? sql`and ${target} is not null` : sql.empty()}
       union all
-      select r.id,null,null,${analysisJson} || jsonb_build_object('kind','analysis','id',r.id,
-        'fromPaperId',fv.paper_id,'toPaperId',tv.paper_id,
-        'discussionId',coalesce(m.discussion_id,b.discussion_id),'replyId',m.reply_id)
-      from relationship_assertions r join passages f on f.id=r.from_passage join passages t on t.id=r.to_passage
-      join paper_versions fv on fv.id=f.version_id join paper_versions tv on tv.id=t.version_id
-      join message_passages m on m.message_key=r.message_key and m.passage_id=r.from_passage
-      left join replies b on b.id=m.reply_id
+      select r.id,null,null,${analysis}
+      ${assertions}
       where ${outgoing ? sql`fv.paper_id` : sql`tv.paper_id`}=${paperId}`
   if (view) {
     // Order each resolved paper by its first record. Keep each unresolved
@@ -41,6 +46,8 @@ export async function selectLinks(
       id: string
       first: number
       total: number
+      sources: number
+      self: number
       records: unknown[]
       paper: unknown
     }>(sql`
@@ -51,10 +58,12 @@ export async function selectLinks(
         from items group by related, case when related is null then id end
       ), numbered as (
         select *, (row_number() over (order by id))::int as first,
-          (count(related) over ())::int as total
+          (count(*) filter(where related<>${paperId}) over ())::int as total,
+          coalesce(sum(jsonb_array_length(records)) filter(where related<>${paperId}) over (),0)::int as sources,
+          coalesce(sum(jsonb_array_length(records)) filter(where related=${paperId}) over (),0)::int as self
         from grouped
       )
-      select g.id, g.first, g.total, g.records, detail.paper
+      select g.id, g.first, g.total, g.sources, g.self, g.records, detail.paper
       from numbered g
       left join lateral (
         select jsonb_build_object('paperId',p.id,'versionId',v.id,
@@ -63,7 +72,7 @@ export async function selectLinks(
           'year',coalesce(substring(v.evidence #>> '{paper,published}' from '^[0-9]{4}')::int, extract(year from p.published_on)::int)
         ) as paper
         from papers p join paper_versions v on v.paper_id=p.id
-        where p.id=g.related
+        where p.id=g.related and p.id<>${paperId}
         order by (v.id=any(g.versions)) desc nulls last, v.created_at desc, v.id desc limit 1
       ) detail on true
       ${cursor ? sql`where g.id>${cursor}` : sql.empty()}
@@ -76,6 +85,8 @@ export async function selectLinks(
         page: Math.floor((first - 1) / limit) + 1,
         first,
         totalPapers: page[0]?.total ?? 0,
+        sourceRecords: page[0]?.sources ?? 0,
+        selfReferences: page[0]?.self ?? 0,
         papers: page.flatMap(({ paper }) => (paper ? [paper] : [])),
       },
       links: page.flatMap(({ records }) => records),

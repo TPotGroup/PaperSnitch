@@ -70,3 +70,10 @@ export {
   listResearch,
 } from './src/research.ts'
 export { getDocument } from './src/endpoints/papers/get-document.ts'
+export { createRequest } from './src/endpoints/requests/create-request.ts'
+export {
+  getRequest,
+  type ResearchRequest,
+} from './src/endpoints/requests/get-request.ts'
+export { listRequests } from './src/endpoints/requests/list-requests.ts'
+export { question, requestId } from './src/request.ts'

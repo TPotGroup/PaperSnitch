@@ -46,6 +46,9 @@ export function browserLinks(origin: string) {
         (replyId ? '&reply=' + replyId + '#' + replyId : '#research'),
     )
   }
+  function request({ requestId }: { requestId: string }) {
+    return link('Open request', '/requests?request=' + requestId)
+  }
   function receipt(item: { jobId: string; ref: string; paperId?: string }) {
     return [
       link('Import status for ' + item.ref, '/imports?job=' + item.jobId),
@@ -103,7 +106,7 @@ export function browserLinks(origin: string) {
       ? [...new Set(pages)].map((page) => paper(item, page))
       : [paper(item)]
   }
-  return { paper, message, thread, document, references, receipt }
+  return { paper, message, thread, document, references, receipt, request }
 }
 
 function unique(links: BrowserLink[]) {

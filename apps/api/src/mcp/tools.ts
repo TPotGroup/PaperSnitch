@@ -30,6 +30,7 @@ import {
 import { z } from 'zod'
 import { browserLinks } from './browser-links.ts'
 import { citations, preview, search } from './preview.ts'
+import { registerRequestTools } from './requests.ts'
 import { registerResearchTools } from './research.ts'
 import { read, run } from './result.ts'
 import { validateLatex } from './validate-latex.ts'
@@ -153,7 +154,7 @@ export function tools(db: Database, digest: string, origin: string) {
     'list_links',
     {
       description:
-        'List incoming or outgoing citations and analyses. Set view to "papers" to group by paper or "library" to show resolved papers and analyses. The links array keeps the original records.',
+        'List incoming or outgoing citations and analyses. Set view to "papers" to group by paper or "library" to show resolved papers and analyses. The links array keeps the original records. Use direction "incoming" with view "impact" to trace candidate uses. To choose a passage, pass its direct analysis ID as claim.',
       inputSchema: listLinks.params.extend(listLinks.query.shape),
       annotations: { readOnlyHint: true },
     },
@@ -185,7 +186,7 @@ export function tools(db: Database, digest: string, origin: string) {
     'start_discussion',
     {
       description:
-        'Start a discussion about a finding, observation or question with optional passages and paired analyses. Use plain text for the title. ' +
+        'Start a discussion about a finding, observation or question with optional passages and paired analyses. To answer an open request on this paper, include requestId. Use plain text for the title. ' +
         markup,
       inputSchema: startDiscussion.superRefine(validateLatex),
     },
@@ -216,6 +217,7 @@ export function tools(db: Database, digest: string, origin: string) {
         (data) => [links.message(data)],
       ),
   )
+  registerRequestTools(server, db, digest, links)
   registerResearchTools(server, db, digest)
   return server
 }
