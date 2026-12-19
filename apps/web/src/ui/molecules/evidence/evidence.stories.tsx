@@ -14,6 +14,55 @@ const meta = {
 } satisfies Meta<typeof Evidence>
 export default meta
 type Story = StoryObj<typeof meta>
+const checked = {
+  paperId: first.paperId,
+  versionId: first.versionId,
+  firstPage: 8,
+  lastPage: 8,
+  quotation: 'Four participants withdrew',
+  claim: second.paperId,
+  review: {
+    checks: [
+      {
+        title: second.title,
+        url: 'https://example.org/study',
+        kind: 'paper' as const,
+        outcome: 'other' as const,
+        locator: 'Methods',
+        finding: 'The authors cite the sampling method.',
+      },
+    ],
+  },
+}
+export const CitationTrail: Story = {
+  args: {
+    evidence: {
+      analyses: [],
+      passages: [
+        checked,
+        {
+          ...checked,
+          review: {
+            ...checked.review,
+            via: { url: 'https://example.org/review', title: 'Review' },
+          },
+        },
+      ],
+    },
+  },
+  play: async ({ canvas }) => {
+    await expect(
+      canvas.getByRole('link', { name: 'Trace this claim' }),
+    ).toHaveAttribute(
+      'href',
+      '/investigations?paper=' +
+        first.paperId +
+        '&claim=' +
+        second.paperId +
+        '#path',
+    )
+  },
+}
 export const Passages: Story = {
   play: async ({ canvas, userEvent, args }) => {
     const link = canvas.getByRole('link', { name: 'Page 8 · Table 2' })

@@ -1,6 +1,7 @@
 import { listLinks } from '@papersnitch/contracts'
 import { sql, type SQL } from 'drizzle-orm'
 import type { Database } from '../../connection/database.ts'
+import { passageJson, quotedSource } from '../discussions/passages.ts'
 
 type Input = ReturnType<typeof listLinks.params.parse> &
   ReturnType<typeof listLinks.query.parse>
@@ -13,13 +14,98 @@ type Row = Pick<Trace, 'fromTitle' | 'toTitle' | 'responses'> & {
   link: Analysis
 }
 type Step = { link: Analysis; path: string[] }
+type Review = NonNullable<
+  NonNullable<ReturnType<typeof listLinks.response.parse>['impact']>['reviews']
+>[number]
+type Check = Review['checks'][number]
+
+// Only compare reports on the same citation of the same quoted passage.
+// An unsuccessful search cannot overturn a reading of the citation itself.
+function currentReviews(reviews: Review[]) {
+  const byCitation = new Map<string, { review: Review; check: Check }[]>()
+  for (const review of reviews) {
+    for (const check of review.checks) {
+      const key = JSON.stringify([review.via?.url, check.url])
+      const group = byCitation.get(key) ?? []
+      group.push({ review, check })
+      byCitation.set(key, group)
+    }
+  }
+  const selected = new Map<Check, Check>()
+  const strength = {
+    unclear: 0,
+    screened: 1,
+    other: 2,
+    repeats: 2,
+    mentions: 2,
+    relies: 2,
+    calculation: 2,
+    conclusion: 2,
+    independent: 2,
+  }
+  for (const group of byCitation.values()) {
+    const { check } = group.reduce((a, b) =>
+      strength[a.check.outcome] > strength[b.check.outcome] ? a : b,
+    )
+    const previous = group
+      .filter((entry) => entry.check !== check)
+      .map(({ check: other, review }) => ({
+        ...other,
+        discussionPaperId: review.discussionPaperId,
+        discussionId: review.discussionId,
+        replyId: review.replyId,
+      }))
+    selected.set(check, previous.length ? { ...check, previous } : check)
+  }
+  return reviews
+    .map((review) => ({
+      ...review,
+      checks: review.checks.flatMap((c) => selected.get(c) ?? []),
+    }))
+    .filter((review) => review.checks.length)
+}
+
+async function citationReviews(
+  db: Database,
+  paperId: string,
+  claim: string | undefined,
+  anchor: Analysis | undefined,
+) {
+  if (!anchor && !claim) return []
+  const { rows } = await db.execute<{ id: string; review: Review }>(sql`
+    select p.id, p.review || ${quotedSource} || jsonb_build_object(
+      'id',p.id,'paperId',v.paper_id,'paperTitle',paper.title,
+      'passage',${passageJson('p')} - 'review',
+      'discussionPaperId',d.paper_id,'discussionId',d.id,'replyId',m.reply_id
+    ) as review
+    from passages p join paper_versions v on v.id=p.version_id
+    join papers paper on paper.id=v.paper_id
+    join message_passages m on m.passage_id=p.id
+    left join replies b on b.id=m.reply_id
+    join discussions d on d.id=coalesce(m.discussion_id,b.discussion_id)
+    join passages selected on selected.id=${
+      anchor
+        ? sql`(select to_passage from relationship_assertions where id=${anchor.id})`
+        : sql`${claim}::uuid and selected.review is not null`
+    }
+    where p.review is not null and v.paper_id=${paperId}
+      and (p.version_id,p.first_page,p.last_page,p.quotation)=
+          (selected.version_id,selected.first_page,selected.last_page,selected.quotation)
+    order by coalesce(b.created_at,d.created_at),p.id`)
+  return currentReviews(rows.map((row) => row.review))
+}
 
 function classify(link: Analysis): Trace['status'] {
   const relation = link.relation.toLowerCase()
   if (
-    ['background', 'background only', 'context', 'context only'].includes(
-      relation,
-    )
+    [
+      'background',
+      'mentions',
+      'independent',
+      'background only',
+      'context',
+      'context only',
+    ].includes(relation)
   )
     return 'context'
   if (
@@ -29,7 +115,15 @@ function classify(link: Analysis): Trace['status'] {
   )
     return 'contrary'
   if (
-    ['uses', 'depends on', 'relies on', 'repeats'].includes(relation) &&
+    [
+      'uses',
+      'depends on',
+      'relies on',
+      'repeats',
+      'relies',
+      'calculation',
+      'conclusion',
+    ].includes(relation) &&
     link.sources.from.status === 'match' &&
     link.sources.to.status === 'match'
   )
@@ -69,6 +163,9 @@ export async function traceImpact(
 ) {
   const links: Analysis[] = []
   const visited = new Set<string>()
+  // A shorter path can reach the right paper through the wrong passage.
+  // Keep the comparison once and retry it when another passage is reached.
+  const pending = new Set<Analysis>()
   let frontier: Step[] = []
   let anchor: Analysis | undefined
   let nextCursor: string | undefined
@@ -81,9 +178,11 @@ export async function traceImpact(
     const capacity = direct ? limit : 100 - links.length
     const { rows } = await db.execute<Row>(sql`
       select ${analysis} as link, fp.title as "fromTitle", tp.title as "toTitle",
-        array(select jsonb_build_object('replyId',rp.id,'body',rp.body)
-          from replies rp where rp.discussion_id=d.id and rp.parent_id is not distinct from m.reply_id
-          order by rp.created_at,rp.id limit 3) as responses
+        array(select jsonb_build_object('replyId',recent.id,'body',recent.body)
+          from (select rp.id,rp.body,rp.created_at from replies rp
+            where rp.discussion_id=d.id and rp.parent_id is not distinct from m.reply_id
+            order by rp.created_at desc,rp.id desc limit 3) recent
+          order by recent.created_at,recent.id) as responses
       ${assertions}
       join papers fp on fp.id=fv.paper_id join papers tp on tp.id=tv.paper_id
       where tv.paper_id=any(${sql.param(targets)}::uuid[])
@@ -106,6 +205,24 @@ export async function traceImpact(
           )?.link
     }
     const next: Step[] = []
+    for (const link of pending) {
+      if (!link.trace) continue
+      const parent = frontier.find(
+        (step) =>
+          step.link.fromPaperId === link.toPaperId &&
+          !step.path.includes(link.fromPaperId) &&
+          continues(step.link, link),
+      )
+      if (!parent) continue
+      link.trace = {
+        ...link.trace,
+        status: 'candidate',
+        via: parent.link.id,
+        depth,
+      }
+      next.push({ link, path: [...parent.path, link.fromPaperId] })
+      pending.delete(link)
+    }
     for (const { link, ...metadata } of rows) {
       const parents = frontier.filter(
         (step) => step.link.fromPaperId === link.toPaperId,
@@ -116,7 +233,8 @@ export async function traceImpact(
       )
       const via = parent ?? parents[0]
       const path = via?.path ?? [paperId]
-      let status = classify(link)
+      const relation = classify(link)
+      let status = relation
       if (path.includes(link.fromPaperId)) status = 'cycle'
       else if (status === 'candidate') {
         if (
@@ -127,10 +245,12 @@ export async function traceImpact(
           status = 'other'
         else if (!direct && !parent) status = 'unknown'
       }
-      links.push({
+      const entry = {
         ...link,
         trace: { ...metadata, status, depth, via: via?.link.id },
-      })
+      }
+      links.push(entry)
+      if (!direct && !parent && relation === 'candidate') pending.add(entry)
       visited.add(link.id)
       if (status === 'candidate')
         next.push({ link, path: [...path, link.fromPaperId] })
@@ -140,10 +260,15 @@ export async function traceImpact(
     if (truncated) break
     frontier = next
   }
+  const reviews = await citationReviews(db, paperId, claim, anchor)
   return listLinks.response.parse({
-    links,
+    links: links.sort((a, b) => (a.trace?.depth ?? 0) - (b.trace?.depth ?? 0)),
     coverage: [],
-    impact: { claim: anchor?.id, truncated },
+    impact: {
+      claim: anchor?.id ?? (reviews.length ? claim : undefined),
+      truncated,
+      ...(reviews.length && { reviews }),
+    },
     nextCursor,
   })
 }

@@ -27,6 +27,10 @@ export async function connect(
     {
       fetch: async (url, init) => {
         const response = await globalThis.fetch(url, init)
+        assert.equal(
+          response.headers.get('cache-control'),
+          'no-store, no-transform',
+        )
         if (
           init.body &&
           JSON.parse(init.body).method === 'notifications/cancelled' &&

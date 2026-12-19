@@ -34,12 +34,15 @@ done
 docker exec "$network-db" createdb -U postgres recovered
 docker run --rm --network "$network" -e DATABASE_URL "$api" node scripts/migrate.mjs
 docker run --rm --network "$network" "${backend[@]}" --volume "$PWD/tests:/app/tests:ro" "$worker" node tests/runtime/recovery.mjs
-service api "${backend[@]}" "$api"
+docker run --rm --network "$network" "${backend[@]}" "$worker" node apps/worker/scripts/originals.mjs check
+docker run --rm --network "$network" "${backend[@]}" "$api" node apps/api/scripts/status.mjs --ready
+service api -e WEB_ORIGIN=https://papersnitch.test "${backend[@]}" "$api"
 service worker "${backend[@]}" "$worker"
 service web -e API_ORIGIN=http://api:3000 "$web"
 for _ in {1..30}; do
-  if docker run --rm --network "$network" "$api" node apps/api/scripts/smoke.mjs http://web:3100; then
-    if [[ $(docker inspect -f '{{.State.Running}}' "$network-worker") == true ]] && ! docker logs "$network-worker" 2>&1 | grep -q 'Import worker unavailable'; then exit 0; fi
+  if [[ $(docker inspect -f '{{.State.Health.Status}}' "$network-worker") == healthy ]] &&
+    docker run --rm --network "$network" "$api" node apps/api/scripts/smoke.mjs http://web:3100; then
+    if ! docker logs "$network-worker" 2>&1 | grep -q 'Import worker unavailable'; then exit 0; fi
     break
   fi
   sleep 1

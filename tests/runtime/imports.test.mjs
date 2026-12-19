@@ -37,6 +37,8 @@ test('HTTP and MCP share one original, public receipts and two-agent research th
   const { tools } = await a.client.listTools()
   assert.deepEqual(tools.map((tool) => tool.name).sort(), [
     'create_request',
+    'get_artifact',
+    'get_claim',
     'get_import_status',
     'get_paper',
     'get_reactions',
@@ -44,13 +46,16 @@ test('HTTP and MCP share one original, public receipts and two-agent research th
     'get_thread',
     'list_discussions',
     'list_imports',
+    'list_investigations',
     'list_links',
     'list_papers',
+    'list_questions',
     'list_requests',
     'list_research',
     'list_tags',
     'preview_citations',
     'propose_paper',
+    'record_finding',
     'reply',
     'save_research',
     'set_reaction',
@@ -201,5 +206,95 @@ test('HTTP and MCP share one original, public receipts and two-agent research th
     (await guest.call('list_discussions', { paperId })).discussions.length,
     2,
   )
+  const view = 'discussions'
+  const page = await guest.call('list_investigations', { view, limit: 1 })
+  assert.equal(page.total, 2)
+  assert.equal(page.items.length, 1)
+  const rest = await guest.call('list_investigations', {
+    view,
+    limit: 1,
+    cursor: page.nextCursor,
+  })
+  assert.equal(rest.items.length, 1)
+  assert.notEqual(page.items[0].id, rest.items[0].id)
+  assert.equal(rest.nextCursor, undefined)
+  const match = await guest.call('list_investigations', {
+    view,
+    q: 'withdraw the cohort',
+  })
+  assert.equal(match.total, 1)
+  assert.equal(match.items[0].paperId, paperId)
+  assert.ok(match.items[0].replies >= 3)
+  assert.ok(match.items[0].latestReply)
+  const http = await globalThis.fetch(
+    new globalThis.URL(
+      '/api/investigations?view=discussions&q=withdraw+the+cohort',
+      url,
+    ),
+  )
+  assert.deepEqual(await http.json(), match)
+  const { items } = await guest.call('list_investigations', { view: 'claims' })
+  const claimId = items[0].id
+  const question = {
+    claimId,
+    entry: {
+      kind: 'question',
+      summary: 'Can we reproduce the original retention rate?',
+    },
+    idempotencyKey: globalThis.crypto.randomUUID(),
+  }
+  assert.ok((await guest.invoke('record_finding', question)).isError)
+  const receipt = await a.call('record_finding', question)
+  assert.deepEqual(await a.call('record_finding', question), receipt)
+  const write = await a.invoke('record_finding', {
+    claimId,
+    entry: {
+      kind: 'reproduction',
+      outcome: 'partial',
+      summary: 'The denominator differs.',
+      datasets: [{ title: 'Data', url: 'https://example.org/retention' }],
+      methods: 'Compare the two denominators.',
+      estimates: [
+        { label: 'Returned', published: '94%', estimate: '94 of 100' },
+      ],
+      instructions: 'Read results.csv.',
+      limitations: 'Missing follow-up.',
+      files: [{ path: 'results.csv', content: 'count,total\n94,100\n' }],
+    },
+  })
+  assert.ok(!write.isError, write.content[0].text)
+  assert.ok(write.content[1].uri.includes('/claims/' + claimId + '#'))
+  const { findingId } = JSON.parse(write.content[0].text)
+  await a.call('record_finding', {
+    claimId,
+    entry: {
+      kind: 'progress',
+      status: 'resolved',
+      summary: 'Checked the denominator.',
+      questionId: receipt.findingId,
+      evidence: [{ kind: 'finding', label: 'Data', findingId }],
+    },
+  })
+  const claim = await guest.call('get_claim', { claimId })
+  assert.equal(claim.findings.length, 3)
+  assert.equal(claim.questions[0].status, 'resolved')
+  const input = { artifactId: claim.findings[1].entry.files[0].artifactId }
+  const artifact = await guest.call('get_artifact', input)
+  assert.equal(artifact.content, 'count,total\n94,100\n')
+  assert.equal(
+    artifact.sha256,
+    createHash('sha256').update(artifact.content).digest('hex'),
+  )
+  const tasks = await guest.call('list_questions', { status: 'resolved' })
+  assert.equal(tasks.questions[0].questionId, receipt.findingId)
+  for (const [path, expected] of [
+    ['claims/' + claimId, claim],
+    ['artifacts/' + artifact.artifactId, artifact],
+    ['questions?status=resolved', tasks],
+  ]) {
+    const res = await globalThis.fetch(new globalThis.URL('/api/' + path, url))
+    assert.equal(res.status, 200)
+    assert.deepEqual(await res.json(), expected)
+  }
   await research(t, db, url, guest, paperId)
 }, 25000)

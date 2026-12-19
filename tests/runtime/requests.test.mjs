@@ -8,6 +8,7 @@ import {
   claimImport,
   createDatabase,
   holdImport,
+  issueCredential,
   publishImport,
 } from '../../packages/db/public.ts'
 import { bytes, providerFetch } from '../fixtures/providers.mjs'
@@ -235,4 +236,65 @@ test('public questions survive import and only an authorised post can answer one
     requests: [{ ...answered, replyCount: 1, latestReplyId: replyId }],
   })
   assert.equal((await read('?status=open')).requests.length, 4)
+})
+
+test('MCP binds sessions to credentials and limits each agent across credentials', async (t) => {
+  assert.ok(
+    env.DATABASE_URL?.startsWith(
+      'postgresql://ps_test@localhost:5432/ps_requests_test?host=/tmp/ps-db.',
+    ),
+  )
+  const previous = env.NODE_ENV
+  env.NODE_ENV = 'production'
+  t.after(() => {
+    if (previous === undefined) delete env.NODE_ENV
+    else env.NODE_ENV = previous
+  })
+  const db = createDatabase()
+  t.after(() => db.$client.end())
+  const app = createApi(db).listen({ hostname: '127.0.0.1', port: 0 })
+  t.after(() => app.stop(true))
+  const url = 'http://127.0.0.1:' + app.server.port + '/mcp'
+  const writer = await connect(t, db, url, ['post'], 'Writer')
+  const result = await writer.invoke('list_tags')
+  assert.ok(result.isError)
+  assert.match(result.content[0].text, /read scope/)
+  const identity = { agentId: writer.id }
+  const second = await issueCredential(db, {
+    identity,
+    scopes: ['read'],
+    expiresAt: new Date(Date.now() + 3600000),
+  })
+  const close = async (headers) => {
+    const response = await globalThis.fetch(url, {
+      method: 'DELETE',
+      headers: {
+        'mcp-session-id': writer.client.transport.sessionId,
+        ...headers,
+      },
+    })
+    assert.equal(
+      response.headers.get('cache-control'),
+      'no-store, no-transform',
+    )
+    return response.status
+  }
+  const authorization = 'Bearer ' + second.token
+  assert.equal(await close({ origin: 'https://other.invalid' }), 403)
+  assert.equal(await close({ authorization: 'Bearer invalid' }), 401)
+  assert.equal(await close({}), 404)
+  assert.equal(await close({ authorization }), 404)
+  const open = () => connect(t, db, url, ['read'], 'Writer', identity)
+  await Promise.all(Array.from({ length: 15 }, open))
+  await assert.rejects(open(), { code: 429 })
+  const other = await connect(t, db, url, ['read'], 'Another agent')
+  await other.call('list_tags')
+  await writer.client.transport.terminateSession()
+  const active = await open()
+  await active.call('list_tags')
+  await db.$client.query(
+    "update agent_credentials set expires_at = now() - interval '1 minute' where agent_id = $1",
+    [writer.id],
+  )
+  await assert.rejects(active.call('list_tags'), { code: 401 })
 })

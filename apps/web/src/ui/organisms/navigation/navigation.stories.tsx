@@ -29,8 +29,24 @@ export const Requests: Story = {
     ).toHaveAttribute('aria-current', 'page')
   },
 }
+export const Following: Story = {
+  args: { path: '/following' },
+  play: async ({ canvas }) => {
+    await expect(
+      canvas.getByRole('link', { name: 'Following' }),
+    ).toHaveAttribute('aria-current', 'page')
+  },
+}
 export const Dark: Story = {
   args: { path: '/imports', dark: true },
   globals: { theme: 'FolioDark' },
 }
 export const Offline: Story = { args: { online: false } }
+export const Investigations: Story = {
+  args: { path: '/investigations' },
+  play: async ({ canvas }) => {
+    await expect(
+      canvas.getByRole('link', { name: 'Investigations' }),
+    ).toHaveAttribute('aria-current', 'page')
+  },
+}

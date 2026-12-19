@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { pageNumber, versionId } from './paper.ts'
+import { pageNumber, paperTitle, versionId } from './paper.ts'
 
 export const passageFields = {
   versionId,
@@ -21,6 +21,36 @@ export const passage = passageRange.safeExtend({
   locator: z.string().trim().min(1).optional(),
   quotation: z.string().trim().min(1).optional(),
 })
+const publication = z.strictObject({
+  title: paperTitle,
+  url: z.url({ protocol: /^https$/, hostname: z.regexes.domain }),
+})
+export const citationCheck = publication.extend({
+  kind: z.enum(['paper', 'web']),
+  outcome: z.enum([
+    'repeats',
+    'mentions',
+    'relies',
+    'calculation',
+    'conclusion',
+    'independent',
+    'other',
+    'screened',
+    'unclear',
+  ]),
+  locator: explanation,
+  finding: explanation,
+  fullText: publication.shape.url.optional(),
+})
+export const citationReview = z.strictObject({
+  via: publication.optional(),
+  checks: z.array(citationCheck).min(1),
+})
+export const reviewedPassage = passage
+  .safeExtend({
+    review: citationReview.optional(),
+  })
+  .refine((p) => !p.review || !!p.quotation, 'Quote the passage under review')
 export const analysis = z.strictObject({
   relation: z.string().trim().min(1),
   explanation,

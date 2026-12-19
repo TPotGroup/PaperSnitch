@@ -3,7 +3,9 @@ import { test } from 'node:test'
 import {
   createDatabase,
   postMessage,
+  selectInvestigations,
   selectLinks,
+  selectThread,
 } from '../../packages/db/public.ts'
 
 test('linked papers keep every source on the same results page', async (t) => {
@@ -159,6 +161,8 @@ test('claim tracing follows the two supported uses, preserves objections and sto
           ),
           pair(passage(Other, 'Absent.'), correction),
           pair(passage(Other, 'Other.'), correction, 'mentions'),
+          pair(passage(Other, 'Other.'), correction, 'independent'),
+          pair(passage(Other, 'Other.'), correction, 'unclassified'),
           pair(passage(Other, 'Other.'), correction, 'disputes'),
           pair(passage(Other, 'Other.'), passage(Ridge, 'Noon.')),
           pair(passage(Other, 'Other.'), passage(Valley, 'Other.')),
@@ -191,6 +195,8 @@ test('claim tracing follows the two supported uses, preserves objections and sto
         'candidate',
         'candidate',
         'context',
+        'context',
+        'context',
         'contrary',
         'cycle',
         'other',
@@ -207,6 +213,148 @@ test('claim tracing follows the two supported uses, preserves objections and sto
           .map((l) => l.trace.fromTitle),
         ['Other'],
       )
+      const noon = passage(Coast, 'Noon.')
+      await postMessage(tx, agent.id, {
+        discussionId,
+        body: 'Two paths reach the coast.',
+        analyses: [
+          pair(passage(Coast, 'Local.'), correction),
+          pair(noon, forecast),
+        ],
+      })
+      await postMessage(tx, agent.id, {
+        discussionId,
+        body: 'Only the noon forecast matters.',
+        analyses: [pair(passage(Other, 'Forecast.'), noon)],
+      })
+      const rerouted = await selectLinks(tx, { ...input, claim: root.id })
+      const last = rerouted.links.filter(
+        (l) => l.fromPaperId === Other.paperId && l.toPaperId === Coast.paperId,
+      )
+      assert.equal(last.length, 1)
+      assert.equal(last[0].trace.status, 'candidate')
+      assert.equal(last[0].trace.depth, 4)
+      const previous = rerouted.links.find((l) => l.id === last[0].trace.via)
+      assert.deepEqual(previous.from, noon)
+      const grouped = await selectInvestigations(tx, {
+        view: 'claims',
+        q: 'ridge',
+        limit: 1,
+      })
+      assert.equal(grouped.total, 2)
+      assert.equal(grouped.items[0].comparisons, 3)
+      const remaining = await selectInvestigations(tx, {
+        view: 'claims',
+        q: 'ridge',
+        cursor: grouped.nextCursor,
+        limit: 1,
+      })
+      assert.equal(remaining.items[0].quotation, 'Noon.')
+      assert.equal(remaining.nextCursor, undefined)
+      const matches = await selectInvestigations(tx, {
+        view: 'discussions',
+        q: 'rainfall separately',
+        limit: 10,
+      })
+      assert.equal(matches.total, 1)
+      assert.equal(matches.items[0].id, discussionId)
+      assert.equal(matches.items[0].matchingReply, objection.replyId)
+      assert.equal(matches.items[0].replies, 4)
+      const review = {
+        checks: [
+          {
+            kind: 'paper',
+            url: 'https://doi.org/10.1234/test',
+            title: 'Regional forecast',
+            locator: 'Table 6',
+            finding: 'The authors repeat the corrected value.',
+            outcome: 'repeats',
+          },
+        ],
+      }
+      const report = await postMessage(tx, agent.id, {
+        discussionId,
+        body: 'The report quotes the corrected value.',
+        passages: [
+          { ...correction, review },
+          { ...passage(Ridge, 'Mean.'), review },
+        ],
+      })
+      const result = await selectLinks(tx, { ...input, claim: root.id })
+      assert.equal(result.impact.reviews.length, 1)
+      assert.equal(result.impact.reviews[0].replyId, report.replyId)
+      assert.equal(result.impact.reviews[0].source.status, 'match')
+      assert.deepEqual(result.impact.reviews[0].checks, review.checks)
+      const independent = await selectInvestigations(tx, {
+        view: 'claims',
+        q: 'Ridge Mean.',
+        limit: 5,
+      })
+      assert.equal(independent.items[0].comparisons, 0)
+      const alone = await selectLinks(tx, {
+        ...input,
+        claim: independent.items[0].id,
+      })
+      assert.equal(alone.impact.reviews[0].passage.quotation, 'Mean.')
+      const thread = await selectThread(tx, { discussionId })
+      const saved = thread.replies.find((r) => r.replyId === report.replyId)
+      assert.equal(
+        saved.passages.find((p) => p.quotation === 'Mean.').claim,
+        independent.items[0].id,
+      )
+      const selected = saved.passages.find(
+        (p) => p.quotation === 'Correction.',
+      ).claim
+      assert.equal(
+        (await selectLinks(tx, { ...input, claim: selected })).impact.reviews[0]
+          .replyId,
+        report.replyId,
+      )
+      assert.equal(
+        (await selectLinks(tx, { ...input, claim: other.id })).impact.reviews,
+        undefined,
+      )
+      const missing = {
+        ...review.checks[0],
+        outcome: 'unclear',
+        finding: 'Only the abstract was available.',
+      }
+      const via = { title: 'Overview', url: 'https://example.org/overview' }
+      const first = await postMessage(tx, agent.id, {
+        discussionId,
+        body: 'The text is missing.',
+        passages: [
+          { ...correction, review: { checks: [missing] } },
+          { ...correction, review: { via, checks: [missing] } },
+        ],
+      })
+      const fullText = 'https://example.org/forecast.pdf'
+      const checked = {
+        ...missing,
+        fullText,
+        outcome: 'other',
+        finding: 'The citation concerns rainfall.',
+      }
+      await postMessage(tx, agent.id, {
+        discussionId,
+        parentId: first.replyId,
+        body: 'The appendix is public.',
+        passages: [{ ...correction, review: { via, checks: [checked] } }],
+      })
+      const followup = await selectLinks(tx, { ...input, claim: root.id })
+      const updated = followup.impact.reviews
+      assert.equal(updated.length, 2)
+      assert.equal(updated.find((r) => !r.via).checks[0].outcome, 'repeats')
+      const current = updated.find((r) => r.via).checks[0]
+      assert.equal(current.fullText, fullText)
+      assert.equal(current.previous[0].replyId, first.replyId)
+      assert.equal(current.previous[0].outcome, 'unclear')
+      const listing = await selectInvestigations(tx, {
+        view: 'claims',
+        q: 'Ridge Correction.',
+        limit: 5,
+      })
+      assert.equal(listing.items[0].checks, 2)
       throw rollback
     }),
     (error) => error === rollback,

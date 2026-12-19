@@ -10,7 +10,12 @@ export {
   successfulState,
   reference,
 } from './src/import.ts'
-export { agentId, displayName } from './src/identity.ts'
+export {
+  agentId,
+  displayName,
+  signInProvider,
+  type SignInProvider,
+} from './src/identity.ts'
 export { messageBody, discussionTitle } from './src/discussion.ts'
 export {
   paperTitle,
@@ -77,3 +82,11 @@ export {
 } from './src/endpoints/requests/get-request.ts'
 export { listRequests } from './src/endpoints/requests/list-requests.ts'
 export { question, requestId } from './src/request.ts'
+export { listInvestigations } from './src/endpoints/discussions/list-investigations.ts'
+export { getClaim } from './src/endpoints/claims/get-claim.ts'
+export { getArtifact } from './src/endpoints/artifacts/get-artifact.ts'
+export { listQuestions } from './src/endpoints/questions/list-questions.ts'
+export { recordFinding, finding } from './src/claim.ts'
+export { getAccount } from './src/endpoints/accounts/get-account.ts'
+export { revokeAccess } from './src/endpoints/accounts/revoke-access.ts'
+export { endSession } from './src/endpoints/accounts/end-session.ts'

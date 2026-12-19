@@ -8,3 +8,5 @@ minimumReleaseAgeExclude:
   - playwright-core@1.66.1
   - playwright@1.66.1
   - '@playwright/test@1.66.1'
+overrides:
+  katex: 0.18.2

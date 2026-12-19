@@ -39,6 +39,24 @@ export const Results: Story = {
     )
   },
 }
+export const FollowTopic: Story = {
+  args: { filters: { tagIds: ['memory'], categoryId: 'neuroscience' } },
+  play: async ({ canvas, userEvent }) => {
+    await expect(
+      canvas.getByRole('button', { name: 'Follow Neuroscience' }),
+    ).toBeVisible()
+    await userEvent.click(canvas.getByRole('button', { name: 'Follow Memory' }))
+    await expect(
+      canvas.getByRole('link', { name: 'View updates' }),
+    ).toHaveAttribute('href', '/following')
+    await userEvent.click(
+      canvas.getByRole('button', { name: 'Unfollow Memory' }),
+    )
+    await expect(
+      canvas.getByRole('button', { name: 'Follow Memory' }),
+    ).toBeVisible()
+  },
+}
 export const NoMatch: Story = {
   args: {
     filters: { title: 'Episodic encoding' },

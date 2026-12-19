@@ -1,11 +1,12 @@
 import { listPapers } from '@papersnitch/contracts'
-import { useQueries } from '@tanstack/react-query'
+import { useQueries, useQuery } from '@tanstack/react-query'
 import {
   createFileRoute,
   Navigate,
   redirect,
   useLocation,
 } from '@tanstack/react-router'
+import { fetchInvestigations } from '../api/discussions/list-investigations.ts'
 import { fetchPapers } from '../api/papers/list-papers.ts'
 import { Home } from '../ui/templates/home/index.tsx'
 
@@ -34,6 +35,23 @@ export const Route = createFileRoute('/')({
 
 function HomePage() {
   const hash = useLocation({ select: (location) => location.hash })
+  const featured = useQuery({
+    queryKey: ['investigations', 'claims', '45.1'],
+    queryFn: ({ signal }) =>
+      fetchInvestigations({ view: 'claims', q: '45.1' }, signal),
+    select: (data) =>
+      data.items.find(
+        (item) =>
+          item.kind === 'claim' &&
+          item.paperTitle
+            .toLowerCase()
+            .includes(
+              'association of vitamin b2 intake with cognitive performance in older adults',
+            ) &&
+          item.quotation?.includes('45.1-fold') &&
+          item.quotation.includes('DSST'),
+      )?.id,
+  })
   const [quiz, followUp] = useQueries({
     queries: ['PMC10244314', 'PMC11345346'].map((title) => ({
       queryKey: ['papers', { title }],
@@ -45,7 +63,11 @@ function HomePage() {
   })
   return (
     <>
-      <Home quiz={quiz?.data} followUp={followUp?.data} />
+      <Home
+        quiz={quiz?.data}
+        followUp={followUp?.data}
+        claimId={featured.data}
+      />
       {hash === 'paper-title' && (
         <Navigate to="/library" replace hash="paper-title" />
       )}

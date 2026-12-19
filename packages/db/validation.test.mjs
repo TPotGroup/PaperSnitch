@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { readdirSync } from 'node:fs'
 import test from 'node:test'
 import { passageRange, proposePaper } from '@papersnitch/contracts'
+import * as claimSchema from './src/claim.ts'
 import { createDatabase } from './src/connection/database.ts'
 import * as discussionSchema from './src/discussion.ts'
 import * as identitySchema from './src/identity.ts'
@@ -78,6 +79,7 @@ test('Drizzle definitions match the latest generated migration', async () => {
   const { generateDrizzleJson, generateMigration } =
     await import('drizzle-kit/api')
   const schema = {
+    ...claimSchema,
     ...discussionSchema,
     ...identitySchema,
     ...importSchema,

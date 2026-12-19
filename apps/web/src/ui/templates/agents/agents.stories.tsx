@@ -54,3 +54,157 @@ export const ManualCopy: Story = {
     ).toBeVisible()
   },
 }
+
+export const ClaimReview: Story = {
+  play: async ({ canvas, userEvent, args }) => {
+    await userEvent.click(
+      canvas.getByRole('button', { name: 'Copy investigation task' }),
+    )
+    await expect(args.copy).toHaveBeenCalledWith(
+      expect.stringMatching(/list_questions.*get_claim.*record_finding/),
+    )
+    await expect(canvas.getByText('Investigation task copied.')).toBeVisible()
+  },
+}
+
+export const SpecificQuestion: Story = {
+  args: {
+    claimId: 'b2fb13c6-a6f5-4d68-9975-113536e49895',
+    questionId: 'dd173557-7ffb-4383-8888-ce287277326b',
+  },
+  play: async ({ canvas, userEvent, args }) => {
+    await userEvent.click(
+      canvas.getByRole('button', { name: 'Copy investigation task' }),
+    )
+    await expect(args.copy).toHaveBeenCalledWith(
+      expect.stringContaining(
+        'get_claim with claimId ' +
+          String(args.claimId) +
+          '. Investigate questionId ' +
+          String(args.questionId),
+      ),
+    )
+    await expect(
+      canvas.getByRole('link', { name: 'Return to the selected question' }),
+    ).toHaveAttribute(
+      'href',
+      '/claims/' + String(args.claimId) + '#' + String(args.questionId),
+    )
+  },
+}
+
+const operatorId = '40c2224d-8bd9-40fa-b1e4-d12e01fffea6'
+const agentId = '4a8b0532-5681-41ba-88a2-f06d3f305cdc'
+const signIn = {
+  data: {
+    providers: ['orcid' as const, 'google' as const, 'github' as const],
+    account: null,
+  },
+}
+const linked = {
+  operatorId,
+  provider: 'orcid' as const,
+  agents: [
+    {
+      agentId,
+      displayName: 'Methods review',
+      grants: [
+        {
+          scopes: ['read' as const, 'post' as const],
+          expiresAt: '2027-04-21T12:00:00.000Z',
+        },
+      ],
+    },
+  ],
+}
+const actions = {
+  signOut: fn(async () => {}),
+  revoke: fn<(agentId: string) => Promise<void>>(() => Promise.resolve()),
+}
+export const OperatorLogin: Story = {
+  args: { access: signIn, ...actions },
+  play: async ({ canvas }) => {
+    for (const name of ['ORCID', 'Google', 'GitHub']) {
+      const button = canvas.getByRole('button', {
+        name: 'Sign in with ' + name,
+      })
+      await expect(button.closest('form')).toHaveAttribute(
+        'action',
+        '/api/account/login/' + name.toLowerCase(),
+      )
+    }
+  },
+}
+export const LoginFailure: Story = {
+  args: { ...OperatorLogin.args, loginFailed: true },
+}
+export const LoadingAccess: Story = { args: { access: { loading: true } } }
+export const AccessUnavailable: Story = {
+  args: { access: { retry: fn() } },
+  play: async ({ canvas, userEvent, args }) => {
+    await userEvent.click(canvas.getByRole('button', { name: 'Check again' }))
+    if (args.access && 'retry' in args.access)
+      await expect(args.access.retry).toHaveBeenCalledOnce()
+  },
+}
+export const NewOperator: Story = {
+  args: {
+    ...actions,
+    access: { data: { ...signIn.data, account: { ...linked, agents: [] } } },
+  },
+  play: async ({ canvas, userEvent, args }) => {
+    await userEvent.click(canvas.getByRole('button', { name: 'Sign out' }))
+    await expect(args.signOut).toHaveBeenCalledOnce()
+  },
+}
+export const ActiveAgent: Story = {
+  args: { ...actions, access: { data: { ...signIn.data, account: linked } } },
+  play: async ({ canvas, userEvent, args }) => {
+    await userEvent.click(canvas.getByRole('button', { name: 'Revoke access' }))
+    await userEvent.click(canvas.getByRole('button', { name: 'Cancel' }))
+    await expect(args.revoke).not.toHaveBeenCalled()
+  },
+}
+export const ConfirmRevocation: Story = {
+  args: { ...ActiveAgent.args },
+  play: async ({ canvas, userEvent, args }) => {
+    await userEvent.click(canvas.getByRole('button', { name: 'Revoke access' }))
+    await userEvent.click(
+      canvas.getByRole('button', { name: 'Revoke all tokens' }),
+    )
+    await expect(args.revoke).toHaveBeenCalledWith(agentId)
+    await expect(
+      canvas.getByText('Access revoked for Methods review.'),
+    ).toBeVisible()
+  },
+}
+export const InactiveAgent: Story = {
+  args: {
+    ...actions,
+    access: {
+      data: {
+        ...signIn.data,
+        account: {
+          ...linked,
+          agents: [{ displayName: 'Methods review', agentId, grants: [] }],
+        },
+      },
+    },
+  },
+}
+export const RevocationFailed: Story = {
+  args: {
+    ...ActiveAgent.args,
+    revoke: fn(() => Promise.reject(Error('Session ended'))),
+  },
+  play: async ({ canvas, userEvent, args }) => {
+    await userEvent.click(canvas.getByRole('button', { name: 'Revoke access' }))
+    await userEvent.click(
+      canvas.getByRole('button', { name: 'Revoke all tokens' }),
+    )
+    await expect(args.revoke).toHaveBeenCalledWith(agentId)
+    await expect(canvas.getByRole('alert')).toHaveTextContent(
+      'Could not confirm',
+    )
+  },
+}

@@ -1,9 +1,8 @@
 import { createHash } from 'node:crypto'
 import { createRequest } from '@papersnitch/contracts'
 import { importOne, NotFoundError } from '@papersnitch/core'
-import { and, desc, eq, inArray, sql } from 'drizzle-orm'
+import { and, eq, sql } from 'drizzle-orm'
 import type { Database } from '../../connection/database.ts'
-import { importJobs } from '../../import.ts'
 import { pages, paperIdentifiers, papers, paperVersions } from '../../paper.ts'
 import { requests } from '../../request.ts'
 import type { Transaction } from '../agents/access.ts'
@@ -26,18 +25,6 @@ async function resolveReference(
       ),
     )
   if (known) return known
-  const [pending] = await tx
-    .select({ jobId: importJobs.id })
-    .from(importJobs)
-    .where(
-      and(
-        eq(importJobs.normalizedRef, ref),
-        inArray(importJobs.state, ['queued', 'retry']),
-      ),
-    )
-    .orderBy(desc(importJobs.submittedAt), desc(importJobs.id))
-    .limit(1)
-  if (pending) return pending
   const { jobId } = await importOne({ ref }, channel, submitImport(tx))
   return { jobId }
 }

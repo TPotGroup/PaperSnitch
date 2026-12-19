@@ -9,6 +9,7 @@ import {
   foreignKey,
   index,
   integer,
+  jsonb,
   pgTable,
   primaryKey,
   text,
@@ -28,6 +29,7 @@ export const passages = pgTable(
     lastPage: integer('last_page').notNull(),
     locator: text(),
     quotation: text(),
+    review: jsonb(),
   },
   (t) => [
     check('ordered_range', sql`${t.firstPage} <= ${t.lastPage}`),

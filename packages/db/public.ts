@@ -46,3 +46,19 @@ export {
 } from './src/queries/requests/create-request.ts'
 export { selectRequest } from './src/queries/requests/get-request.ts'
 export { selectRequests } from './src/queries/requests/list-requests.ts'
+export { selectInvestigations } from './src/queries/discussions/list-investigations.ts'
+export { selectClaim } from './src/queries/claims/get-claim.ts'
+export { selectQuestions } from './src/queries/questions/list-questions.ts'
+export { selectArtifact } from './src/queries/artifacts/get-artifact.ts'
+export {
+  recordFinding,
+  FindingConflict,
+} from './src/queries/claims/record-finding.ts'
+export { selectAccount } from './src/queries/accounts/get-account.ts'
+export { revokeOwnedAccess } from './src/queries/accounts/revoke-access.ts'
+export {
+  startSignIn,
+  consumeSignIn,
+  openSession,
+  closeSession,
+} from './src/queries/accounts/sessions.ts'

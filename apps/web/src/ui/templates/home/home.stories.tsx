@@ -35,3 +35,13 @@ export const TestAssumption: Story = {
   },
 }
 export const Night: Story = { globals: { theme: 'FolioDark' } }
+
+export const PublishedCase: Story = {
+  args: { claimId: second.paperId },
+  play: async ({ canvas }) => {
+    await expect(
+      canvas.getByRole('link', { name: 'Explore the investigation' }),
+    ).toHaveAttribute('href', '/claims/' + second.paperId)
+    await expect(canvas.getByText('3.81 points')).toBeVisible()
+  },
+}

@@ -1,0 +1,13 @@
+{
+  "score_splits": 94,
+  "finite_fits": 67,
+  "separated_fits": 27,
+  "odds_ratio_above_cutoff": [
+    0.8321195750568005,
+    9.571197344695317
+  ],
+  "odds_ratio_at_or_below_cutoff": [
+    0.10448013597318981,
+    1.2017503613368787
+  ]
+}

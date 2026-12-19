@@ -2,6 +2,8 @@ services:
   api:
     image: ${API_IMAGE:?}
     restart: unless-stopped
+    environment:
+      NODE_ENV: production
     env_file:
       - path: ${API_ENV_FILE:?}
         format: raw
@@ -20,6 +22,8 @@ services:
   worker:
     image: ${WORKER_IMAGE:?}
     restart: unless-stopped
+    environment:
+      NODE_ENV: production
     env_file:
       - path: ${WORKER_ENV_FILE:?}
         format: raw
@@ -27,7 +31,9 @@ services:
     image: ${WEB_IMAGE:?}
     restart: unless-stopped
     environment:
+      NODE_ENV: production
       API_ORIGIN: http://api:3000
+      TRUST_REAL_IP: ${TRUST_REAL_IP:-0}
     ports:
       - '127.0.0.1:3100:3100'
     healthcheck:

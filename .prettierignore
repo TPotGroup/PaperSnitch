@@ -6,3 +6,5 @@ packages/db/drizzle/**
 .playwright-mcp/
 
 apps/web/src/routeTree.gen.ts
+
+collections/zhou-reproduction/**

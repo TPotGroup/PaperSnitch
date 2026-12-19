@@ -26,19 +26,22 @@ function browserOrigin(request: Request) {
 
 export function registerMcp(app: Api) {
   const sessions = new Map<string, Session>()
+  const byAgent = new Map<string, number>()
+  const capacity = { guest: 256, agent: 512 }
   app.onStop(async () => {
     for (const session of sessions.values()) {
       clearTimeout(session.timer)
       await session.transport.close()
     }
     sessions.clear()
+    byAgent.clear()
   })
   return app.all(
     '/mcp',
-    async ({ db, request, status }) => {
+    async ({ db, request, status, set }) => {
       const { headers } = request
       const origin = headers.get('origin')
-      if (origin && origin !== new URL(request.url).origin)
+      if (origin && origin !== new URL(env.WEB_ORIGIN ?? request.url).origin)
         return status(403, 'Forbidden')
       const authorization = headers.get('authorization')
       const token = authorization?.match(/^Bearer ([^\s]+)$/i)?.[1]
@@ -64,29 +67,63 @@ export function registerMcp(app: Api) {
         return session.transport.handleRequest(request, options)
       }
       if (request.method !== 'POST') return status(400, 'Session required')
+      const pool = agent ? 'agent' : 'guest'
+      const agentId = agent?.agentId
+      const count = agentId ? (byAgent.get(agentId) ?? 0) : 0
+      if (
+        env.NODE_ENV === 'production' &&
+        (capacity[pool] <= 0 || count >= 16)
+      ) {
+        set.headers['retry-after'] = '60'
+        return status(429, 'Too many MCP sessions')
+      }
       const server = tools(db, digest, browserOrigin(request))
+      function release(id?: string) {
+        if (id) {
+          clearTimeout(sessions.get(id)?.timer)
+          if (!sessions.delete(id)) return
+        }
+        capacity[pool]++
+        if (agentId) {
+          const active = byAgent.get(agentId) ?? 0
+          if (active > 1) byAgent.set(agentId, active - 1)
+          else byAgent.delete(agentId)
+        }
+      }
       const transport = new Transport({
         sessionIdGenerator: randomUUID,
         onsessioninitialized(id) {
           const timer = setTimeout(
             () => {
-              sessions.delete(id)
+              release(id)
               void server.close()
             },
             30 * 60 * 1000,
           )
           sessions.set(id, { digest, transport, timer })
         },
-        onsessionclosed(id) {
-          clearTimeout(sessions.get(id)?.timer)
-          sessions.delete(id)
-        },
+        onsessionclosed: release,
       })
-      await server.connect(transport)
-      const response = await transport.handleRequest(request, options)
-      if (!transport.sessionId) await server.close()
-      return response
+      capacity[pool]--
+      if (agentId) byAgent.set(agentId, count + 1)
+      try {
+        await server.connect(transport)
+        return await transport.handleRequest(request, options)
+      } finally {
+        if (!transport.sessionId) {
+          release()
+          await server.close()
+        }
+      }
     },
-    { parse: 'none' },
+    {
+      parse: 'none',
+      afterHandle({ responseValue, set }) {
+        const policy = 'no-store, no-transform'
+        if (responseValue instanceof Response)
+          responseValue.headers.set('cache-control', policy)
+        else set.headers['cache-control'] = policy
+      },
+    },
   )
 }

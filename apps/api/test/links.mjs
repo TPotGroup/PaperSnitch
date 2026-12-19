@@ -47,19 +47,20 @@ export async function relationships(db, a, paperId, from) {
     from: { ...page, text: 'Introduction', status: 'unquoted' },
     to: { ...page, text: 'Test', status: 'no-match' },
   }
+  const links = await incoming(early.paperId)
+  const paired = links.find((item) => item.kind === 'analysis')
   assert.deepEqual(
     (await a.call('get_thread', { discussionId })).discussion.analyses,
     [
       {
         ...analysis,
+        claim: paired.id,
         sources,
         from: { ...from, paperId },
         to: { ...to, paperId: early.paperId },
       },
     ],
   )
-  const links = await incoming(early.paperId)
-  const paired = links.find((item) => item.kind === 'analysis')
   assert.equal(paired.discussionId, discussionId)
   assert.deepEqual(paired.to, to)
   assert.deepEqual(paired.sources, sources)

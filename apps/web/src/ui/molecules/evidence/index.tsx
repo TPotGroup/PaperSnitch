@@ -15,6 +15,27 @@ type Props = {
 }
 
 export function Evidence({ evidence, titles, onOpen, unavailable }: Props) {
+  const groups = new Map<string, Passage>()
+  for (const p of evidence.passages) {
+    if (!p.review) continue
+    const key = JSON.stringify([
+      p.versionId,
+      p.firstPage,
+      p.lastPage,
+      p.quotation,
+    ])
+    if (!groups.has(key)) groups.set(key, p)
+  }
+  const reviewed = new Set(groups.values())
+  function trace(paperId: string, claim: string) {
+    return (
+      <Link
+        href={'/investigations?paper=' + paperId + '&claim=' + claim + '#path'}
+      >
+        Trace this claim
+      </Link>
+    )
+  }
   function reference(passage: Passage, index: number, source = passage.source) {
     const { paperId, versionId, firstPage, lastPage, locator, quotation } =
       passage
@@ -105,15 +126,20 @@ export function Evidence({ evidence, titles, onOpen, unavailable }: Props) {
             Check PDF
           </Link>
         )}
+        {passage.claim && trace(paperId, passage.claim)}
       </div>
     )
   }
   if (!evidence.passages.length && !evidence.analyses.length) return null
   return (
     <div className={css.evidence}>
-      {evidence.passages.map((passage, index) => reference(passage, index))}
+      {evidence.passages.map(
+        (passage, index) =>
+          (!passage.review || reviewed.has(passage)) &&
+          reference(passage, index),
+      )}
       {evidence.analyses.map(
-        ({ from, to, sources, relation, explanation }, index) => (
+        ({ from, to, sources, relation, explanation, claim }, index) => (
           <div key={index} className={css.analysis}>
             <Text variant="subheading">Compare passages</Text>
             <div className={css.pair}>
@@ -126,6 +152,7 @@ export function Evidence({ evidence, titles, onOpen, unavailable }: Props) {
               </Text>
               <Text variant="caption">Proposed relation · {relation}</Text>
               <Markdown source={explanation} />
+              {claim && from.paperId !== to.paperId && trace(to.paperId, claim)}
             </div>
           </div>
         ),

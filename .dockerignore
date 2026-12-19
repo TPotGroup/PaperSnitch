@@ -8,9 +8,11 @@
 !apps/*/tsconfig.json
 !apps/*/src/**
 !apps/api/scripts/**
+apps/api/scripts/publish-zhou.mjs
 !apps/worker/scripts/**
 !apps/web/start.config.mjs
 !apps/web/serve.mjs
+!apps/web/request-limits.mjs
 !apps/web/public/examples/*.pdf
 !packages/*/package.json
 !packages/*/public.ts

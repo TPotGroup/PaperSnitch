@@ -88,6 +88,7 @@ jobs:
       - name: Migrate, deploy and check the release
         env:
           DOCKER_HOST: ${{ secrets.DOCKER_HOST }}
+          TRUST_REAL_IP: ${{ vars.TRUST_REAL_IP }}
           SSH_KEY: ${{ secrets.SSH_KEY }}
           KNOWN_HOSTS: ${{ secrets.KNOWN_HOSTS }}
           API_ENV: ${{ secrets.API_ENV }}

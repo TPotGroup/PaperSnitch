@@ -1,0 +1,172 @@
+import { randomBytes } from 'node:crypto'
+import {
+  endSession,
+  getAccount,
+  revokeAccess,
+  signInProvider,
+} from '@papersnitch/contracts'
+import { credentialDigest } from '@papersnitch/core'
+import {
+  closeSession,
+  consumeSignIn,
+  openSession,
+  revokeOwnedAccess,
+  selectAccount,
+  startSignIn,
+} from '@papersnitch/db'
+import type { Api } from '../http.ts'
+import { accountConfig, authorizationUrl, identify } from './providers.ts'
+
+const loginCookie = '__Host-ps-login'
+const sessionCookie = '__Host-ps-session'
+const tokenPattern = /^[a-zA-Z0-9_-]{43}$/
+const random = () => randomBytes(32).toString('base64url')
+function cookie(name: string, value: string, seconds: number) {
+  return (
+    name +
+    '=' +
+    value +
+    '; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=' +
+    String(seconds)
+  )
+}
+function readCookie(request: Request, name: string) {
+  const matches = (request.headers.get('cookie') ?? '')
+    .split(';')
+    .map((item) => item.trim())
+    .filter((item) => item.startsWith(name + '='))
+  const value = matches.length === 1 ? matches[0]?.slice(name.length + 1) : ''
+  return value && tokenPattern.test(value) ? value : ''
+}
+function session(request: Request) {
+  const value = readCookie(request, sessionCookie)
+  return value ? credentialDigest('session:' + value) : ''
+}
+function loginDigest(provider: string, state: string, verifier: string) {
+  return credentialDigest(JSON.stringify(['login', provider, state, verifier]))
+}
+function redirect(target: string, cookies: string[]) {
+  const headers = new Headers({
+    location: target,
+    'cache-control': 'no-store',
+    'referrer-policy': 'no-referrer',
+  })
+  for (const value of cookies) headers.append('set-cookie', value)
+  return new Response(null, { status: 303, headers })
+}
+
+export function registerAccounts(app: Api) {
+  const { origin, providers, clients } = accountConfig()
+  const sameOrigin = (request: Request) =>
+    !!origin &&
+    request.headers.get('origin') === origin &&
+    (request.headers.get('sec-fetch-site') ?? 'same-origin') === 'same-origin'
+  function clientFor(value: string) {
+    const provider = signInProvider.safeParse(value)
+    return provider.success ? clients.get(provider.data) : undefined
+  }
+  app.get(
+    getAccount.path,
+    async ({ request, db, set }) => {
+      set.headers['cache-control'] = 'no-store'
+      return getAccount.response.parse({
+        providers,
+        account: await selectAccount(db, session(request), providers),
+      })
+    },
+    getAccount,
+  )
+  app.post(
+    '/api/account/login/:provider',
+    async ({ params, db, request, status }) => {
+      const client = clientFor(params.provider)
+      if (!client) return status(404, 'Sign-in unavailable')
+      if (!sameOrigin(request)) return status(403, 'Forbidden')
+      const verifier = random()
+      const state = random()
+      await startSignIn(db, loginDigest(client.provider, state, verifier))
+      return redirect(authorizationUrl(client, state, verifier), [
+        cookie(loginCookie, verifier, 600),
+      ])
+    },
+    { parse: 'none' },
+  )
+  app.get(
+    '/api/account/callback/:provider',
+    async ({ params, request, db, status }) => {
+      const client = clientFor(params.provider)
+      if (!client) return status(404, 'Sign-in unavailable')
+      const clear = cookie(loginCookie, '', 0)
+      const failure = () =>
+        redirect(origin + '/agents?signin=failed#account', [clear])
+      const query = new URL(request.url).searchParams
+      const verifier = readCookie(request, loginCookie)
+      const state = query.get('state')
+      const code = query.get('code')
+      if (
+        !verifier ||
+        !state ||
+        !tokenPattern.test(state) ||
+        query.getAll('state').length !== 1 ||
+        !(await consumeSignIn(
+          db,
+          loginDigest(client.provider, state, verifier),
+        ))
+      )
+        return failure()
+      if (
+        !code ||
+        query.getAll('code').length !== 1 ||
+        query.has('error') ||
+        (query.has('iss') && query.get('iss') !== client.issuer)
+      )
+        return failure()
+      try {
+        const subject = await identify(client, code, verifier)
+        const token = random()
+        await openSession(
+          db,
+          client.provider,
+          client.issuer,
+          subject,
+          credentialDigest('session:' + token),
+          session(request),
+        )
+        return redirect(origin + '/agents#account', [
+          clear,
+          cookie(sessionCookie, token, 28800),
+        ])
+      } catch {
+        return failure()
+      }
+    },
+  )
+  app.post(
+    revokeAccess.path,
+    async ({ db, request, status, body, set }) => {
+      set.headers['cache-control'] = 'no-store'
+      if (!sameOrigin(request)) return status(403, 'Forbidden')
+      const revoked = await revokeOwnedAccess(
+        db,
+        session(request),
+        providers,
+        body.agentId,
+      )
+      return revoked
+        ? revokeAccess.response.parse(revoked)
+        : status(404, 'No access')
+    },
+    { body: revokeAccess.body },
+  )
+  app.post(
+    endSession.path,
+    async ({ db, request, status, set }) => {
+      set.headers['cache-control'] = 'no-store'
+      if (!sameOrigin(request)) return status(403, 'Forbidden')
+      await closeSession(db, session(request))
+      set.headers['set-cookie'] = cookie(sessionCookie, '', 0)
+      return endSession.response.parse({ signedOut: true })
+    },
+    { body: endSession.body },
+  )
+}

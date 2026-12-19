@@ -197,6 +197,11 @@ else if (action === 'agent' || action === 'curate')
     action === 'agent' ? 'apps/api/src/agent.ts' : 'apps/worker/src/curate.ts',
     ...args,
   ])
+else if (action === 'status' && args.length === 0)
+  command('node', ['apps/api/scripts/status.mjs'], {
+    ...database,
+    ...JSON.parse(readFileSync(settings, 'utf8')),
+  })
 else if (action === 'backup' && args.length === 1)
   command('node', ['apps/worker/scripts/originals.mjs', 'backup', ...args], {
     ...database,
@@ -204,5 +209,5 @@ else if (action === 'backup' && args.length === 1)
   })
 else
   throw Error(
-    'Expected local, local agent, local curate or local backup <new directory>',
+    'Expected local, local agent, local curate, local status or local backup <new directory>',
   )

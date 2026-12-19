@@ -11,6 +11,7 @@ import type {
   Result,
 } from '../../data.ts'
 import { AuthorList } from '../../molecules/author-list/index.tsx'
+import { Follow } from '../../molecules/follow/index.tsx'
 import { LoadState } from '../../molecules/load-state/index.tsx'
 import { Pagination } from '../../molecules/pagination/index.tsx'
 import { TagChip } from '../../molecules/tag-chip/index.tsx'
@@ -48,7 +49,7 @@ export function Library({
     if (!shortlist || !id) return null
     const selected = shortlist.entries.some((entry) => entry.id === id)
     return (
-      <div className={css.actions}>
+      <>
         <Button
           variant="quiet"
           aria-pressed={selected}
@@ -65,7 +66,7 @@ export function Library({
             Review shortlist ({shortlist.entries.length})
           </Button>
         )}
-      </div>
+      </>
     )
   }
   function showResults() {
@@ -112,6 +113,28 @@ export function Library({
           />
         )}
       </div>
+      {subject || filters.tagIds?.length ? (
+        <div className={css.actions}>
+          {subject && filters.categoryId && (
+            <Follow
+              target={{
+                kind: 'topic',
+                category: true,
+                tagId: filters.categoryId,
+                title: subject,
+              }}
+            />
+          )}
+          {tags
+            .filter((tag) => filters.tagIds?.includes(tag.id))
+            .map((tag) => (
+              <Follow
+                key={tag.id}
+                target={{ kind: 'topic', tagId: tag.id, title: tag.label }}
+              />
+            ))}
+        </div>
+      ) : null}
       {shortlist && shortlist.entries.length > 0 && (
         <Shortlist {...shortlist} ref={panel} />
       )}
@@ -246,7 +269,16 @@ export function Library({
                         ))}
                     </div>
                   )}
-                  {selection(paper)}
+                  <div className={css.actions}>
+                    <Follow
+                      target={{
+                        kind: 'paper',
+                        paperId: paper.paperId,
+                        title: paper.title,
+                      }}
+                    />
+                    {selection(paper)}
+                  </div>
                 </div>
               </article>
             ))

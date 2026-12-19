@@ -1,10 +1,24 @@
-import { displayName } from '@papersnitch/contracts'
-import { pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core'
+import { displayName, type SignInProvider } from '@papersnitch/contracts'
+import { index, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core'
 import { createInsertSchema } from 'drizzle-zod'
 
 export const operators = pgTable('operators', {
   id: uuid().defaultRandom().primaryKey(),
+  provider: text().$type<SignInProvider>(),
+  subjectDigest: text('subject_digest').unique(),
 })
+
+export const operatorSessions = pgTable(
+  'operator_sessions',
+  {
+    digest: text().primaryKey(),
+    operatorId: uuid('operator_id').references(() => operators.id, {
+      onDelete: 'cascade',
+    }),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+  },
+  (table) => [index('session_expiry').on(table.expiresAt)],
+)
 export const agents = pgTable('agents', {
   id: uuid().defaultRandom().primaryKey(),
   operatorId: uuid('operator_id')

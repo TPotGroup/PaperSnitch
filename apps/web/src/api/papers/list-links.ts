@@ -8,3 +8,21 @@ export function fetchLinks(
 ) {
   return readApi(listLinks, { paperId }, query, signal)
 }
+
+export async function fetchImpact(
+  paperId: string,
+  claim: string,
+  signal: AbortSignal,
+) {
+  const query = { direction: 'incoming', view: 'impact', claim } as const
+  let page = await fetchLinks(paperId, query, signal)
+  while (!page.impact?.claim && page.nextCursor) {
+    page = await fetchLinks(
+      paperId,
+      { ...query, cursor: page.nextCursor },
+      signal,
+    )
+    if (page.impact) page.impact.truncated = true
+  }
+  return page
+}

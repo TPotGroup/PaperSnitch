@@ -1,4 +1,5 @@
-import { once } from 'node:process'
+import { writeFile } from 'node:fs/promises'
+import { env, once } from 'node:process'
 import { setTimeout } from 'node:timers/promises'
 import { createDatabase } from '@papersnitch/db'
 import { runImport } from './import.ts'
@@ -14,6 +15,7 @@ function stop() {
 once('SIGINT', stop)
 once('SIGTERM', stop)
 let nextCleanup = 0
+let nextHeartbeat = 0
 try {
   while (!controller.signal.aborted) {
     try {
@@ -23,6 +25,10 @@ try {
       }
       await runSearch(db)
       if (!(await runImport(db, store))) await setTimeout(1000)
+      if (env.WORKER_HEARTBEAT && Date.now() >= nextHeartbeat) {
+        await writeFile(env.WORKER_HEARTBEAT, String(Date.now()))
+        nextHeartbeat = Date.now() + 30_000
+      }
     } catch {
       console.error('Import worker unavailable')
       await setTimeout(5000)

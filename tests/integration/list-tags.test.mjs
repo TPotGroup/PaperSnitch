@@ -3,6 +3,10 @@ import { test } from 'node:test'
 import { createApi } from '../../apps/api/src/api.ts'
 import {
   createRequest,
+  endSession,
+  getAccount,
+  getArtifact,
+  getClaim,
   getDocument,
   getImportStatus,
   getPaper,
@@ -11,11 +15,14 @@ import {
   getThread,
   listDiscussions,
   listImports,
+  listInvestigations,
   listLinks,
   listPapers,
+  listQuestions,
   listRequests,
   listTags,
   proposePaper,
+  revokeAccess,
 } from '../../packages/contracts/public.ts'
 import { createDatabase } from '../../packages/db/public.ts'
 
@@ -35,11 +42,20 @@ test('the API registers the public routes and MCP', async () => {
       getDocument,
       listLinks,
       listDiscussions,
+      listInvestigations,
       getThread,
       getReactions,
       createRequest,
       listRequests,
       getRequest,
+      getClaim,
+      getArtifact,
+      listQuestions,
+      getAccount,
+      { method: 'POST', path: '/api/account/login/:provider' },
+      { method: 'GET', path: '/api/account/callback/:provider' },
+      revokeAccess,
+      endSession,
       { method: 'ALL', path: '/mcp' },
     ].map(({ method, path }) => [method, path]),
   )
