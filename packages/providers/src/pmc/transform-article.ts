@@ -1,4 +1,5 @@
 import { normalizeDoi, normalizeTerm, type RecordV1 } from '@papersnitch/core'
+import { abstractText } from './abstract-text.ts'
 import { articleCitations } from './citations.ts'
 import { all, first, text, type JatsNode } from './jats.ts'
 import { documentLocation } from './location.ts'
@@ -41,15 +42,6 @@ function publicationDate(meta: JatsNode) {
   const day = text(date, 'day')
   if (!day || !/^(?:0?[1-9]|[12]\d|3[01])$/.test(day)) return published
   return published + '-' + day.padStart(2, '0')
-}
-
-function abstractText(node: JatsNode): string {
-  if (node.name === 'title')
-    return node.text.trim().replace(/[:.]?$/, ':') + ' '
-  if (node.name === 'p') return node.text.replace(/^[.:]\s+/u, '') + ' '
-  return node.children.length
-    ? node.children.map(abstractText).join('')
-    : node.text
 }
 
 export function transformArticle(raw: PmcArticle | PartialArticle): RecordV1 {

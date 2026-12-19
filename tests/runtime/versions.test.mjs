@@ -55,11 +55,21 @@ test('roll back incomplete versions and preserve older pages on correction', asy
   const { paperId } = await receipt(first)
   const initial = await agent.call('get_paper', { paperId })
   assert.deepEqual(initial.pages, [])
+  const originalPage = {
+    versionId: initial.versionId,
+    firstPage: 1,
+    lastPage: 1,
+  }
   const { discussionId } = await agent.call('start_discussion', {
     paperId,
     title: 'Original source',
     body: 'Which page?',
-    passages: [{ versionId: initial.versionId, firstPage: 1, lastPage: 1 }],
+    passages: [
+      { ...originalPage, quotation: 'Introduction' },
+      { ...originalPage, quotation: 'Revision' },
+      { ...originalPage, firstPage: 2, lastPage: 2, quotation: 'Missing' },
+      { ...originalPage, lastPage: 3, quotation: 'Results' },
+    ],
   })
   result.document = {
     ...original,
@@ -79,7 +89,17 @@ test('roll back incomplete versions and preserve older pages on correction', asy
     state: 'published',
   })
   const thread = await agent.call('get_thread', { discussionId })
-  const [ref] = thread.discussion.passages
+  const byQuote = Object.fromEntries(
+    thread.discussion.passages.map((p) => [p.quotation, p]),
+  )
+  const ref = byQuote.Introduction
+  assert.equal(ref.source.status, 'match')
+  assert.equal(ref.source.text, 'Introduction')
+  assert.equal(byQuote.Revision.source.status, 'no-match')
+  assert.equal(byQuote.Revision.source.text, 'Introduction')
+  assert.deepEqual(byQuote.Missing.source, { status: 'unavailable' })
+  assert.equal(byQuote.Results.source.status, 'match')
+  assert.equal(byQuote.Results.source.page, 3)
   const current = await agent.call('get_paper', { paperId, pages: [1] })
   const old = await agent.call('get_paper', {
     paperId: ref.paperId,

@@ -64,25 +64,54 @@ export async function connect(
 export async function discussion(db, a, b, paperId) {
   const tags = await a.call('list_tags')
   assert.ok(tags.tags.some((tag) => tag.id === 'machine-learning'))
-  const { papers } = await a.call('list_papers', {
-    title: 'memory',
-    tagIds: ['machine-learning'],
-  })
+  const paper = await a.call('get_paper', { paperId, pages: [1, 3] })
+  const { versionId } = paper
+  const { papers, total, tagCounts, categoryCounts } = await a.call(
+    'list_papers',
+    {
+      title: 'memory',
+      tagIds: ['machine-learning'],
+    },
+  )
+  assert.equal(total, 1)
+  assert.deepEqual(tagCounts, { 'machine-learning': 1 })
+  assert.deepEqual(categoryCounts, { ai: 1 })
   assert.deepEqual(papers, [
     {
       paperId,
+      versionId,
+      abstractPreview: 'Results from a memory study.',
       title: 'A study of memory',
       authors: ['Alex Smith'],
       tagIds: ['machine-learning'],
       year: 1998,
     },
   ])
-  const paper = await a.call('get_paper', { paperId, pages: [1, 3] })
+  for (const title of [
+    '10.1234/STUDY',
+    'https://doi.org/10.1234/study',
+    'pmc123',
+    'https://pmc.ncbi.nlm.nih.gov/articles/PMC123/',
+    'Smith',
+  ]) {
+    assert.deepEqual((await a.call('list_papers', { title })).papers, papers)
+  }
+  assert.equal((await a.call('list_papers', { title: 'Results' })).total, 0)
+  const broad = { title: 'Results', broaden: 'abstract', year: 1998 }
+  assert.deepEqual((await a.call('list_papers', broad)).papers, papers)
+  const excluded = await a.call('list_papers', {
+    ...broad,
+    tagIds: ['memory', 'machine-learning'],
+  })
+  assert.equal(excluded.total, 0)
+  assert.deepEqual(excluded.withoutTagCounts, {
+    memory: 1,
+    'machine-learning': 0,
+  })
   assert.deepEqual(paper.pages, [
     { page: 1, text: 'Introduction' },
     { page: 3, text: 'Results' },
   ])
-  const { versionId } = paper
   const first = { versionId, firstPage: 1, lastPage: 1 }
   const last = { versionId, firstPage: 3, lastPage: 3 }
   const discussion = {

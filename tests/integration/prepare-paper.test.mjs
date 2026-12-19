@@ -97,6 +97,41 @@ test('accept article-wide coverage when there is no separate credit restriction'
   )
 })
 
+test('take one representation of each formula in a structured PMC abstract', async (t) => {
+  function formula(math) {
+    return `<inline-formula><alternatives>
+      <tex-math>\\documentclass{minimal}\\begin{document}$$duplicate$$\\end{document}</tex-math>
+      <mml:math xmlns:mml="http://www.w3.org/1998/Math/MathML"><mml:mrow>${math}</mml:mrow></mml:math>
+      <inline-graphic/>
+    </alternatives></inline-formula>`
+  }
+  function statistic(op, value) {
+    return formula(
+      `<mml:mi>P</mml:mi><mml:mo>${op}</mml:mo><mml:mn>${value}</mml:mn>`,
+    )
+  }
+  const sample = formula(
+    '<mml:mi>N</mml:mi><mml:mo>=</mml:mo><mml:mn>2337</mml:mn>',
+  )
+  const age = formula('<mml:mo>≥</mml:mo>')
+  const subscript = formula(
+    '<mml:msub><mml:mi>x</mml:mi><mml:mn>2</mml:mn></mml:msub>',
+  )
+  const texOnly =
+    '<inline-formula><tex-math>\\documentclass{minimal}\\begin{document}$$y$$\\end{document}</tex-math></inline-formula>'
+  const article = creditLineArticle.replace(
+    'Results from a <italic>memory</italic> study.',
+    () =>
+      `Sample (${sample}, ${age}55 years old). ${statistic('=', '0.020')}, ${statistic('=', '0.003')}, ${statistic('&lt;', '0.001')}. Compare ${subscript} with ${texOnly}.`,
+  )
+  sources(t, { article, pdf: new Response(bytes) })
+  const result = await preparePaper('PMC123')
+  assert.equal(
+    result.paper.abstract,
+    'Background: Sample (N = 2337, ≥55 years old). P = 0.020, P = 0.003, P < 0.001. Compare x₂ with y.',
+  )
+})
+
 for (const [name, options, reason] of [
   [
     'an exception to article-wide coverage',

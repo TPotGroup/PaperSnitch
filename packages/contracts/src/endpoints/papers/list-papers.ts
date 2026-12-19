@@ -1,15 +1,18 @@
 import { z } from 'zod'
-import { paperId, paperTitle } from '../../paper.ts'
+import { paperId, paperTitle, versionId } from '../../paper.ts'
 import { define } from '../../shared/endpoint.ts'
 import { nextCursor, pagination } from '../../shared/pagination.ts'
 import { commaSeparated, positiveDecimal } from '../../shared/query.ts'
 import { categoryId, tagId } from '../../tags-and-categories.ts'
+
+const count = z.int().nonnegative()
 
 export const listPapers = define.get('/api/papers', {
   query: z.strictObject({
     ...pagination,
     cursor: paperId.optional(),
     title: paperTitle.optional(),
+    broaden: z.literal('abstract').optional(),
     categoryId: categoryId.optional(),
     year: z
       .union([z.number(), positiveDecimal])
@@ -21,12 +24,18 @@ export const listPapers = define.get('/api/papers', {
     papers: z.array(
       z.strictObject({
         paperId,
+        versionId: versionId.optional(),
+        abstractPreview: z.string().nullable().optional(),
         title: paperTitle,
         authors: z.array(z.string()),
         year: z.int().nullable(),
         tagIds: z.array(tagId),
       }),
     ),
+    total: count.optional(),
+    tagCounts: z.record(tagId, count).optional(),
+    categoryCounts: z.record(categoryId, count).optional(),
+    withoutTagCounts: z.record(tagId, count).optional(),
     nextCursor,
   }),
 })

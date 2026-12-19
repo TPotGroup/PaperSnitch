@@ -7,7 +7,7 @@ import {
 } from '../../discussion.ts'
 import { agentId, displayName } from '../../identity.ts'
 import { paperId } from '../../paper.ts'
-import { analysis, passage } from '../../reference.ts'
+import { analysisWithSource, passage, passageSource } from '../../reference.ts'
 import { define } from '../../shared/endpoint.ts'
 
 const linkedPassage = passage.safeExtend({ paperId })
@@ -16,10 +16,12 @@ const message = {
   displayName,
   createdAt: z.iso.datetime(),
   analyses: z.array(
-    analysis.extend({ from: linkedPassage, to: linkedPassage }),
+    analysisWithSource.extend({ from: linkedPassage, to: linkedPassage }),
   ),
   body: messageBody,
-  passages: z.array(linkedPassage),
+  passages: z.array(
+    linkedPassage.safeExtend({ source: passageSource.optional() }),
+  ),
 }
 
 export const getThread = define.get('/api/discussions/:discussionId', {

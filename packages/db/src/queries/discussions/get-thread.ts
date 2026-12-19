@@ -1,7 +1,7 @@
 import { getThread } from '@papersnitch/contracts'
 import { sql } from 'drizzle-orm'
 import type { Database } from '../../connection/database.ts'
-import { passageJson } from './passages.ts'
+import { comparisonSources, passageJson, quotedSource } from './passages.ts'
 
 export async function selectThread(
   db: Database,
@@ -19,12 +19,12 @@ export async function selectThread(
     )
     select fields || jsonb_build_object('authorId',author_id,'displayName',a.display_name,'body',body,
       'createdAt',to_char(created_at at time zone 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"'),
-      'passages',array(select ${passageJson('p')} || jsonb_build_object('paperId',v.paper_id)
+      'passages',array(select ${passageJson('p')} || ${quotedSource} || jsonb_build_object('paperId',v.paper_id)
         from message_passages m join passages p on p.id=m.passage_id join paper_versions v on v.id=p.version_id
         where m.message_key=key and not exists(select 1 from relationship_assertions r
           where r.message_key=key and p.id in (r.from_passage,r.to_passage))
         order by p.version_id,p.first_page,p.id),
-      'analyses',array(select jsonb_build_object('relation',r.relation,'explanation',r.explanation,
+      'analyses',array(select jsonb_build_object('relation',r.relation,'explanation',r.explanation,'sources',${comparisonSources},
         'from',${passageJson('f')} || jsonb_build_object('paperId',fv.paper_id),
         'to',${passageJson('t')} || jsonb_build_object('paperId',tv.paper_id))
         from relationship_assertions r join passages f on r.from_passage=f.id join paper_versions fv on fv.id=f.version_id

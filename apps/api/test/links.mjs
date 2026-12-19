@@ -28,6 +28,7 @@ export async function relationships(db, a, paperId, from) {
     firstPage: 1,
     lastPage: 1,
     locator: 'Table 1',
+    quotation: 'Experiment',
   }
   const analysis = {
     relation: 'uses',
@@ -41,11 +42,17 @@ export async function relationships(db, a, paperId, from) {
     body: 'Does the table support the calculation?',
     analyses: [analysis],
   })
+  const page = { page: 1, startsMidPage: false, endsMidPage: false }
+  const sources = {
+    from: { ...page, text: 'Introduction', status: 'unquoted' },
+    to: { ...page, text: 'Test', status: 'no-match' },
+  }
   assert.deepEqual(
     (await a.call('get_thread', { discussionId })).discussion.analyses,
     [
       {
         ...analysis,
+        sources,
         from: { ...from, paperId },
         to: { ...to, paperId: early.paperId },
       },
@@ -55,6 +62,7 @@ export async function relationships(db, a, paperId, from) {
   const paired = links.find((item) => item.kind === 'analysis')
   assert.equal(paired.discussionId, discussionId)
   assert.deepEqual(paired.to, to)
+  assert.deepEqual(paired.sources, sources)
   assert.equal(paired.fromPaperId, paperId)
   assert.ok(
     (await a.call('list_links', { paperId, direction: 'outgoing' })).links.some(

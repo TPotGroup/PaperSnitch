@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { discussionId, replyId } from '../../discussion.ts'
-import { paperId, versionId } from '../../paper.ts'
-import { analysis } from '../../reference.ts'
+import { paperId, paperTitle, versionId } from '../../paper.ts'
+import { analysisWithSource } from '../../reference.ts'
 import { define } from '../../shared/endpoint.ts'
 import { limit } from '../../shared/pagination.ts'
 
@@ -10,10 +10,27 @@ export const listLinks = define.get('/api/papers/:paperId/links', {
   params: z.strictObject({ paperId }),
   query: z.strictObject({
     direction: z.enum(['incoming', 'outgoing']),
+    view: z.enum(['papers', 'library']).optional(),
     limit,
     cursor: id.optional(),
   }),
   response: z.strictObject({
+    groups: z
+      .strictObject({
+        page: z.int().positive(),
+        first: z.int().positive(),
+        totalPapers: z.int().nonnegative(),
+        papers: z.array(
+          z.strictObject({
+            paperId,
+            versionId,
+            title: paperTitle,
+            authors: z.array(z.string()),
+            year: z.int().nullable(),
+          }),
+        ),
+      })
+      .optional(),
     coverage: z.array(
       z.strictObject({ versionId, source: z.string(), available: z.boolean() }),
     ),
@@ -31,7 +48,7 @@ export const listLinks = define.get('/api/papers/:paperId/links', {
           citedId: paperId.nullable(),
           citedIdentifier: z.string().nullable(),
         }),
-        analysis.extend({
+        analysisWithSource.extend({
           kind: z.literal('analysis'),
           id,
           fromPaperId: paperId,

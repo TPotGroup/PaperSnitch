@@ -1,5 +1,5 @@
 import { getThread, listDiscussions, listLinks } from '@papersnitch/contracts'
-import type { DiscussionSummary, Link, Thread } from '../ui/data.ts'
+import type { DiscussionSummary, Link, Paper, Thread } from '../ui/data.ts'
 import { first, original, second, third } from './papers.ts'
 
 type Analysis = Extract<Link, { kind: 'analysis' }>
@@ -27,11 +27,23 @@ const later = {
   lastPage: 12,
   locator: 'Table 3',
 } satisfies Analysis['from']
+export function extract(paper: Paper, page: number) {
+  const text = paper.pages.find((item) => item.page === page)?.text
+  if (!text) throw Error('Missing example page')
+  return {
+    status: 'unquoted',
+    text,
+    page,
+    startsMidPage: false,
+    endsMidPage: false,
+  } as const
+}
 const comparison = {
   relation: 'disputes',
+  sources: { from: extract(second, 12), to: extract(first, 8) },
   explanation:
-    'The review treats enrolments as completions. The original study reports six fewer completed tests.',
-} satisfies Pick<Analysis, 'relation' | 'explanation'>
+    'The review may have counted enrolments as completions. Neither table explains why the counts differ.',
+} satisfies Pick<Analysis, 'relation' | 'explanation' | 'sources'>
 const replyId = '543cf2bf-7463-45f5-9794-0afcc1fb328b'
 export const thread = getThread.response.parse({
   discussion: {

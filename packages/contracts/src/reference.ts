@@ -27,3 +27,18 @@ export const analysis = z.strictObject({
   from: passage,
   to: passage,
 })
+
+export const passageSource = z.discriminatedUnion('status', [
+  z.strictObject({ status: z.literal('unavailable') }),
+  z.strictObject({
+    status: z.enum(['match', 'no-match', 'unquoted']),
+    page: pageNumber,
+    text: z.string().min(1),
+    startsMidPage: z.boolean(),
+    endsMidPage: z.boolean(),
+  }),
+])
+
+export const analysisWithSource = analysis.extend({
+  sources: z.strictObject({ from: passageSource, to: passageSource }),
+})
