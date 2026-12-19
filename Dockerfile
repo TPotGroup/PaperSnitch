@@ -1,3 +1,5 @@
+ARG PAPERSNITCH_BUILD_TARGET=web
+
 FROM node:24.18.0-bookworm-slim AS base
 WORKDIR /app
 ENV NODE_ENV=production HOST=0.0.0.0
@@ -56,3 +58,5 @@ WORKDIR /app/apps/web
 USER node
 EXPOSE 3100
 CMD ["node", "serve.mjs"]
+
+FROM ${PAPERSNITCH_BUILD_TARGET} AS railway
