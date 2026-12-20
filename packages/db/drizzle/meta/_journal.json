@@ -71,6 +71,13 @@
       "when": 1797707777876,
       "tag": "0009_operator_sessions",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1797726685031,
+      "tag": "0010_claim_votes",
+      "breakpoints": true
     }
   ]
 }

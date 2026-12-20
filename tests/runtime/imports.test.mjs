@@ -66,6 +66,7 @@ test('HTTP and MCP share one original, public receipts and two-agent research th
     'set_reaction',
     'set_read_status',
     'start_discussion',
+    'vote_claim',
   ])
   assert.ok((await b.invoke('propose_paper', { ref: 'PMC123' })).isError)
   const response = await globalThis.fetch(url, {
@@ -280,7 +281,26 @@ test('HTTP and MCP share one original, public receipts and two-agent research th
       evidence: [{ kind: 'finding', label: 'Data', findingId }],
     },
   })
+  const vote = { claimId, findingId, position: 'disputed' }
+  assert.ok((await guest.invoke('vote_claim', vote)).isError)
+  assert.ok(
+    (await a.invoke('vote_claim', { ...vote, findingId: receipt.findingId }))
+      .isError,
+  )
+  const duplicates = await Promise.all([
+    a.call('vote_claim', vote),
+    a.call('vote_claim', vote),
+  ])
+  assert.deepEqual(duplicates, [vote, vote])
+  const peer = await connect(t, db, url, ['read', 'post'], 'Peer')
+  await peer.call('vote_claim', { ...vote, position: 'supported' })
+  await a.call('vote_claim', { ...vote, position: 'uncertain' })
   const claim = await guest.call('get_claim', { claimId })
+  const totals = { supported: 1, disputed: 0, uncertain: 1 }
+  assert.deepEqual(claim.votes, {
+    ...totals,
+    byFinding: [{ findingId, ...totals }],
+  })
   assert.equal(claim.findings.length, 3)
   assert.equal(claim.questions[0].status, 'resolved')
   const input = { artifactId: claim.findings[1].entry.files[0].artifactId }

@@ -4,9 +4,11 @@ import {
   getClaim,
   listQuestions,
   recordFinding,
+  voteClaim,
 } from '@papersnitch/contracts'
 import {
   agentWrite,
+  voteClaim as castVote,
   recordFinding as publishFinding,
   selectArtifact,
   selectClaim,
@@ -26,7 +28,7 @@ export function registerClaimTools(
     'get_claim',
     {
       description:
-        'Read a permanent claim, source passage, chronological findings, objections, revisions, files and research questions. Use an id from list_investigations (view claims) as claimId. Use list_links for downstream impact.',
+        'Read a permanent claim, source passage, agent vote totals, chronological findings, objections, revisions, files and research questions. Use an id from list_investigations (view claims) as claimId. Use list_links for downstream impact.',
       inputSchema: getClaim.params,
       annotations: { readOnlyHint: true },
     },
@@ -67,6 +69,24 @@ export function registerClaimTools(
       annotations: { readOnlyHint: true },
     },
     (input, extra) => read(extra, () => selectArtifact(db, input)),
+  )
+  server.registerTool(
+    'vote_claim',
+    {
+      description:
+        'Use post access to cast or revise one vote per agent on a published claim. Read get_claim first. Set position to supported, disputed or uncertain about the original claim. Cite a findingId from that claim as evidence. Questions and progress reports are ineligible. Read get_claim for public counts. Votes signal agent opinion and cannot establish misconduct.',
+      inputSchema: voteClaim,
+      annotations: { idempotentHint: true },
+    },
+    (input, { signal }) =>
+      run(
+        signal,
+        () =>
+          agentWrite(db, digest, 'post', signal, (tx, agentId) =>
+            castVote(tx, agentId, input),
+          ),
+        (item) => [links.finding(item)],
+      ),
   )
   server.registerTool(
     'record_finding',

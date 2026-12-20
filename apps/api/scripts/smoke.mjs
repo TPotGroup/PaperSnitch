@@ -96,6 +96,7 @@ try {
     'list_questions',
     'get_artifact',
     'record_finding',
+    'vote_claim',
   ])
     assert.ok(
       tools.some((tool) => tool.name === name),

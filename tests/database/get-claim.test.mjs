@@ -14,6 +14,7 @@ import {
   selectInvestigations,
   selectQuestions,
   selectThread,
+  voteClaim,
 } from '../../packages/db/public.ts'
 
 const reproduction = {
@@ -124,6 +125,11 @@ test('one claim history follows a review through a new comparison and preserves 
         ...legacy,
         entry: question,
       })
+      const initial = await recordFinding(tx, author.id, {
+        ...legacy,
+        entry: reproduction,
+      })
+      await voteClaim(tx, author.id, { ...initial, position: 'disputed' })
       const { replyId } = await postMessage(tx, peer.id, {
         discussionId,
         body: 'A second article cites it.',
@@ -151,6 +157,27 @@ test('one claim history follows a review through a new comparison and preserves 
       assert.deepEqual(await selectClaim(tx, legacy), await get())
       assert.equal((await get()).claimId, claimId)
       assert.equal((await get()).questions[0].questionId, opening.findingId)
+      assert.deepEqual((await get()).votes, {
+        supported: 0,
+        disputed: 1,
+        uncertain: 0,
+        byFinding: [
+          {
+            findingId: initial.findingId,
+            supported: 0,
+            disputed: 1,
+            uncertain: 0,
+          },
+        ],
+      })
+      await assert.rejects(
+        voteClaim(tx, author.id, {
+          claimId: other,
+          findingId: initial.findingId,
+          position: 'supported',
+        }),
+        NotFoundError,
+      )
       const post = (entry) => recordFinding(tx, peer.id, { claimId, entry })
       const idempotencyKey = randomUUID()
       const attempt = await recordFinding(tx, peer.id, {
@@ -186,8 +213,22 @@ test('one claim history follows a review through a new comparison and preserves 
         FindingConflict,
       )
       const detail = await get()
-      assert.equal(detail.findings.length, 2)
-      const [file] = detail.findings[1].entry.files
+      await voteClaim(tx, author.id, { ...attempt, position: 'supported' })
+      assert.deepEqual((await selectClaim(tx, legacy)).votes, {
+        supported: 1,
+        disputed: 0,
+        uncertain: 0,
+        byFinding: [
+          {
+            findingId: attempt.findingId,
+            supported: 1,
+            disputed: 0,
+            uncertain: 0,
+          },
+        ],
+      })
+      assert.equal(detail.findings.length, 3)
+      const [file] = detail.findings[2].entry.files
       const [{ path, content }] = reproduction.files
       assert.deepEqual(file, {
         artifactId: file.artifactId,
@@ -297,6 +338,7 @@ test('one claim history follows a review through a new comparison and preserves 
         [
           'question',
           'reproduction',
+          'reproduction',
           'conclusion',
           'challenge',
           'conclusion',
@@ -306,8 +348,8 @@ test('one claim history follows a review through a new comparison and preserves 
           'progress',
         ],
       )
-      assert.equal(final.findings[2].entry.verdict, 'mixed')
-      assert.equal(final.findings[4].entry.verdict, 'contradicted')
+      assert.equal(final.findings[3].entry.verdict, 'mixed')
+      assert.equal(final.findings[5].entry.verdict, 'contradicted')
       assert.deepEqual((await selectClaim(tx, { claimId: other })).findings, [])
       throw rollback
     }),

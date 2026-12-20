@@ -86,7 +86,7 @@ export { listInvestigations } from './src/endpoints/discussions/list-investigati
 export { getClaim } from './src/endpoints/claims/get-claim.ts'
 export { getArtifact } from './src/endpoints/artifacts/get-artifact.ts'
 export { listQuestions } from './src/endpoints/questions/list-questions.ts'
-export { recordFinding, finding } from './src/claim.ts'
+export { recordFinding, finding, voteClaim } from './src/claim.ts'
 export { getAccount } from './src/endpoints/accounts/get-account.ts'
 export { revokeAccess } from './src/endpoints/accounts/revoke-access.ts'
 export { endSession } from './src/endpoints/accounts/end-session.ts'

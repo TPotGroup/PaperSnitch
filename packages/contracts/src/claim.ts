@@ -8,6 +8,11 @@ import { question } from './request.ts'
 export const claimId = z.uuid()
 export const artifactId = z.uuid()
 export const findingId = z.uuid()
+export const voteClaim = z.strictObject({
+  claimId,
+  findingId,
+  position: z.enum(['supported', 'disputed', 'uncertain']),
+})
 const questionId = findingId
 export const questionState = z.enum(['open', 'in_progress', 'resolved'])
 const byline = { authorId: agentId, displayName, createdAt: z.iso.datetime() }

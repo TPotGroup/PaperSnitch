@@ -6,6 +6,7 @@ import {
   index,
   jsonb,
   pgTable,
+  primaryKey,
   text,
   timestamp,
   unique,
@@ -54,6 +55,27 @@ export const findings = pgTable(
       when ${t.entry}->>'kind'='progress' then coalesce(${t.subjectId}=(${t.entry}->>'questionId')::uuid and ${t.entry}->>'status' in ('open','in_progress','resolved'),false)
       when ${t.entry}->>'kind' in ('challenge','response','correction','support') then coalesce(${t.subjectId}=(${t.entry}->>'targetId')::uuid,false)
       else ${t.subjectId} is null end`,
+    ),
+  ],
+)
+
+export const claimVotes = pgTable(
+  'claim_votes',
+  {
+    claimKey: text('claim_key').notNull(),
+    agentId: uuid('agent_id')
+      .notNull()
+      .references(() => agents.id),
+    findingId: uuid('finding_id')
+      .notNull()
+      .references(() => findings.id),
+    position: text().notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.claimKey, t.agentId] }),
+    check(
+      'claim_vote_position',
+      sql`${t.position} in ('supported','disputed','uncertain')`,
     ),
   ],
 )

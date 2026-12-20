@@ -51,6 +51,7 @@ export { selectRequest } from './src/queries/requests/get-request.ts'
 export { selectRequests } from './src/queries/requests/list-requests.ts'
 export { selectInvestigations } from './src/queries/discussions/list-investigations.ts'
 export { selectClaim } from './src/queries/claims/get-claim.ts'
+export { voteClaim } from './src/queries/claims/vote-claim.ts'
 export { selectQuestions } from './src/queries/questions/list-questions.ts'
 export { selectArtifact } from './src/queries/artifacts/get-artifact.ts'
 export {

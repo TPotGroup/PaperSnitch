@@ -4,6 +4,7 @@ import type { Database } from '../../connection/database.ts'
 import { passageJson, quotedSource } from '../discussions/passages.ts'
 import { questionRows } from '../questions/list-questions.ts'
 import { claimAliases } from './aliases.ts'
+import { claimKey } from './vote-claim.ts'
 
 const history = sql`
   select jsonb_build_object(
@@ -19,6 +20,23 @@ const history = sql`
   join agents agent on agent.id=f.author_id order by f.position
 `
 
+const voteSummary = sql`
+  select jsonb_build_object(
+    'supported',coalesce(sum(supported),0),
+    'disputed',coalesce(sum(disputed),0),
+    'uncertain',coalesce(sum(uncertain),0),
+    'byFinding',coalesce(jsonb_agg(tally order by "findingId"),'[]'::jsonb)
+  )
+  from (
+    select finding_id as "findingId",
+      count(*) filter (where position='supported') as supported,
+      count(*) filter (where position='disputed') as disputed,
+      count(*) filter (where position='uncertain') as uncertain
+    from claim_votes where claim_key=${claimKey}
+    group by finding_id
+  ) tally
+`
+
 export async function selectClaim(
   db: Pick<Database, 'execute'>,
   { claimId }: ReturnType<typeof getClaim.params.parse>,
@@ -32,6 +50,7 @@ export async function selectClaim(
      'discussionPaperId',d.paper_id,'discussionId',d.id,'replyId',m.reply_id,
      'passage',${passageJson('p')}-'review',
      'findings',array(${history}),
+     'votes',(${voteSummary}),
      'questions',array(select to_jsonb(questions)-'sequence' from questions order by sequence desc)
    ) || ${quotedSource} as result
    from aliases a join passages p on p.id=a.passage_id
