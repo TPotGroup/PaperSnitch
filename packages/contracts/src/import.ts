@@ -16,6 +16,7 @@ const doi = /^(?:https:\/\/doi\.org\/)?(10\.\d{4,9}\/[a-z0-9._;()/:+-]+)$/i
 export const reference = z
   .string()
   .trim()
+  .max(1024)
   .transform((value, ctx) => {
     const article = pmcLink.exec(value)?.[1] ?? value
     if (pmc.test(article)) return article.toUpperCase()

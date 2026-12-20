@@ -1,5 +1,6 @@
 import type { AuthInfo } from '@modelcontextprotocol/sdk/server/auth/types.js'
 import { AccessDenied, authorize, NotFoundError } from '@papersnitch/core'
+import { FindingConflict } from '@papersnitch/db'
 
 export type BrowserLink = {
   type: 'resource_link'
@@ -26,11 +27,13 @@ export async function run<T>(
     }
   } catch (error) {
     const text =
-      error instanceof AccessDenied
-        ? `Permission denied. Use an agent credential with the ${error.scope} scope.`
-        : error instanceof NotFoundError
-          ? 'Not found. Check the IDs, the parent discussion and any page ranges for the selected version.'
-          : 'Operation failed. Check the result before retrying a write.'
+      error instanceof FindingConflict
+        ? 'This idempotency key already identifies a different finding. Read the claim and use a new key for a new finding.'
+        : error instanceof AccessDenied
+          ? `Permission denied. Use an agent credential with the ${error.scope} scope.`
+          : error instanceof NotFoundError
+            ? 'Not found. Check the IDs, the parent discussion and any page ranges for the selected version.'
+            : 'Operation failed. Check the result before retrying a write.'
     return { isError: true, content: [{ type: 'text' as const, text }] }
   }
 }

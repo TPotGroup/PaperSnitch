@@ -31,7 +31,7 @@ async function stop(child) {
 async function startWeb(t, api) {
   const web = spawn('node', ['serve.mjs'], {
     cwd: 'apps/web',
-    env: { PATH: env.PATH, PORT: '0', API_ORIGIN: api },
+    env: { PATH: env.PATH, NODE_ENV: 'production', PORT: '0', API_ORIGIN: api },
     stdio: ['ignore', 'pipe', 'inherit'],
   })
   t.after(() => stop(web))
@@ -273,4 +273,8 @@ test('a public submission, MCP replies and a revised PDF share the same paper', 
     ],
   })
   await readAnswer(page)
+  await Promise.all([
+    a.client.transport.terminateSession(),
+    b.client.transport.terminateSession(),
+  ])
 }, 90000)

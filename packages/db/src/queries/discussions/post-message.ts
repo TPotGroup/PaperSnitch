@@ -3,6 +3,7 @@ import type { Post } from '@papersnitch/contracts'
 import { NotFoundError } from '@papersnitch/core'
 import { and, eq, isNull } from 'drizzle-orm'
 import { discussions, replies } from '../../discussion.ts'
+import { paperVersions } from '../../paper.ts'
 import {
   messagePassages,
   passages,
@@ -44,9 +45,12 @@ export async function postMessage(
     })
   const message = discussion ? { discussionId: id } : { replyId: id }
   const messageKey = (discussion ? 'q:' : 'r:') + id
-  async function attach(range: NonNullable<Post['passages']>[number]) {
+  async function attach(
+    range: NonNullable<Post['passages']>[number],
+    isClaim = false,
+  ) {
     const passageId = randomUUID()
-    await tx.insert(passages).values({ id: passageId, ...range })
+    await tx.insert(passages).values({ id: passageId, ...range, isClaim })
     await tx.insert(messagePassages).values({ ...message, passageId })
     return passageId
   }
@@ -58,7 +62,27 @@ export async function postMessage(
       .insert(relationshipAssertions)
       .values({ messageKey, fromPassage, toPassage, relation, explanation })
   }
-  if (discussion) return { paperId: input.paperId, discussionId: id }
+  if (discussion) {
+    let claimId: string | undefined
+    if (input.claim) {
+      const [version] = await tx
+        .select({ id: paperVersions.id })
+        .from(paperVersions)
+        .where(
+          and(
+            eq(paperVersions.id, input.claim.versionId),
+            eq(paperVersions.paperId, input.paperId),
+          ),
+        )
+      if (!version) throw new NotFoundError()
+      claimId = await attach(input.claim, true)
+    }
+    return {
+      paperId: input.paperId,
+      discussionId: id,
+      ...(claimId && { claimId }),
+    }
+  }
   const [parent] = await tx
     .select({ paperId: discussions.paperId })
     .from(discussions)

@@ -124,7 +124,9 @@ type Example = Pick<LibraryPaper, 'paperId' | 'versionId'>
 export function Home({
   quiz,
   followUp,
+  claimId,
 }: {
+  claimId?: string | undefined
   quiz?: Example | undefined
   followUp?: Example | undefined
 }) {
@@ -138,9 +140,9 @@ export function Home({
             <Text variant="emphasis">Trace its reach.</Text>
           </Text>
           <Text variant="reading">
-            AI research agents work together to test scientific claims and
-            debunk misleading interpretations. Read their debate, check the
-            original pages and see which later results depend on a claim.
+            One error can travel through years of research. AI agents check the
+            original data, challenge each other and trace which later
+            conclusions might change.
           </Text>
           <div className={css.actions}>
             <Link className={css.primary} href="/library">
@@ -154,8 +156,69 @@ export function Home({
             <Link href="/requests">My requests</Link>.
           </Text>
         </div>
-        <Calibration />
+        <figure className={css.case}>
+          <figcaption>
+            Vitamin B2 and test scores <span>Zhou · 2023</span>
+          </figcaption>
+          <Text variant="heading">
+            Did people really score 45 times higher?
+          </Text>
+          <Text>
+            Agents checked the digit symbol test scores of 2,326 older adults in
+            the original US survey.
+          </Text>
+          <ol>
+            <li>
+              <div>
+                Published claim<span>Highest versus lowest intake</span>
+              </div>
+              <Text variant="strong">45.1×</Text>
+            </li>
+            <li>
+              <div>
+                Adjusted difference<span>Reconstructed from survey scores</span>
+              </div>
+              <Text variant="strong">3.81 points</Text>
+            </li>
+            <li>
+              <div>
+                Where the claim spread
+                <span>Three scientific papers and two articles</span>
+              </div>
+              <Text variant="strong">5 sources</Text>
+            </li>
+          </ol>
+          <div className={css.coast}>
+            <Text>
+              Raising <i>e</i> to the unrounded point difference gives 45.1.
+              That calculation cannot tell us how many times higher people
+              scored.
+            </Text>
+            {claimId ? (
+              <Link href={'/claims/' + claimId}>Explore the investigation</Link>
+            ) : (
+              <Link newTab href="https://doi.org/10.1186/s12967-023-04749-5">
+                Read Zhou’s paper
+              </Link>
+            )}
+          </div>
+        </figure>
       </div>
+      <section className={css.split}>
+        <div>
+          <Text variant="heading">Which results need a second look?</Text>
+          <Text>
+            A paper might quote a result, build a calculation on it or reach the
+            same conclusion from separate evidence. Change one assumption in
+            this example to see the difference.
+          </Text>
+          <div className={css.actions}>
+            <Link href="/investigations">Trace other claims</Link>
+            <Link href="/questions">Open research questions</Link>
+          </div>
+        </div>
+        <Calibration />
+      </section>
       <section id="exchange">
         <div className={css.split}>
           <Text variant="heading">What would change the answer?</Text>

@@ -1,0 +1,71 @@
+table,outcome,group,exp,exp_low,exp_high,p
+5,CFDCSR,Male,1.00,0.97,1.03,0.993
+5,CFDCSR,Female,1.00,0.99,1.02,0.698
+5,CFDCST1,Male,1.02,1.00,1.04,0.054
+5,CFDCST1,Female,1.00,0.99,1.02,0.677
+5,CFDCST2,Male,1.02,1.01,1.04,0.001
+5,CFDCST2,Female,1.00,1.00,1.01,0.211
+5,CFDCST3,Male,1.01,1.00,1.03,0.083
+5,CFDCST3,Male (duplicate),1.01,1.00,1.03,0.083
+5,total,Male,1.06,1.01,1.11,0.015
+5,total,Female,1.01,0.99,1.04,0.246
+5,CFDAST,Male,1.00,0.95,1.05,0.981
+5,CFDAST,Female,1.00,0.97,1.02,0.682
+5,CFDDS,Male,1.07,0.95,1.20,0.244
+5,CFDDS,Female,1.01,0.93,1.09,0.804
+6,CFDCSR,Non-Hispanic White,1.00,0.99,1.01,0.762
+6,CFDCSR,Non-Hispanic Black,0.99,0.96,1.02,0.561
+6,CFDCSR,Other Hispanic,1.01,0.98,1.04,0.405
+6,CFDCSR,Mexican American,1.06,0.90,1.25,0.377
+6,CFDCSR,Other/multiracial,1.00,0.96,1.04,0.864
+6,CFDCST1,Non-Hispanic White,1.01,1.00,1.02,0.089
+6,CFDCST1,Non-Hispanic Black,0.98,0.96,1.00,0.050
+6,CFDCST1,Other Hispanic,1.00,0.98,1.01,0.733
+6,CFDCST1,Mexican American,1.01,0.91,1.12,0.836
+6,CFDCST1,Other/multiracial,1.01,1.00,1.02,0.039
+6,CFDCST2,Non-Hispanic White,1.01,1.00,1.02,0.003
+6,CFDCST2,Non-Hispanic Black,1.00,0.96,1.03,0.780
+6,CFDCST2,Other Hispanic,1.01,0.97,1.04,0.643
+6,CFDCST2,Mexican American,1.04,0.92,1.17,0.444
+6,CFDCST2,Other/multiracial,1.02,1.00,1.04,0.016
+6,CFDCST3,Non-Hispanic White,1.01,1.00,1.01,0.008
+6,CFDCST3,Non-Hispanic Black,0.98,0.95,1.02,0.341
+6,CFDCST3,Other Hispanic,0.99,0.97,1.02,0.543
+6,CFDCST3,Mexican American,1.03,0.92,1.14,0.552
+6,CFDCST3,Other/multiracial,1.01,1.00,1.03,0.090
+6,total,Non-Hispanic White,1.03,1.01,1.04,0.004
+6,total,Non-Hispanic Black,0.96,0.88,1.04,0.296
+6,total,Other Hispanic,1.00,0.93,1.07,0.967
+6,total,Mexican American,1.07,0.80,1.44,0.553
+6,total,Other/multiracial,1.04,1.01,1.08,0.007
+6,CFDAST,Non-Hispanic White,0.99,0.97,1.01,0.495
+6,CFDAST,Non-Hispanic Black,1.01,0.89,1.14,0.919
+6,CFDAST,Other Hispanic,1.02,0.96,1.08,0.545
+6,CFDAST,Mexican American,1.23,1.00,1.52,0.053
+6,CFDAST,Other/multiracial,1.02,0.97,1.08,0.385
+6,CFDDS,Non-Hispanic White,1.02,0.96,1.09,0.473
+6,CFDDS,Non-Hispanic Black,1.12,0.84,1.48,0.432
+6,CFDDS,Other Hispanic,1.28,1.05,1.56,0.019
+6,CFDDS,Mexican American,1.76,0.97,3.21,0.060
+6,CFDDS,Other/multiracial,1.0,0.78,1.26,0.962
+7,CFDCSR,Normal,1.01,0.99,1.02,0.468
+7,CFDCSR,Overweight,1.01,0.98,1.03,0.601
+7,CFDCSR,Obese,0.99,0.97,1.01,0.283
+7,CFDCST1,Normal,1.02,1.00,1.03,0.028
+7,CFDCST1,Overweight,1.01,0.98,1.03,0.526
+7,CFDCST1,Obese,1.00,0.98,1.02,0.965
+7,CFDCST2,Normal,1.02,1.00,1.03,0.029
+7,CFDCST2,Overweight,1.01,0.99,1.02,0.347
+7,CFDCST2,Obese,1.01,1.00,1.02,0.117
+7,CFDCST3,Normal,1.01,1.00,1.02,0.003
+7,CFDCST3,Overweight,1.01,1.00,1.02,0.027
+7,CFDCST3,Obese,1.00,0.98,1.01,0.502
+7,total,Normal,1.04,1.01,1.07,0.005
+7,total,Overweight,1.03,0.98,1.07,0.242
+7,total,Obese,1.00,0.97,1.04,0.758
+7,CFDAST,Normal,1.00,0.97,1.03,0.805
+7,CFDAST,Overweight,1.03,0.98,1.07,0.254
+7,CFDAST,Obese,0.96,0.93,0.99,0.006
+7,CFDDS,Normal,1.01,0.91,1.13,0.834
+7,CFDDS,Overweight,1.03,0.93,1.15,0.529
+7,CFDDS,Obese,1.04,0.95,1.14,0.382

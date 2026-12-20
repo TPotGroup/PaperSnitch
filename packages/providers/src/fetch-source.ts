@@ -1,3 +1,5 @@
+import { limitSource } from '@papersnitch/core'
+
 export const archive = 'https://pmc-oa-opendata.s3.amazonaws.com'
 const origins = new Set([
   archive,
@@ -38,5 +40,10 @@ export async function fetchSource(url: URL) {
     throw Error('Provider request failed: ' + String(response.status), {
       cause: response.status,
     })
-  return response
+  const body = limitSource(
+    response.body,
+    Number(response.headers.get('content-length')),
+    16 * 1024 * 1024,
+  )
+  return new Response(body)
 }

@@ -7,8 +7,8 @@ import {
 } from '@papersnitch/db'
 import { ProviderDelay, searchPmc } from '@papersnitch/providers'
 
-export async function runSearch(db: Database) {
-  const search = await claimSearch(db)
+export async function runSearch(db: Database, provision = false) {
+  const search = await claimSearch(db, provision)
   if (!search) return
   try {
     await queueSearchPage(db, search, await searchPmc(search))

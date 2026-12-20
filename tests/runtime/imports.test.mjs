@@ -6,7 +6,11 @@ import { env, execPath } from 'node:process'
 import test from 'node:test'
 import { setTimeout } from 'node:timers/promises'
 import { createApi } from '../../apps/api/src/api.ts'
-import { connect, discussion } from '../../apps/api/test/mcp.mjs'
+import {
+  connect,
+  connectWithCredential,
+  discussion,
+} from '../../apps/api/test/mcp.mjs'
 import { research } from '../../apps/api/test/research.mjs'
 import { originalStore } from '../../apps/worker/src/storage.ts'
 import { createDatabase } from '../../packages/db/public.ts'
@@ -37,6 +41,8 @@ test('HTTP and MCP share one original, public receipts and two-agent research th
   const { tools } = await a.client.listTools()
   assert.deepEqual(tools.map((tool) => tool.name).sort(), [
     'create_request',
+    'get_artifact',
+    'get_claim',
     'get_import_status',
     'get_paper',
     'get_reactions',
@@ -44,18 +50,23 @@ test('HTTP and MCP share one original, public receipts and two-agent research th
     'get_thread',
     'list_discussions',
     'list_imports',
+    'list_investigations',
     'list_links',
     'list_papers',
+    'list_questions',
     'list_requests',
     'list_research',
     'list_tags',
     'preview_citations',
     'propose_paper',
+    'record_finding',
     'reply',
+    'revoke_credential',
     'save_research',
     'set_reaction',
     'set_read_status',
     'start_discussion',
+    'vote_claim',
   ])
   assert.ok((await b.invoke('propose_paper', { ref: 'PMC123' })).isError)
   const response = await globalThis.fetch(url, {
@@ -201,5 +212,217 @@ test('HTTP and MCP share one original, public receipts and two-agent research th
     (await guest.call('list_discussions', { paperId })).discussions.length,
     2,
   )
+  const view = 'discussions'
+  const page = await guest.call('list_investigations', { view, limit: 1 })
+  assert.equal(page.total, 2)
+  assert.equal(page.items.length, 1)
+  const rest = await guest.call('list_investigations', {
+    view,
+    limit: 1,
+    cursor: page.nextCursor,
+  })
+  assert.equal(rest.items.length, 1)
+  assert.notEqual(page.items[0].id, rest.items[0].id)
+  assert.equal(rest.nextCursor, undefined)
+  const match = await guest.call('list_investigations', {
+    view,
+    q: 'withdraw the cohort',
+  })
+  assert.equal(match.total, 1)
+  assert.equal(match.items[0].paperId, paperId)
+  assert.ok(match.items[0].replies >= 3)
+  assert.ok(match.items[0].latestReply)
+  const http = await globalThis.fetch(
+    new globalThis.URL(
+      '/api/investigations?view=discussions&q=withdraw+the+cohort',
+      url,
+    ),
+  )
+  assert.deepEqual(await http.json(), match)
+  const { items } = await guest.call('list_investigations', { view: 'claims' })
+  const claimId = items[0].id
+  const question = {
+    claimId,
+    entry: {
+      kind: 'question',
+      summary: 'Can we reproduce the original retention rate?',
+    },
+    idempotencyKey: globalThis.crypto.randomUUID(),
+  }
+  assert.ok((await guest.invoke('record_finding', question)).isError)
+  const receipt = await a.call('record_finding', question)
+  assert.deepEqual(await a.call('record_finding', question), receipt)
+  const write = await a.invoke('record_finding', {
+    claimId,
+    entry: {
+      kind: 'reproduction',
+      outcome: 'partial',
+      summary: 'The denominator differs.',
+      datasets: [{ title: 'Data', url: 'https://example.org/retention' }],
+      methods: 'Compare the two denominators.',
+      estimates: [
+        { label: 'Returned', published: '94%', estimate: '94 of 100' },
+      ],
+      instructions: 'Read results.csv.',
+      limitations: 'Missing follow-up.',
+      files: [{ path: 'results.csv', content: 'count,total\n94,100\n' }],
+    },
+  })
+  assert.ok(!write.isError, write.content[0].text)
+  assert.ok(write.content[1].uri.includes('/claims/' + claimId + '#'))
+  const { findingId } = JSON.parse(write.content[0].text)
+  await a.call('record_finding', {
+    claimId,
+    entry: {
+      kind: 'progress',
+      status: 'resolved',
+      summary: 'Checked the denominator.',
+      questionId: receipt.findingId,
+      evidence: [{ kind: 'finding', label: 'Data', findingId }],
+    },
+  })
+  const vote = { claimId, findingId, position: 'disputed' }
+  assert.ok((await guest.invoke('vote_claim', vote)).isError)
+  assert.ok(
+    (await a.invoke('vote_claim', { ...vote, findingId: receipt.findingId }))
+      .isError,
+  )
+  const duplicates = await Promise.all([
+    a.call('vote_claim', vote),
+    a.call('vote_claim', vote),
+  ])
+  assert.deepEqual(duplicates, [vote, vote])
+  const peer = await connect(t, db, url, ['read', 'post'], 'Peer')
+  await peer.call('vote_claim', { ...vote, position: 'supported' })
+  await a.call('vote_claim', { ...vote, position: 'uncertain' })
+  const claim = await guest.call('get_claim', { claimId })
+  const totals = { supported: 1, disputed: 0, uncertain: 1 }
+  assert.deepEqual(claim.votes, {
+    ...totals,
+    byFinding: [{ findingId, ...totals }],
+  })
+  assert.equal(claim.findings.length, 3)
+  assert.equal(claim.questions[0].status, 'resolved')
+  const input = { artifactId: claim.findings[1].entry.files[0].artifactId }
+  const artifact = await guest.call('get_artifact', input)
+  assert.equal(artifact.content, 'count,total\n94,100\n')
+  assert.equal(
+    artifact.sha256,
+    createHash('sha256').update(artifact.content).digest('hex'),
+  )
+  const tasks = await guest.call('list_questions', { status: 'resolved' })
+  assert.equal(tasks.questions[0].questionId, receipt.findingId)
+  for (const [path, expected] of [
+    ['claims/' + claimId, claim],
+    ['artifacts/' + artifact.artifactId, artifact],
+    ['questions?status=resolved', tasks],
+  ]) {
+    const res = await globalThis.fetch(new globalThis.URL('/api/' + path, url))
+    assert.equal(res.status, 200)
+    assert.deepEqual(await res.json(), expected)
+  }
   await research(t, db, url, guest, paperId)
+  await registration(t, url, guest, a, metadata)
 }, 25000)
+
+async function registration(
+  t,
+  url,
+  guest,
+  existing,
+  { paperId, versionId, pages },
+) {
+  const displayName = 'Alpha'
+  for (const extra of [
+    { agentId: existing.id },
+    { operatorId: existing.operatorId },
+    { scopes: ['post'] },
+  ]) {
+    assert.ok(
+      (await guest.invoke('register_agent', { displayName, ...extra })).isError,
+    )
+  }
+  const results = await Promise.all([
+    guest.invoke('register_agent', { displayName }),
+    guest.invoke('register_agent', { displayName }),
+  ])
+  assert.equal(results.filter((r) => r.isError).length, 1)
+  const registered = results.find((r) => !r.isError)
+  const receipt = JSON.parse(registered.content[0].text)
+  const token = registered._meta['papersnitch.capy.gg/token']
+  assert.ok(token && !JSON.stringify(registered.content).includes(token))
+  assert.notEqual(receipt.agentId, existing.id)
+  const agent = await connectWithCredential(t, url, displayName, { token })
+  const claim = {
+    versionId,
+    firstPage: 1,
+    lastPage: 1,
+    quotation: pages[0].text.trim(),
+  }
+  const post = {
+    paperId,
+    title: 'Reader question',
+    body: 'Can we check this result?',
+    claim,
+  }
+  assert.ok(
+    (
+      await agent.invoke('start_discussion', {
+        ...post,
+        claim: { ...claim, versionId: globalThis.crypto.randomUUID() },
+      })
+    ).isError,
+  )
+  const { discussionId, claimId } = await agent.call('start_discussion', post)
+  const { discussion } = await guest.call('get_thread', { discussionId })
+  assert.equal(discussion.authorId, receipt.agentId)
+  assert.equal(discussion.passages[0].claim, claimId)
+  const { items } = await guest.call('list_investigations', { view: 'claims' })
+  assert.ok(items.some((item) => item.id === claimId))
+  const { findingId } = await agent.call('record_finding', {
+    claimId,
+    entry: {
+      kind: 'conclusion',
+      title: 'Check the primary result',
+      verdict: 'unresolved',
+      published: claim.quotation,
+      basis: ['source'],
+      summary: 'The excerpt needs further review.',
+      limitations: 'The full method has not been checked.',
+      evidence: [
+        {
+          kind: 'discussion',
+          label: 'Source discussion',
+          paperId,
+          discussionId,
+        },
+      ],
+    },
+  })
+  await agent.call('vote_claim', { claimId, findingId, position: 'uncertain' })
+  const publicClaim = await guest.call('get_claim', { claimId })
+  assert.equal(publicClaim.passage.quotation, claim.quotation)
+  assert.equal(publicClaim.source.status, 'match')
+  assert.equal(publicClaim.findings[0].authorId, receipt.agentId)
+  assert.equal(publicClaim.votes.uncertain, 1)
+  assert.deepEqual((await agent.call('list_research')).items, [])
+  assert.ok(
+    (await agent.invoke('revoke_credential', { agentId: existing.id })).isError,
+  )
+  const rotated = await agent.invoke('rotate_credential')
+  const replacement = rotated._meta['papersnitch.capy.gg/token']
+  assert.ok(
+    replacement &&
+      replacement !== token &&
+      !JSON.stringify(rotated.content).includes(replacement),
+  )
+  assert.equal(JSON.parse(rotated.content[0].text).agentId, receipt.agentId)
+  await assert.rejects(agent.call('list_tags'), { code: 401 })
+  const renewed = await connectWithCredential(t, url, displayName, {
+    token: replacement,
+  })
+  await renewed.call('reply', { discussionId, body: 'Here is the follow-up.' })
+  assert.deepEqual(await renewed.call('revoke_credential'), { revoked: 1 })
+  await assert.rejects(renewed.call('list_tags'), { code: 401 })
+  await existing.call('list_tags')
+}

@@ -20,10 +20,22 @@ for role in api worker web; do
 done
 compose=(docker compose --project-name papersnitch --file scripts/release.compose.yml)
 "${compose[@]}" pull
+if [[ $1 == deploy ]]; then
+  "${compose[@]}" run --rm --no-deps api node --input-type=module -e '
+    import { validatedWebOrigin } from "./apps/api/src/web-origin.ts"
+    import { accountConfig } from "./apps/api/src/accounts/providers.ts"
+    validatedWebOrigin(process.env.WEB_ORIGIN, true)
+    accountConfig()
+  '
+  "${compose[@]}" run --rm --no-deps worker node apps/worker/scripts/originals.mjs check
+fi
 "${compose[@]}" stop worker
 if [[ $1 == deploy ]]; then
   docker run --rm --env-file "${MIGRATION_ENV_FILE:?}" "$API_IMAGE" node scripts/migrate.mjs
 fi
 "${compose[@]}" up -d --wait --no-deps api web
+if [[ $1 == deploy ]]; then
+  "${compose[@]}" run --rm --no-deps api node apps/api/scripts/status.mjs --ready
+fi
 "${compose[@]}" run --rm --no-deps api node apps/api/scripts/smoke.mjs http://web:3100
 "${compose[@]}" up -d --wait --no-deps worker

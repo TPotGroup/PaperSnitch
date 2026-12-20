@@ -37,3 +37,34 @@
   margin: 0;
   overflow-wrap: anywhere;
 }
+.account,
+.grant {
+  display: grid;
+  gap: var(--space-2);
+  overflow-wrap: anywhere;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+}
+.account {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: var(--space-4);
+}
+.account h2 {
+  margin: 0;
+}
+.account [role='alert'] {
+  color: var(--error);
+}
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+}
+.grant {
+  width: 100%;
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--line);
+}

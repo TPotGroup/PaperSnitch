@@ -1,0 +1,36 @@
+.page,
+.page article {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+  overflow-wrap: anywhere;
+  justify-items: start;
+}
+.page {
+  max-width: 52rem;
+  margin: auto;
+}
+.page form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: var(--space-3);
+  align-items: end;
+  width: 100%;
+  padding-block: var(--space-4);
+}
+.page article {
+  width: 100%;
+  padding-block: var(--space-5);
+  border-top: 1px solid var(--line);
+}
+.links {
+  display: flex;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+  font: 600 var(--label-size)/1.45 var(--sans);
+}
+@media (max-width: 40rem) {
+  .page form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -1,0 +1,53 @@
+.page,
+.page header,
+.empty,
+.entry,
+.update {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+  align-content: start;
+  overflow-wrap: anywhere;
+}
+.page {
+  max-width: 50rem;
+  margin: auto;
+  gap: var(--space-5);
+}
+.page header p {
+  color: var(--muted);
+}
+.entry {
+  border-top: 1px solid var(--line);
+  padding-block: var(--space-5);
+  gap: var(--space-3);
+}
+.entry h2 a {
+  color: var(--ink);
+  text-decoration: none;
+}
+.entry h2 a:is(:focus-visible, :hover) {
+  color: var(--accent);
+  text-decoration: underline;
+}
+.actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  font: 550 var(--label-size)/1.4 var(--sans);
+}
+.unread {
+  background: var(--accent-soft);
+  color: var(--accent);
+  padding: var(--space-half) var(--space-2);
+  border-radius: var(--radius);
+}
+.update {
+  gap: var(--space-1);
+}
+.empty {
+  background: var(--panel);
+  border-radius: var(--panel-radius);
+  padding: var(--space-5);
+}

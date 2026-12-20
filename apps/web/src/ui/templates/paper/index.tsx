@@ -7,6 +7,7 @@ import { Text } from '../../atoms/text/index.tsx'
 import type { Paper, Tag } from '../../data.ts'
 import { AbstractBox } from '../../molecules/abstract-box/index.tsx'
 import { Feedback } from '../../molecules/feedback/index.tsx'
+import { Follow } from '../../molecules/follow/index.tsx'
 import { Reactions } from '../../molecules/reactions/index.tsx'
 import { MiniPdf } from '../../organisms/mini-pdf/index.tsx'
 import {
@@ -89,6 +90,7 @@ export function PaperView({
         />
         <div className={css.row}>
           <Link href="#reader">Read paper</Link>
+          <Follow target={{ kind: 'paper', paperId, title: paper.title }} />
           <Reactions items={reactions} id={paperId} />
         </div>
         <details className={css.source} key={'source-' + versionId}>

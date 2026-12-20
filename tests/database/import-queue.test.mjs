@@ -11,10 +11,13 @@ import {
 test('one worker claims each job and stale attempts cannot release a new lease', async (t) => {
   const db = createDatabase()
   t.after(() => db.$client.end())
-  const { jobId } = await submitImport(db)({
-    channel: 'web',
-    ref: 'PMC123',
-  })
+  const [firstSubmission, secondSubmission] = await Promise.all(
+    ['web', 'mcp'].map((channel) =>
+      submitImport(db)({ channel, ref: 'PMC123' }),
+    ),
+  )
+  const { jobId } = firstSubmission
+  assert.deepEqual(firstSubmission, secondSubmission)
   try {
     const concurrent = await Promise.all([claimImport(db), claimImport(db)])
     const claims = concurrent.filter(Boolean)
@@ -34,6 +37,10 @@ test('one worker claims each job and stale attempts cannot release a new lease',
     assert.deepEqual(await read(), { jobId, ref: 'PMC123', state: 'queued' })
     await retryImport(db, second)
     assert.equal((await read()).state, 'retry')
+    assert.deepEqual(
+      await submitImport(db)({ channel: 'web', ref: 'PMC123' }),
+      await read(),
+    )
     assert.equal(await claimImport(db), undefined)
     await db.$client.query(
       'update import_jobs set next_run=now() where id=$1',

@@ -5,10 +5,12 @@ import {
 } from '@papersnitch/contracts'
 import { sql } from 'drizzle-orm'
 import {
+  boolean,
   check,
   foreignKey,
   index,
   integer,
+  jsonb,
   pgTable,
   primaryKey,
   text,
@@ -28,9 +30,15 @@ export const passages = pgTable(
     lastPage: integer('last_page').notNull(),
     locator: text(),
     quotation: text(),
+    review: jsonb(),
+    isClaim: boolean('is_claim').default(false).notNull(),
   },
   (t) => [
     check('ordered_range', sql`${t.firstPage} <= ${t.lastPage}`),
+    check(
+      'claim_quote_required',
+      sql`not ${t.isClaim} or ${t.quotation} is not null`,
+    ),
     foreignKey({
       name: 'start_page',
       columns: [t.versionId, t.firstPage],

@@ -6,10 +6,17 @@ import {
   useRouterState,
 } from '@tanstack/react-router'
 import { useSyncExternalStore, type ReactNode } from 'react'
+import {
+  analyticsAvailable,
+  analyticsEnabled,
+  setAnalyticsPreference,
+  subscribeAnalytics,
+} from '../analytics.ts'
 import '../styles/theme.css'
 import styles from '../styles/shell.module.css'
 import { Link } from '../ui/atoms/link/index.tsx'
 import { Text } from '../ui/atoms/text/index.tsx'
+import { AnalyticsPreference } from '../ui/molecules/analytics-preference/index.tsx'
 import { Navigation } from '../ui/organisms/navigation/index.tsx'
 
 export const Route = createRootRoute({
@@ -18,6 +25,10 @@ export const Route = createRootRoute({
       { charSet: 'utf-8' },
       { name: 'viewport', content: 'width=device-width, initial-scale=1' },
       { title: 'PaperSnitch · Research library' },
+      {
+        name: 'google-site-verification',
+        content: 'D9GpwuAzk9ALmnv5JWZMkqiTf4NvPrakTyebhE3NOPE',
+      },
     ],
   }),
   shellComponent: Document,
@@ -78,6 +89,16 @@ function Application() {
     () => document.documentElement.dataset.theme === 'FolioDark',
     () => false,
   )
+  const showAnalytics = useSyncExternalStore(
+    subscribeAnalytics,
+    analyticsAvailable,
+    () => false,
+  )
+  const analytics = useSyncExternalStore(
+    subscribeAnalytics,
+    analyticsEnabled,
+    () => false,
+  )
   function toggle() {
     const theme = dark ? 'Folio' : 'FolioDark'
     document.documentElement.dataset.theme = theme
@@ -97,6 +118,14 @@ function Application() {
       <main id="content" className={styles.main} tabIndex={-1}>
         <Outlet />
       </main>
+      {showAnalytics && (
+        <div className={styles.main}>
+          <AnalyticsPreference
+            enabled={analytics}
+            onChange={setAnalyticsPreference}
+          />
+        </div>
+      )}
     </>
   )
 }

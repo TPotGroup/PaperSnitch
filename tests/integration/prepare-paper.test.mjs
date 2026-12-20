@@ -87,6 +87,44 @@ const creditLineArticle = xml
   .replace('<abstract><p>', '<abstract><sec><title>Background</title><p>. ')
   .replace('</p></abstract>', '</p></sec></abstract>')
 
+const journalReview = xml
+  .replace('research-article', 'review-article')
+  .replace(
+    'This article and all third-party material are licensed under CC BY 4.0.',
+    'This is an open access article under the CC BY license (http://creativecommons.org/licenses/by/4.0/).',
+  )
+
+for (const [name, options, expected] of [
+  ['published review', {}, 'ready'],
+  ['accepted manuscript', { metadata: { is_manuscript: true } }, 'held'],
+  ['conflicting manifest', { metadata: { license_code: 'CC BY-NC' } }, 'held'],
+  [
+    'credit exception',
+    {
+      article: journalReview.replace(
+        '</front>',
+        '</front><body><fig><attrib>Source institute</attrib></fig></body>',
+      ),
+    },
+    'held',
+  ],
+  [
+    'noncommercial licence',
+    { article: journalReview.replaceAll('licenses/by/', 'licenses/by-nc-nd/') },
+    'held',
+  ],
+  [
+    'editorial',
+    { article: journalReview.replace('review-article', 'editorial') },
+    'held',
+  ],
+]) {
+  test('article-wide grant for ' + name, async (t) => {
+    sources(t, { article: journalReview, pdf: new Response(bytes), ...options })
+    assert.equal((await preparePaper('PMC123')).status, expected)
+  })
+}
+
 test('accept article-wide coverage when there is no separate credit restriction', async (t) => {
   sources(t, { article: creditLineArticle, pdf: new Response(bytes) })
   const result = await preparePaper('PMC123')
@@ -96,6 +134,27 @@ test('accept article-wide coverage when there is no separate credit restriction'
     'Background: Results from a memory study.',
   )
 })
+
+for (const [additionalCredit, expected] of [
+  ['', 'ready'],
+  [' Panel B © Third party.', 'held'],
+  [' The map is excluded from the licence.', 'held'],
+]) {
+  test(
+    'distinguish sample exclusions from rights notices' + additionalCredit,
+    async (t) => {
+      const article = creditLineArticle.replace(
+        '</front>',
+        '</front><body><fig><caption>Images that appeared in the experiments are not displayed here due to copyright issues.' +
+          additionalCredit +
+          '</caption></fig><fn>After excluding 14 participants. Calculated excluding session breaks. Non-exercisers were excluded. Results were similar, except that the following effects were non-significant. Participants who had been excluded from the primary analyses.</fn></body>',
+      )
+      sources(t, { article, pdf: new Response(bytes) })
+      const result = await preparePaper('PMC123')
+      assert.equal(result.status, expected)
+    },
+  )
+}
 
 test('take one representation of each formula in a structured PMC abstract', async (t) => {
   function formula(math) {
@@ -288,4 +347,33 @@ test('hold conflicting PMC identifiers before using them for enrichment', async 
     result.records.map((record) => record.source),
     ['pmc'],
   )
+})
+
+test('stop a PDF download when its declared size exceeds 64 MiB', async (t) => {
+  let stopped = false
+  const pdf = new Response(
+    new globalThis.ReadableStream({
+      cancel() {
+        stopped = true
+      },
+    }),
+    { headers: { 'content-length': String(64 * 1024 * 1024 + 1) } },
+  )
+  sources(t, { pdf })
+  await assert.rejects(preparePaper('PMC123'), /import size limit/)
+  assert.equal(stopped, true)
+})
+
+test('stop metadata over 16 MiB even without a declared size', async (t) => {
+  const chunk = new Uint8Array(1024 * 1024)
+  let reads = 0
+  const stream = new globalThis.ReadableStream({
+    pull(controller) {
+      if (++reads > 20) controller.close()
+      else controller.enqueue(chunk)
+    },
+  })
+  t.mock.method(globalThis, 'fetch', async () => new Response(stream))
+  await assert.rejects(preparePaper('PMC123'), /import size limit/)
+  assert.ok(reads < 21)
 })

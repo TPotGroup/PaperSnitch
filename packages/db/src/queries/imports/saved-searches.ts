@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { importOne, searchBatchLimit, type SearchPage } from '@papersnitch/core'
-import { and, eq, inArray, lte, sql } from 'drizzle-orm'
+import { and, eq, inArray, lte, notInArray, sql } from 'drizzle-orm'
 import { z } from 'zod'
 import type { Database } from '../../connection/database.ts'
 import { importJobs as jobs, savedSearches as searches } from '../../import.ts'
@@ -17,6 +17,34 @@ const settings = z.strictObject({
     .max(searchBatchLimit)
     .default(20),
 })
+
+// Stable keys preserve cursor, retry and manual pause state across restarts.
+const archiveId = '076e20ac-a547-4822-acc8-45486db20b5f'
+const recentId = 'c39c9781-5388-4715-aacd-b1869eb7727c'
+const managedIds = [archiveId, recentId]
+const backlogLimit = 200
+const topics =
+  '(TITLE_ABS:"working memory" OR TITLE_ABS:"math education" OR TITLE_ABS:"solar energy") AND LICENSE:"CC BY"'
+
+export async function provisionSearches(db: Database) {
+  await db
+    .insert(searches)
+    .values(
+      [
+        { id: archiveId, query: topics },
+        {
+          id: recentId,
+          query: topics + ' AND CREATION_DATE:[NOW-7DAYS TO NOW]',
+        },
+      ].map((search) => ({
+        ...search,
+        provider,
+        batchLimit: 20,
+        nextRun: sql`now()`,
+      })),
+    )
+    .onConflictDoNothing({ target: searches.id })
+}
 
 export async function scheduleSearch(db: Database, input: unknown) {
   const [row] = await db
@@ -45,13 +73,17 @@ export async function setSearchActive(
   return row
 }
 
-export async function claimSearch(db: Database) {
+export async function claimSearch(db: Database, provision = false) {
   return db.transaction(async (tx) => {
     const [search] = await tx
       .select()
       .from(searches)
       .where(
-        and(eq(searches.provider, provider), lte(searches.nextRun, sql`now()`)),
+        and(
+          eq(searches.provider, provider),
+          lte(searches.nextRun, sql`now()`),
+          provision ? undefined : notInArray(searches.id, managedIds),
+        ),
       )
       .orderBy(searches.nextRun, searches.id)
       .limit(1)
@@ -95,12 +127,37 @@ export async function queueSearchPage(
       .where(active(search))
       .for('update')
     if (!row) return
+    const managed = managedIds.includes(search.id)
+    if (managed) {
+      // Serialize both feeds so overlapping pages share one receipt and one cap.
+      await tx.execute(
+        sql`select pg_advisory_xact_lock(hashtextextended('managed-searches', 1))`,
+      )
+      // Match web and MCP proposal locks before checking for existing jobs.
+      await tx.execute(sql`
+        select pg_advisory_xact_lock(hashtextextended('pmcid:' || ref, 1))
+        from unnest(${sql.param(page.refs)}::text[]) as refs(ref)
+        order by ref
+      `)
+      const pending = await tx
+        .select({ id: jobs.id })
+        .from(jobs)
+        .where(inArray(jobs.state, ['queued', 'retry']))
+        .limit(backlogLimit)
+      if (pending.length + page.refs.length > backlogLimit) {
+        await tx
+          .update(searches)
+          .set({ claim: null, nextRun: sql`now() + interval '15 minutes'` })
+          .where(active(search))
+        return
+      }
+    }
     const queued = await tx
       .select({ ref: jobs.normalizedRef })
       .from(jobs)
       .where(
         and(
-          eq(jobs.searchId, search.id),
+          managed ? undefined : eq(jobs.searchId, search.id),
           inArray(jobs.normalizedRef, page.refs),
         ),
       )
@@ -116,7 +173,11 @@ export async function queueSearchPage(
         cursorValue: page.nextCursor,
         hitCount: page.hitCount,
         ...(page.nextCursor
-          ? { nextRun: sql`now() + interval '1 minute'` }
+          ? {
+              nextRun: managed
+                ? sql`now() + interval '2 hours'`
+                : sql`now() + interval '1 minute'`,
+            }
           : {
               nextRun: sql`now() + interval '1 day'`,
               completedAt: sql`now()`,

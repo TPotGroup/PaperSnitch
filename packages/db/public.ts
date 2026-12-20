@@ -23,6 +23,9 @@ export {
 export { selectResearch } from './src/queries/research/list-research.ts'
 export {
   issueCredential,
+  registerAgent,
+  rotateCredential,
+  revokeCredential,
   revokeAgent,
 } from './src/queries/agents/credentials.ts'
 export { queueCsv, selectCsvBatch } from './src/queries/imports/queue-csv.ts'
@@ -33,6 +36,7 @@ export {
   importsPaused,
 } from './src/queries/imports/provider-limit.ts'
 export {
+  provisionSearches,
   scheduleSearch,
   setSearchActive,
   claimSearch,
@@ -46,3 +50,20 @@ export {
 } from './src/queries/requests/create-request.ts'
 export { selectRequest } from './src/queries/requests/get-request.ts'
 export { selectRequests } from './src/queries/requests/list-requests.ts'
+export { selectInvestigations } from './src/queries/discussions/list-investigations.ts'
+export { selectClaim } from './src/queries/claims/get-claim.ts'
+export { voteClaim } from './src/queries/claims/vote-claim.ts'
+export { selectQuestions } from './src/queries/questions/list-questions.ts'
+export { selectArtifact } from './src/queries/artifacts/get-artifact.ts'
+export {
+  recordFinding,
+  FindingConflict,
+} from './src/queries/claims/record-finding.ts'
+export { selectAccount } from './src/queries/accounts/get-account.ts'
+export { revokeOwnedAccess } from './src/queries/accounts/revoke-access.ts'
+export {
+  startSignIn,
+  consumeSignIn,
+  openSession,
+  closeSession,
+} from './src/queries/accounts/sessions.ts'

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { ESLint } from 'eslint'
+import ts from 'typescript-eslint'
 import {
   checkCycles,
   checkEndpoint,
@@ -8,6 +9,7 @@ import {
   checkImport,
   checkInternalModule,
 } from '../scripts/boundaries.mjs'
+import workspaceImports from '../scripts/eslint/workspace-imports.mjs'
 import {
   allowed,
   checkDependency,
@@ -212,8 +214,20 @@ import '@papersnitch/contracts'
   )
 })
 
+function workspaceImportLinter() {
+  return new ESLint({
+    overrideConfigFile: true,
+    overrideConfig: {
+      files: ['**/*.tsx'],
+      languageOptions: { parser: ts.parser },
+      plugins: { workspace: { rules: { imports: workspaceImports } } },
+      rules: { 'workspace/imports': 'error' },
+    },
+  })
+}
+
 test('only the Icon atom can import Lucide', async () => {
-  const lint = new ESLint()
+  const lint = workspaceImportLinter()
   const code = `
     import { Search } from 'lucide-react'
     export * from 'lucide-react/icons'
@@ -227,9 +241,11 @@ test('only the Icon atom can import Lucide', async () => {
     const [result] = await lint.lintText(code, {
       filePath: 'apps/web/src/ui/atoms/' + file + '/index.tsx',
     })
+    assert.equal(result.fatalErrorCount, 0, JSON.stringify(result.messages))
     assert.equal(
       result.messages.filter((m) => m.ruleId === 'workspace/imports').length,
       expected,
+      JSON.stringify(result.messages),
     )
   }
 })
@@ -255,7 +271,7 @@ test('cross-component imports use the component entry file', async () => {
     ),
   )
 
-  const [result] = await new ESLint().lintText(
+  const [result] = await workspaceImportLinter().lintText(
     [
       "import '../icon/index.tsx'",
       "import './button.module.css'",

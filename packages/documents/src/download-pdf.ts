@@ -1,3 +1,5 @@
+import { limitSource } from '@papersnitch/core'
+
 export async function downloadPdf(url: string) {
   const target = new URL(url)
   if (
@@ -14,5 +16,10 @@ export async function downloadPdf(url: string) {
     throw Error('PDF download failed: ' + String(response.status), {
       cause: response.status,
     })
-  return new Uint8Array(await response.arrayBuffer())
+  const body = limitSource(
+    response.body,
+    Number(response.headers.get('content-length')),
+    64 * 1024 * 1024,
+  )
+  return new Uint8Array(await new Response(body).arrayBuffer())
 }

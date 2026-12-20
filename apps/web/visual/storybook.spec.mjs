@@ -20,7 +20,12 @@ for (const { id } of stories) {
         globalThis.__STORYBOOK_PREVIEW__?.currentRender?.phase === 'finished',
     )
     await expect(page.locator('body')).toHaveClass(/\bsb-show-main\b/)
-    await page.evaluate(() => globalThis.document.fonts.ready)
+    await page.evaluate(async () => {
+      await globalThis.document.fonts.ready
+      // A citation click can scroll the sticky reader before the fonts settle.
+      if (globalThis.document.getElementById('reader'))
+        globalThis.scrollTo(0, 0)
+    })
     expect(pageErrors).toEqual([])
     await expect(page).toHaveScreenshot(`${id}.png`, { fullPage: true })
   })

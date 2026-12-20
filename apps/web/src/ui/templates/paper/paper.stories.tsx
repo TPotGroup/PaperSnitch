@@ -15,6 +15,20 @@ export const Details: Story = {
     await expect(canvas.getByText('10.1234/recall.1998')).toBeVisible()
   },
 }
+export const FollowPaper: Story = {
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole('button', { name: 'Follow paper' }))
+    await expect(
+      canvas.getByRole('link', { name: 'View updates' }),
+    ).toHaveAttribute('href', '/following')
+    await userEvent.click(
+      canvas.getByRole('button', { name: 'Unfollow paper' }),
+    )
+    await expect(
+      canvas.getByRole('button', { name: 'Follow paper' }),
+    ).toBeVisible()
+  },
+}
 export const EmptyBoard: Story = {
   args: { state: 'empty' },
   play: async ({ canvas }) => {

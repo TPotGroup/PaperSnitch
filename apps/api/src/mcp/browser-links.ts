@@ -106,7 +106,35 @@ export function browserLinks(origin: string) {
       ? [...new Set(pages)].map((page) => paper(item, page))
       : [paper(item)]
   }
-  return { paper, message, thread, document, references, receipt, request }
+  function claim(paperId: string, id: string) {
+    return link(
+      'Trace this claim',
+      '/investigations?paper=' + paperId + '&claim=' + id,
+    )
+  }
+  function finding({
+    claimId,
+    findingId,
+  }: {
+    claimId: string
+    findingId?: string
+  }) {
+    return link(
+      'Open claim evidence',
+      '/claims/' + claimId + (findingId ? '#' + findingId : ''),
+    )
+  }
+  return {
+    finding,
+    claim,
+    paper,
+    message,
+    thread,
+    document,
+    references,
+    receipt,
+    request,
+  }
 }
 
 function unique(links: BrowserLink[]) {

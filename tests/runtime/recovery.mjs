@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
+import { readdir, writeFile } from 'node:fs/promises'
 import { env, execPath } from 'node:process'
 import { URL } from 'node:url'
 import { preparePaper } from '../../apps/worker/src/prepare-paper.ts'
@@ -36,6 +37,7 @@ try {
   const job = await claimImport(db)
   await publishImport(db, job, result, key)
   originals('backup', '/tmp/recovery')
+  originals('verify', '/tmp/recovery')
 } finally {
   store.close()
   await db.$client.end()
@@ -45,6 +47,18 @@ connection.pathname = '/recovered'
 env.DATABASE_URL = connection.href
 env.S3_BUCKET = 'papersnitch-recovered'
 originals('init')
+const [document] = await readdir('/tmp/recovery/originals')
+await writeFile('/tmp/recovery/originals/' + document, bytes.slice(1))
+assert.throws(
+  () =>
+    execFileSync(
+      execPath,
+      ['apps/worker/scripts/originals.mjs', 'restore', '/tmp/recovery'],
+      { stdio: 'pipe' },
+    ),
+  /Document backup is damaged/,
+)
+await writeFile('/tmp/recovery/originals/' + document, bytes)
 originals('restore', '/tmp/recovery')
 const restored = createDatabase()
 try {

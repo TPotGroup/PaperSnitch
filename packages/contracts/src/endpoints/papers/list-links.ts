@@ -1,11 +1,25 @@
 import { z } from 'zod'
 import { discussionId, messageBody, replyId } from '../../discussion.ts'
 import { paperId, paperTitle, versionId } from '../../paper.ts'
-import { analysisWithSource } from '../../reference.ts'
+import {
+  analysisWithSource,
+  citationCheck,
+  citationReview,
+  passage,
+  passageSource,
+} from '../../reference.ts'
 import { define } from '../../shared/endpoint.ts'
 import { limit } from '../../shared/pagination.ts'
 
 const id = z.uuid()
+const origin = {
+  discussionPaperId: paperId,
+  discussionId,
+  replyId: replyId.nullable(),
+}
+const checked = citationCheck.extend({
+  previous: z.array(citationCheck.extend(origin)).optional(),
+})
 export const listLinks = define.get('/api/papers/:paperId/links', {
   params: z.strictObject({ paperId }),
   query: z.strictObject({
@@ -19,6 +33,19 @@ export const listLinks = define.get('/api/papers/:paperId/links', {
     impact: z
       .strictObject({
         claim: id.optional(),
+        reviews: z
+          .array(
+            citationReview.extend({
+              id,
+              paperId,
+              paperTitle,
+              passage,
+              source: passageSource,
+              ...origin,
+              checks: z.array(checked).min(1),
+            }),
+          )
+          .optional(),
         truncated: z.boolean(),
       })
       .optional(),

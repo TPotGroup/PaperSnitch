@@ -30,7 +30,8 @@ export const comparisonSources = sql`jsonb_build_object('from',${sourceJson('f')
 export function passageJson(alias: 'p' | 'f' | 't') {
   const row = sql.identifier(alias)
   return sql`jsonb_strip_nulls(jsonb_build_object('versionId',${row}.version_id,'firstPage',${row}.first_page,
-    'lastPage',${row}.last_page,'locator',${row}.locator,'quotation',${row}.quotation))`
+    'lastPage',${row}.last_page,'locator',${row}.locator,'quotation',${row}.quotation,
+    'review',${row}.review))`
 }
 
 export const analysisJson = sql`jsonb_build_object('from',${passageJson('f')},'to',${passageJson('t')},

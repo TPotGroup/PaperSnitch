@@ -17,7 +17,7 @@ export async function claimImport(db: Database) {
           or(isNull(jobs.leaseUntil), lte(jobs.leaseUntil, sql`now()`)),
         ),
       )
-      .orderBy(jobs.nextRun, jobs.id)
+      .orderBy(sql`${jobs.channel} = 'schedule'`, jobs.nextRun, jobs.id)
       .limit(1)
       .for('update', { skipLocked: true })
     if (!job) return

@@ -1,0 +1,75 @@
+.body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+  overflow-wrap: anywhere;
+}
+.table {
+  overflow-x: auto;
+}
+.table table {
+  border-collapse: collapse;
+  width: 100%;
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+}
+.table th,
+.table td {
+  vertical-align: top;
+  padding: var(--space-2);
+  border-bottom: 1px solid var(--line);
+}
+.table tbody th {
+  font-weight: 500;
+  width: 34%;
+}
+.table thead,
+.table strong {
+  color: var(--accent);
+}
+.table td {
+  width: 33%;
+}
+.body summary {
+  color: var(--accent);
+  cursor: pointer;
+  font-weight: 600;
+  padding-block: var(--space-1);
+}
+.body details > p {
+  margin-block-start: var(--space-2);
+}
+.files {
+  display: flex;
+  flex-wrap: wrap;
+  margin-block: var(--space-3);
+  gap: var(--space-1);
+}
+.files button {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  font: var(--caption-size)/1.4 var(--mono);
+  white-space: normal;
+}
+.files button[aria-pressed='true'] {
+  background: var(--accent-soft);
+}
+.body pre {
+  background: var(--surface);
+  overflow: auto;
+  max-height: 24rem;
+  padding: var(--space-4);
+  font: var(--caption-size)/1.45 var(--mono);
+  border: 1px solid var(--line);
+}
+.instructions {
+  white-space: pre-wrap;
+  max-width: var(--measure);
+}
+@media (max-width: 35rem) {
+  .table td,
+  .table th {
+    font-size: var(--caption-size);
+    padding: var(--space-1);
+  }
+}

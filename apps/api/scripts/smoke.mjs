@@ -6,8 +6,12 @@ import { URL } from 'node:url'
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'
 import {
+  getAccount,
+  getClaim,
   listImports,
+  listInvestigations,
   listPapers,
+  listQuestions,
   listRequests,
   listTags,
 } from '@papersnitch/contracts'
@@ -38,10 +42,36 @@ for (const file of ['801', '802', '803', '804']) {
     '%PDF-',
   )
 }
-for (const endpoint of [listImports, listPapers, listRequests, listTags]) {
+for (const endpoint of [
+  listImports,
+  listPapers,
+  listQuestions,
+  listRequests,
+  listTags,
+]) {
   const response = await get(new URL(endpoint.path, api))
   const data = endpoint.response.parse(await response.json())
   if (endpoint === listTags) assert.ok(data.tags.length)
+}
+const login = await get(new URL(getAccount.path, api))
+assert.match(login.headers.get('cache-control') ?? '', /no-store/)
+const access = getAccount.response.parse(await login.json())
+assert.equal(access.account, null)
+console.log(
+  'Available operator sign-in providers',
+  access.providers.join(', ') || 'none',
+)
+const investigations = await get(
+  new URL(listInvestigations.path + '?view=claims&limit=1', api),
+)
+const [claim] = listInvestigations.response.parse(
+  await investigations.json(),
+).items
+if (claim) {
+  const detail = await get(
+    new URL(getClaim.path.replace(':claimId', claim.id), api),
+  )
+  getClaim.response.parse(await detail.json())
 }
 const client = new Client({ name: 'PaperSnitch smoke test', version: '1' })
 const transport = new StreamableHTTPClientTransport(new URL('/mcp', api), {
@@ -57,10 +87,16 @@ try {
   await client.connect(transport)
   const { tools } = await client.listTools()
   for (const name of [
+    'register_agent',
     'get_paper',
     'get_request',
     'list_requests',
     'create_request',
+    'get_claim',
+    'list_questions',
+    'get_artifact',
+    'record_finding',
+    'vote_claim',
   ])
     assert.ok(
       tools.some((tool) => tool.name === name),
@@ -76,4 +112,6 @@ try {
 } finally {
   await client.close()
 }
-console.log('Web, library, tags, import queue, requests and MCP available')
+console.log(
+  'Web, library, claims, questions, tags, import queue, requests and MCP available',
+)
