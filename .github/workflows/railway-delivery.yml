@@ -1,0 +1,74 @@
+name: Railway Production
+on:
+  workflow_dispatch:
+    inputs:
+      deploy:
+        description: Deploy after approval. Leave unchecked to validate the release only.
+        type: boolean
+        default: false
+permissions:
+  actions: read
+  contents: read
+concurrency:
+  group: papersnitch-railway-production
+  cancel-in-progress: false
+jobs:
+  qualify:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Verify the release revision
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          [[ "$GITHUB_REF" == refs/heads/main ]]
+          check() {
+            gh api --method GET "repos/$GITHUB_REPOSITORY/actions/workflows/$1/runs" \
+              -f branch=main -f "head_sha=$GITHUB_SHA" -f "event=$2" -f status=success \
+              | jq -er --arg revision "$GITHUB_SHA" '
+                  [.workflow_runs[] | select(.head_sha == $revision and .conclusion == "success")]
+                  | first | .html_url // error("Required checks have not passed for this revision")'
+          }
+          verify=$(check ci.yml push)
+          delivery=$(check delivery.yml workflow_run)
+          {
+            printf 'Revision %s\n\n' "$GITHUB_SHA"
+            printf '[Verify](%s)\n\n' "$verify"
+            printf '[Release images and recovery drill](%s)\n' "$delivery"
+          } > "$GITHUB_STEP_SUMMARY"
+  deploy:
+    if: inputs.deploy
+    needs: qualify
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    environment: railway-production
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install the release tools
+        env:
+          HUSKY: '0'
+        run: |
+          npm install --global pnpm@12.28.0 @railway/cli@5.30.3
+          pnpm install --frozen-lockfile
+      - name: Confirm the approved revision is current
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          main=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq '.object.sha')
+          if [[ "$main" != "$GITHUB_SHA" ]]; then
+            echo "Main changed after this run started. Qualify the new revision."
+            exit 1
+          fi
+      - name: Deploy the approved revision
+        env:
+          RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
+          RAILWAY_RELEASE_TARGET: ${{ vars.RAILWAY_RELEASE_TARGET }}
+        run: bash scripts/railway-release.sh "$GITHUB_SHA"
+      - name: Check the public site, API and MCP
+        run: node apps/api/scripts/smoke.mjs https://papersnitch.capy.gg

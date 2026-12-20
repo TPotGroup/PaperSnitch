@@ -98,6 +98,18 @@ Use a new directory each time. The backup takes one database snapshot and reads 
 
 ## Release or roll back
 
+### Railway production
+
+Use **Railway Production** under GitHub Actions. Select `main`. Leave **deploy** unchecked to check the release without changing Railway. The workflow requires both **Verify** and the **Delivery** image and recovery checks to pass for the exact revision.
+
+To deploy, run the same workflow with **deploy** checked and approve the `railway-production` environment job. This environment accepts only `main`. Store a Railway project token scoped to the production environment as `RAILWAY_TOKEN` in its GitHub environment secrets. Set the environment variable `RAILWAY_RELEASE_TARGET` to a JSON object with the Railway UUIDs for `project`, `environment`, the PostgreSQL volume instance as `volume`, and the `migration`, `api`, `web` and `worker` services.
+
+The workflow checks that the approved revision is still current. It backs up the database, runs the one-time migration, updates the API, web and worker, and runs the public smoke test. Resolve any migration role grants as part of the reviewed release. The migration service must produce `PAPER_SNITCH_MIGRATION_OK` after success and have its restart policy set to Never.
+
+If a service update fails, inspect the release log for the last completed step. For a backward-compatible migration, revert any services that need rollback to their previous successful deployment in Railway. If the schema cannot support the previous release, use the recovery procedure before serving traffic from the restored stores. Manage the Railway manual backup retention before it reaches the provider limit.
+
+### Docker host delivery
+
 1. Configure the [protected delivery environments](ENGINEERING.md#continuous-integration-and-delivery). Use the successful Delivery build ID for `publish-to-staging`. Keep the previous image digests.
 2. Check the deployment log. The release checks bucket access before it pauses the worker. Migration stops on a journal timestamp or checksum mismatch. Compare the release with the applied migrations before retrying. Never edit the journal to clear an error.
 3. Verify the API status, web pages, and MCP tools. The release runs these checks before it starts the worker. Confirm that the worker passes its health check.
