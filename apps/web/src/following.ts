@@ -4,8 +4,9 @@ import {
   paperTitle,
   tagId,
 } from '@papersnitch/contracts'
-import { createContext, useSyncExternalStore } from 'react'
+import { createContext } from 'react'
 import { z } from 'zod'
+import { storedList } from './stored-list.ts'
 
 const key = 'papersnitch:research-follows'
 const httpsUrl = z.url({ protocol: /^https$/, hostname: z.regexes.domain })
@@ -32,6 +33,7 @@ const target = z.discriminatedUnion('kind', [
 const records = z.array(
   z.object({
     target,
+    id: z.uuid().optional(),
     started: z.number(),
     seen: z.array(z.string()).nullable(),
   }),
@@ -87,91 +89,47 @@ export function targetUrl(target: Target) {
   }
 }
 
-let failed = false
-function subscribe(refresh: () => void) {
-  window.addEventListener('storage', refresh)
-  window.addEventListener(key, refresh)
-  return () => {
-    window.removeEventListener('storage', refresh)
-    window.removeEventListener(key, refresh)
-  }
-}
-
-function snapshot() {
-  try {
-    return localStorage.getItem(key) ?? '[]'
-  } catch {
-    return null
-  }
-}
-
-function parse(raw: string | null) {
-  if (raw === null) return null
-  try {
-    return records.parse(JSON.parse(raw))
-  } catch {
-    return null
-  }
-}
-
-export function useFollowing() {
-  const items = parse(useSyncExternalStore(subscribe, snapshot, () => '[]'))
-  const writeFailed = useSyncExternalStore(
-    subscribe,
-    () => failed,
-    () => false,
-  )
-  return { items: items ?? [], stored: items !== null && !writeFailed }
-}
-
-function change(edit: (items: Subscription[]) => Subscription[]) {
-  const items = parse(snapshot())
-  if (!items) return false
-  try {
-    const next = edit(items)
-    localStorage.setItem(key, JSON.stringify(next))
-    failed = false
-  } catch {
-    failed = true
-  }
-  window.dispatchEvent(new Event(key))
-  return !failed
-}
+const { useList: useFollowing, change } = storedList(key, records)
+export { useFollowing }
 
 function same(a: Subscription, b: Subscription) {
-  return a.started === b.started && targetKey(a.target) === targetKey(b.target)
+  return (
+    a.id === b.id &&
+    a.started === b.started &&
+    targetKey(a.target) === targetKey(b.target)
+  )
 }
 
 export function markRead(item: Subscription, seen: string[]) {
-  change((items) =>
+  void change((items) =>
     items.map((other) => (same(other, item) ? { ...other, seen } : other)),
   )
 }
 
 export function remove(item: Subscription) {
-  change((items) => items.filter((other) => !same(other, item)))
+  void change((items) => items.filter((other) => !same(other, item)))
 }
 
-export function follow(
+export async function follow(
   item: Target,
   read: React.ContextType<typeof StartFollowing>,
 ) {
-  const sub = { target: item, started: Date.now(), seen: null }
-  const saved = change((items) => [
-    sub,
+  const saved = await change((items) => [
+    { target: item, started: Date.now(), seen: null, id: crypto.randomUUID() },
     ...items.filter((other) => targetKey(other.target) !== targetKey(item)),
   ])
-  if (saved && read) {
-    // Save first so a slow or failed check cannot drop a follow. Leave it unread if the baseline fails.
-    void read(item).then(
-      (seen) => {
-        change((items) =>
-          items.map((other) =>
-            same(other, sub) && !other.seen ? { ...other, seen } : other,
-          ),
-        )
-      },
-      () => undefined,
-    )
+  const sub = saved?.[0]
+  if (!sub || !read) return
+  // The lock is released. A failed baseline leaves the subscription unread.
+  let seen: string[]
+  try {
+    seen = await read(item)
+  } catch {
+    return
   }
+  await change((items) =>
+    items.map((other) =>
+      same(other, sub) && !other.seen ? { ...other, seen } : other,
+    ),
+  )
 }

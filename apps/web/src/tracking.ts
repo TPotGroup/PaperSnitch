@@ -1,6 +1,6 @@
 import { getImportStatus, requestId } from '@papersnitch/contracts'
-import { useSyncExternalStore } from 'react'
 import { z } from 'zod'
+import { storedList } from './stored-list.ts'
 
 const key = 'papersnitch:following'
 const followed = z.array(
@@ -17,56 +17,32 @@ const followed = z.array(
   ]),
 )
 type Entry = z.infer<typeof followed>[number]
-let writeFailed = false
-
-function snapshot() {
-  try {
-    return localStorage.getItem(key) ?? '[]'
-  } catch {
-    return null
-  }
-}
-function parse(raw: string | null) {
-  try {
-    return (raw && followed.parse(JSON.parse(raw))) || undefined
-  } catch {
-    return undefined
-  }
-}
-function subscribe(refresh: () => void) {
-  window.addEventListener('storage', refresh)
-  window.addEventListener(key, refresh)
-  return () => {
-    window.removeEventListener('storage', refresh)
-    window.removeEventListener(key, refresh)
-  }
-}
+const { useList: useTracking, change } = storedList(key, followed)
+export { useTracking }
 
 function update(id: string, item?: Entry) {
-  try {
-    const others = (parse(snapshot()) ?? []).filter((entry) => entry.id !== id)
-    localStorage.setItem(key, JSON.stringify(item ? [item, ...others] : others))
-    writeFailed = false
-  } catch {
-    writeFailed = true
-  }
-  window.dispatchEvent(new Event(key))
+  void change((items) => {
+    const others = items.filter((entry) => entry.id !== id)
+    return item ? [item, ...others] : others
+  })
 }
 
 export function followImport(id: string) {
   update(id, { kind: 'import', id })
 }
 
-export function followRequest(id: string, seen: string | null = null) {
-  update(id, { kind: 'question', id, seen })
+export function followRequest(id: string) {
+  update(id, { kind: 'question', id, seen: null })
+}
+
+export async function markRequestRead(id: string, seen: string) {
+  await change((items) =>
+    items.map((item) =>
+      item.kind === 'question' && item.id === id ? { ...item, seen } : item,
+    ),
+  )
 }
 
 export function unfollow(id: string) {
   update(id)
-}
-
-export function useTracking() {
-  const items = parse(useSyncExternalStore(subscribe, snapshot))
-  const failed = useSyncExternalStore(subscribe, () => writeFailed)
-  return { items: items ?? [], stored: !!items && !failed }
 }

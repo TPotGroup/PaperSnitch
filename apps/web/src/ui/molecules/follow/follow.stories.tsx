@@ -28,13 +28,13 @@ export const Claim: Story = {
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole('button', { name: 'Follow claim' }))
     await expect(
-      canvas.getByRole('link', { name: 'View updates' }),
+      await canvas.findByRole('link', { name: 'View updates' }),
     ).toHaveAttribute('href', '/following')
     await userEvent.click(
       canvas.getByRole('button', { name: 'Unfollow claim' }),
     )
     await expect(
-      canvas.getByRole('button', { name: 'Follow claim' }),
+      await canvas.findByRole('button', { name: 'Follow claim' }),
     ).toBeVisible()
   },
 }

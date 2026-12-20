@@ -15,8 +15,8 @@ function FollowingPage() {
   const client = useQueryClient()
   const { items, stored } = useFollowing()
   const updates = useQueries({
-    queries: items.map(({ target, started }) => ({
-      queryKey: ['follow', targetKey(target), started],
+    queries: items.map(({ target, started, id }) => ({
+      queryKey: ['follow', targetKey(target), id ?? started],
       queryFn: ({ signal }: { signal: AbortSignal }) =>
         loadUpdates(client, target, signal),
       staleTime: 0,

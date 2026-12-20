@@ -5,7 +5,12 @@ import { fetchReceipt } from '../api/imports/get-import-status.ts'
 import { fetchRequest } from '../api/requests/get-request.ts'
 import { useRequestList } from '../request-queries.ts'
 import { result } from '../result.ts'
-import { followRequest, unfollow, useTracking } from '../tracking.ts'
+import {
+  followRequest,
+  markRequestRead,
+  unfollow,
+  useTracking,
+} from '../tracking.ts'
 import { Requests } from '../ui/templates/requests/index.tsx'
 
 export const Route = createFileRoute('/requests')({
@@ -56,6 +61,11 @@ function RequestsPage() {
       }))}
       open={open}
       onFollow={followRequest}
+      onRead={(id, seen, href) => {
+        void markRequestRead(id, seen).then(() => {
+          if (href) window.location.assign(href)
+        })
+      }}
       onRemove={unfollow}
       copy={async (path) => {
         await navigator.clipboard.writeText(
