@@ -4,6 +4,7 @@ import {
   paperTitle,
   tagId,
 } from '@papersnitch/contracts'
+import { defaultStringifySearch } from '@tanstack/react-router'
 import { createContext } from 'react'
 import { z } from 'zod'
 import { storedList } from './stored-list.ts'
@@ -68,9 +69,12 @@ export function targetUrl(target: Target) {
   switch (target.kind) {
     case 'topic':
       return (
-        '/library?' +
-        (target.category ? 'categoryId=' : 'tagIds=') +
-        encodeURIComponent(target.tagId)
+        '/library' +
+        defaultStringifySearch(
+          target.category
+            ? { categoryId: target.tagId }
+            : { tagIds: [target.tagId] },
+        )
       )
     case 'paper':
       return '/papers/' + target.paperId

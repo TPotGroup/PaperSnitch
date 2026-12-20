@@ -3,6 +3,7 @@ import { paperId, paperTitle, versionId } from '../../paper.ts'
 import { define } from '../../shared/endpoint.ts'
 import { nextCursor, pagination } from '../../shared/pagination.ts'
 import { commaSeparated, positiveDecimal } from '../../shared/query.ts'
+import { decodeTags } from '../../shared/tag-query.ts'
 import { categoryId, tagId } from '../../tags-and-categories.ts'
 
 const count = z.int().nonnegative()
@@ -13,12 +14,22 @@ export const listPapers = define.get('/api/papers', {
     cursor: paperId.optional(),
     title: paperTitle.optional(),
     broaden: z.literal('abstract').optional(),
-    categoryId: categoryId.optional(),
+    categoryId: z
+      .preprocess(
+        (value) =>
+          Array.isArray(value) &&
+          value.length === 1 &&
+          typeof value[0] === 'string'
+            ? value[0]
+            : value,
+        categoryId,
+      )
+      .optional(),
     year: z
       .union([z.number(), positiveDecimal])
       .pipe(z.int().min(1).max(9999))
       .optional(),
-    tagIds: commaSeparated(tagId).optional(),
+    tagIds: z.preprocess(decodeTags, commaSeparated(tagId)).optional(),
   }),
   response: z.strictObject({
     papers: z.array(

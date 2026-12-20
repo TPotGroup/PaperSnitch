@@ -166,9 +166,13 @@ export async function traceImpact(
   // Resolve the passage independently of the current page of comparisons.
   const selected = claim
     ? (
-        await db.execute<{ id: string; passage: Analysis['to'] }>(sql`
+        await db.execute<{
+          id: string
+          passage: Analysis['to']
+          comparison: boolean
+        }>(sql`
           with aliases as (${claimAliases(claim)})
-          select a.claim_id as id, ${passageJson('p')} - 'review' as passage
+          select a.claim_id as id, a.claim_id <> a.canonical_passage as comparison, ${passageJson('p')} - 'review' as passage
           from aliases a join passages p on p.id=a.canonical_passage
           where a.paper_id=${paperId} limit 1`)
       ).rows[0]
@@ -279,7 +283,8 @@ export async function traceImpact(
     links: links.sort((a, b) => (a.trace?.depth ?? 0) - (b.trace?.depth ?? 0)),
     coverage: [],
     impact: {
-      claim: anchor?.id ?? selected?.id,
+      // fetchImpact follows the cursor until the selected comparison is present.
+      claim: selected?.comparison ? anchor?.id : (selected?.id ?? anchor?.id),
       truncated,
       ...(reviews.length && { reviews }),
     },
