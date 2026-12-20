@@ -1,0 +1,5 @@
+{
+  "extends": "../../tsconfig.json",
+  "include": ["*.tla.ts"],
+  "compilerOptions": { "skipLibCheck": true }
+}

@@ -19,13 +19,13 @@ export const FollowPaper: Story = {
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole('button', { name: 'Follow paper' }))
     await expect(
-      canvas.getByRole('link', { name: 'View updates' }),
+      await canvas.findByRole('link', { name: 'View updates' }),
     ).toHaveAttribute('href', '/following')
     await userEvent.click(
       canvas.getByRole('button', { name: 'Unfollow paper' }),
     )
     await expect(
-      canvas.getByRole('button', { name: 'Follow paper' }),
+      await canvas.findByRole('button', { name: 'Follow paper' }),
     ).toBeVisible()
   },
 }

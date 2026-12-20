@@ -135,6 +135,7 @@ function Walkthrough({ start, dark }: { start: Start; dark: boolean }) {
             open={{ requests: { data: [] }, loadingMore: false }}
             copy={copyStatus}
             onFollow={fn()}
+            onRead={fn()}
             onRemove={fn()}
           />
         )

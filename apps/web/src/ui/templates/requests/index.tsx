@@ -16,7 +16,8 @@ import css from './requests.module.css'
 type Tracked<T> = { id: string; result: Result<T> }
 type Item = Tracked<ResearchRequest> & { seen: string | null | undefined }
 type Actions = {
-  onFollow: (id: string, seen?: string | null) => void
+  onFollow: (id: string) => void
+  onRead: (id: string, seen: string, href?: string) => void
   onRemove: (id: string) => void
   copy: (path: string) => Promise<void>
 }
@@ -46,6 +47,7 @@ function Progress({ receipt }: { receipt: ImportReceipt }) {
 function Question({
   item,
   onFollow,
+  onRead,
   onRemove,
   copy,
 }: Actions & { item: Item }) {
@@ -132,8 +134,19 @@ function Question({
         <div className={css.row}>
           <Link
             href={thread}
-            onClick={() => {
-              if (following) onFollow(id, latest)
+            onClick={(event) => {
+              if (!unread || !latest || event.defaultPrevented) return
+              if (
+                event.metaKey ||
+                event.ctrlKey ||
+                event.shiftKey ||
+                event.altKey
+              ) {
+                onRead(id, latest)
+                return
+              }
+              event.preventDefault()
+              onRead(id, latest, thread)
             }}
           >
             {latestReplyId ? 'Open latest reply' : 'Open answer'}

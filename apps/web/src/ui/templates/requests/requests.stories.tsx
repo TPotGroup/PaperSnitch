@@ -12,6 +12,7 @@ const meta = {
     imports: [],
     stored: true,
     onFollow: fn(),
+    onRead: fn(),
     onRemove: fn(),
     copy: fn(() => Promise.resolve()),
     open: { requests: { data: [] }, loadingMore: false },
@@ -88,11 +89,19 @@ export const Recovery: Story = {
 }
 export const NewReply: Story = {
   args: { questions: [{ id, result: { data: answered }, seen: null }] },
-  play: async ({ canvas }) => {
+  play: async ({ canvas, userEvent, args }) => {
     await expect(canvas.getByText('New reply')).toBeVisible()
     await expect(
       canvas.getByRole('link', { name: 'Open latest reply' }),
     ).toHaveAttribute('href', expect.stringContaining('reply=' + latestReplyId))
+    const link = canvas.getByRole('link', { name: 'Open latest reply' })
+    await userEvent.click(link)
+    await expect(args.onRead).toHaveBeenCalledWith(
+      id,
+      latestReplyId,
+      link.getAttribute('href'),
+    )
+    link.blur()
   },
 }
 export const Read: Story = {

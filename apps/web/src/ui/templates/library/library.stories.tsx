@@ -47,13 +47,13 @@ export const FollowTopic: Story = {
     ).toBeVisible()
     await userEvent.click(canvas.getByRole('button', { name: 'Follow Memory' }))
     await expect(
-      canvas.getByRole('link', { name: 'View updates' }),
+      await canvas.findByRole('link', { name: 'View updates' }),
     ).toHaveAttribute('href', '/following')
     await userEvent.click(
       canvas.getByRole('button', { name: 'Unfollow Memory' }),
     )
     await expect(
-      canvas.getByRole('button', { name: 'Follow Memory' }),
+      await canvas.findByRole('button', { name: 'Follow Memory' }),
     ).toBeVisible()
   },
 }

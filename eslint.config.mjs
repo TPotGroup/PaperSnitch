@@ -9,6 +9,11 @@ export default defineConfig(
   { ignores: ['**/dist/**', 'apps/web/src/routeTree.gen.ts'] },
   js.configs.recommended,
   {
+    files: ['tests/formal/*.tla.ts'],
+    // TLA-ts supplies every initial value for uninitialized top-level variables.
+    rules: { 'no-unassigned-vars': 'off' },
+  },
+  {
     files: ['apps/web/src/**/*.{ts,tsx}'],
     plugins: { 'react-hooks': hooks, ui: { rules: { atoms: uiAtoms } } },
     rules: { 'react-hooks/rules-of-hooks': 'error', 'ui/atoms': 'error' },

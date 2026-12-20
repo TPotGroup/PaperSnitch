@@ -26,7 +26,7 @@ export function Follow({ target }: { target: Target }) {
         aria-pressed={!!saved}
         onClick={() => {
           if (saved) remove(saved)
-          else follow(target, begin)
+          else void follow(target, begin)
         }}
       >
         {saved ? 'Unfollow ' : 'Follow '}
