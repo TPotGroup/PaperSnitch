@@ -13,6 +13,7 @@ import {
 } from '../../apps/api/test/mcp.mjs'
 import { research } from '../../apps/api/test/research.mjs'
 import { originalStore } from '../../apps/worker/src/storage.ts'
+import { encodeTagIds } from '../../packages/contracts/public.ts'
 import { createDatabase } from '../../packages/db/public.ts'
 import { bytes } from '../fixtures/providers.mjs'
 import { bucket } from './bucket.mjs'
@@ -29,6 +30,14 @@ test('HTTP and MCP share one original, public receipts and two-agent research th
   const app = createApi(db).listen({ hostname: '127.0.0.1', port: 0 })
   t.after(() => app.stop(true))
   const url = 'http://127.0.0.1:' + app.server.port + '/api/imports'
+  for (const id of ['a,b', '[1]', '{"key":"value"}', '["word"]']) {
+    const papers = new globalThis.URL('/api/papers', url)
+    papers.searchParams.set('tagIds', encodeTagIds([id]))
+    papers.searchParams.set('categoryId', encodeTagIds([id]))
+    const response = await globalThis.fetch(papers)
+    assert.equal(response.status, 200)
+    assert.deepEqual((await response.json()).withoutTagCounts, { [id]: 0 })
+  }
   const read = async (path = '') => {
     const response = await globalThis.fetch(url + path)
     assert.equal(response.status, 200)

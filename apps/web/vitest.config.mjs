@@ -3,6 +3,7 @@ import { playwright } from '@vitest/browser-playwright'
 import { defineConfig } from 'vitest/config'
 
 export default defineConfig({
+  optimizeDeps: { include: ['@tanstack/react-router'] },
   plugins: [storybookTest({ storybookUrl: 'http://127.0.0.1:6006' })],
   test: {
     name: 'storybook',

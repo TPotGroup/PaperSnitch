@@ -30,13 +30,13 @@ const selection = z.strictObject({
 })
 type Selection = z.infer<typeof selection>
 
-function restore(): Selection[] {
+function restore(): Selection[] | null {
   try {
     return selection
       .array()
       .parse(JSON.parse(sessionStorage.getItem(key) ?? '[]'))
   } catch {
-    return []
+    return null
   }
 }
 
@@ -60,6 +60,7 @@ export function savePassage(
     passage: { page, excerpt, quotation },
   }
   const items = restore()
+  if (!items) return false
   if (items.some((other) => selectionId(other) === selectionId(item)))
     return true
   try {
@@ -71,10 +72,12 @@ export function savePassage(
 }
 
 export function useShortlist(filters: Filters, catalogue?: Catalogue) {
-  const [items, setItems] = useState(restore)
-  const [stored, setStored] = useState(true)
+  const [initial] = useState(restore)
+  const [items, setItems] = useState(initial ?? [])
+  const [stored, setStored] = useState(initial !== null)
   function update(next: Selection[]) {
     setItems(next)
+    if (initial === null) return
     try {
       if (next.length) sessionStorage.setItem(key, JSON.stringify(next))
       else sessionStorage.removeItem(key)

@@ -5,6 +5,7 @@ import { fetchInvestigations } from './api/discussions/list-investigations.ts'
 import { fetchPaperDetails } from './api/papers/get-paper.ts'
 import { fetchImpact } from './api/papers/list-links.ts'
 import { fetchPapers } from './api/papers/list-papers.ts'
+import { citationStamp } from './citation-stamp.ts'
 import { targetUrl, type Target } from './following.ts'
 import { labels } from './ui/citation-labels.ts'
 import type { Link } from './ui/data.ts'
@@ -131,10 +132,6 @@ async function claimUpdates(
       link.kind === 'analysis' ? [link.fromPaperId] : [],
     ),
   )
-  const pattern = [
-    ...links.map((link) => link.id),
-    ...reviews.map((r) => r.id),
-  ].sort()
   const summary = [
     count(covered.size, 'linked library paper'),
     count(new Set(uses.map((c) => c.url)).size, 'external repetition'),
@@ -145,7 +142,7 @@ async function claimUpdates(
     .filter(Boolean)
     .join(' · ')
   results.push({
-    stamp: JSON.stringify(pattern),
+    stamp: citationStamp(links, reviews),
     label: 'Citation path',
     summary,
     href:

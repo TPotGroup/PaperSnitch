@@ -1,4 +1,5 @@
 import { fetchArtifact } from './api/artifacts/get-artifact.ts'
+import { matchesRecord } from './artifact-record.ts'
 import type { Artifact, Reproduction } from './ui/data.ts'
 
 export async function verifiedFile(
@@ -12,14 +13,7 @@ export async function verifiedFile(
   const digest = Array.from(new Uint8Array(hash), (n) =>
     n.toString(16).padStart(2, '0'),
   ).join('')
-  if (
-    result.artifactId !== file.artifactId ||
-    result.findingId !== findingId ||
-    file.path !== result.path ||
-    data.length !== file.bytes ||
-    digest !== file.sha256 ||
-    digest !== result.sha256
-  )
+  if (!matchesRecord(file, findingId, result, data.length, digest))
     throw Error('The file differs from its published record.')
   return result
 }

@@ -20,7 +20,7 @@ declare global {
   }
 }
 
-let preference: boolean | undefined
+let fallback: boolean | undefined
 let tagStarted = false
 let lastPath: string | undefined
 
@@ -29,7 +29,7 @@ export function analyticsAvailable() {
 }
 
 export function analyticsEnabled() {
-  if (preference !== undefined) return preference
+  if (fallback !== undefined) return fallback
   try {
     return localStorage.getItem(preferenceKey) === 'on'
   } catch {
@@ -38,8 +38,18 @@ export function analyticsEnabled() {
 }
 
 export function subscribeAnalytics(listener: () => void) {
+  function sync(event: StorageEvent) {
+    if (event.key !== preferenceKey && event.key !== null) return
+    if (event.storageArea !== localStorage) return
+    fallback = undefined
+    window[disableKey] = !analyticsEnabled()
+    lastPath = undefined
+    listener()
+  }
+  window.addEventListener('storage', sync)
   window.addEventListener(preferenceEvent, listener)
   return () => {
+    window.removeEventListener('storage', sync)
     window.removeEventListener(preferenceEvent, listener)
   }
 }
@@ -51,11 +61,11 @@ const gtag: (...command: unknown[]) => void = function () {
 }
 
 export function setAnalyticsPreference(enabled: boolean) {
-  preference = enabled
+  fallback = undefined
   try {
     localStorage.setItem(preferenceKey, enabled ? 'on' : 'off')
   } catch {
-    // Keep the choice in memory when persistent browser storage is unavailable.
+    fallback = enabled
   }
   window[disableKey] = !enabled
   lastPath = undefined

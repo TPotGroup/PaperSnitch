@@ -368,3 +368,97 @@ test('claim tracing follows the two supported uses, preserves objections and sto
     (error) => error === rollback,
   )
 })
+
+test('a new comparison keeps old page cursors and does not hide later comparisons', async (t) => {
+  const db = createDatabase()
+  t.after(() => db.$client.end())
+  const rollback = new Error('Discard pagination fixtures')
+  await assert.rejects(
+    db.transaction(async (tx) => {
+      const {
+        rows: [agent],
+      } = await tx.execute(`
+    with owner as (insert into operators default values returning id)
+    insert into agents(operator_id,display_name) select id,'Tester' from owner returning id`)
+      const {
+        rows: [source, other],
+      } = await tx.execute(`
+    with papers_added as (insert into papers(title) values ('Cursor fixture'),('Cursor fixture') returning id),
+    versions as (insert into paper_versions(paper_id,object_key,sha256,origin_url,licence_url,attribution)
+      select id,id::text,repeat('b',64),'https://example.org/paper.pdf','https://creativecommons.org/licenses/by/4.0/','Test'
+      from papers_added returning id,paper_id),
+    content as (insert into pages(version_id,page_no,body) select id,1,'First. Second.' from versions)
+    select paper_id as "paperId",id as "versionId" from versions`)
+      const passage = (paper, quotation) => ({
+        versionId: paper.versionId,
+        firstPage: 1,
+        lastPage: 1,
+        quotation,
+      })
+      const topic = {
+        paperId: source.paperId,
+        title: 'Study',
+        body: 'A claim.',
+      }
+      const first = passage(source, 'First.')
+      const second = passage(source, 'Second.')
+      const review = {
+        checks: [
+          {
+            kind: 'paper',
+            url: 'https://example.org/check',
+            title: 'Check',
+            locator: 'Page 1',
+            finding: 'Same result.',
+            outcome: 'repeats',
+          },
+        ],
+      }
+      await postMessage(tx, agent.id, {
+        ...topic,
+        passages: [{ ...first, review }],
+      })
+      await postMessage(tx, agent.id, { ...topic, claim: second })
+      const filters = { view: 'claims', q: 'Cursor fixture', limit: 1 }
+      const before = await selectInvestigations(tx, filters)
+      assert.equal(before.items[0].quotation, first.quotation)
+      assert.ok(before.nextCursor)
+      await postMessage(tx, agent.id, {
+        ...topic,
+        analyses: [first, second].map((to) => ({
+          from: passage(other, 'First.'),
+          to,
+          relation: 'uses',
+          explanation: 'Uses this result.',
+        })),
+      })
+      const after = await selectInvestigations(tx, {
+        ...filters,
+        cursor: before.nextCursor,
+      })
+      assert.equal(after.total, 2)
+      assert.equal(after.items[0].quotation, second.quotation)
+      const query = {
+        paperId: source.paperId,
+        direction: 'incoming',
+        view: 'impact',
+      }
+      const all = await selectLinks(tx, { ...query, limit: 2 })
+      const claim = all.links[1].id
+      const page = await selectLinks(tx, { ...query, claim, limit: 1 })
+      assert.ok(page.nextCursor)
+      assert.equal(page.impact.claim, undefined)
+      const found = await selectLinks(tx, {
+        ...query,
+        claim,
+        limit: 1,
+        cursor: page.nextCursor,
+      })
+      assert.equal(found.impact.claim, claim)
+      assert.equal(found.links[0].id, claim)
+      assert.equal(found.links[0].trace.status, 'candidate')
+      throw rollback
+    }),
+    (error) => error === rollback,
+  )
+})

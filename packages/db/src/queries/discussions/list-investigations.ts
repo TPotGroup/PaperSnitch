@@ -1,6 +1,7 @@
 import { listInvestigations } from '@papersnitch/contracts'
 import { sql } from 'drizzle-orm'
 import type { Database } from '../../connection/database.ts'
+import { claimAliases } from '../claims/aliases.ts'
 
 type Input = ReturnType<typeof listInvestigations.query.parse>
 
@@ -50,12 +51,17 @@ export async function selectInvestigations(
     view === 'claims'
       ? sql`comparisons + checks desc,"paperTitle",id`
       : sql`"updatedAt" desc,id`
+  // A first comparison can replace a passage ID between page requests.
+  const anchor =
+    cursor && view === 'claims'
+      ? sql`(select claim_id from (${claimAliases(cursor)}) aliases limit 1)`
+      : sql`${cursor}`
   const { rows } = await db.execute<{ item: unknown; total: number }>(sql`
    with items as (${view === 'claims' ? claims : discussions}), ranked as (
      select to_jsonb(items) as item, id, row_number() over(order by ${order}) as n,count(*) over()::int as total from items
    )
    select item,total from ranked
-   ${cursor ? sql`where n>(select n from ranked where id=${cursor})` : sql.empty()}
+   ${cursor ? sql`where n>(select n from ranked where id=${anchor})` : sql.empty()}
    order by n limit ${limit + 1}`)
   const result = listInvestigations.response.parse({
     total: rows[0]?.total ?? 0,
