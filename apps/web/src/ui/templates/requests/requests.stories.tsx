@@ -101,6 +101,7 @@ export const NewReply: Story = {
       latestReplyId,
       link.getAttribute('href'),
     )
+    link.blur()
   },
 }
 export const Read: Story = {
