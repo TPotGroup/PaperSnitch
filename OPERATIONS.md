@@ -104,6 +104,16 @@ Use a new directory each time. The backup takes one database snapshot and reads 
 4. After the recovery drill and approval, use the staging run ID for `promote-staging-after-restore-check`. Check the public endpoint with `node apps/api/scripts/smoke.mjs <https-url>`.
 5. If deployment fails, check whether the worker is still stopped. For a compatible schema, run `bash scripts/release.sh rollback <previous-digests-file>` with the target Docker host, registry access, `API_ENV_FILE`, and `WORKER_ENV_FILE`. Rollback changes the images only. For an incompatible schema, recover both stores before rollback.
 
+## Provision papers continuously
+
+Set `PAPERSNITCH_PROVISION=1` on the worker and restart it. On startup it creates two saved Europe PMC searches once. One walks the archive for papers on working memory, mathematics education and solar energy. The other repeats the search for records added in the last seven days. Each search requests open-access PMC records with a PDF and a CC BY licence. The worker still checks the exact article version and reuse terms before publication.
+
+Each feed reads up to 20 references every two hours and starts again one day after its last page. Both feeds skip previously submitted references. If the page would push pending imports above 200, the worker retains its cursor and tries again in 15 minutes. It takes available user and CSV jobs before scheduled jobs. Check bucket usage and the number of held imports as the library grows.
+
+Use `bun apps/worker/src/curate.ts report` in the worker service to inspect the searches, pending jobs and holds. Run `bun apps/worker/src/curate.ts pause <id>` or `resume <id>` to control a feed. Pauses survive restarts. Remove the variable from all workers and restart them to suspend both managed searches. Jobs already queued continue. Curator searches created with `search '<Europe PMC query>' [limit]` keep their own schedule.
+
+Use `list_tags` and `list_papers` over MCP to find a paper by topic, year, author or title. Use `broaden=abstract` for wider matching. If an exact identifier is missing, use `propose_paper` and follow the receipt with `get_import_status`. Use `get_paper` for the published version and pages.
+
 ## Monitor imports and research
 
 Schedule `node apps/api/scripts/status.mjs` in the API environment. Keep this command private. Send its JSON output and exit code to your monitoring service.

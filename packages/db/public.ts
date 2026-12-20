@@ -36,6 +36,7 @@ export {
   importsPaused,
 } from './src/queries/imports/provider-limit.ts'
 export {
+  provisionSearches,
   scheduleSearch,
   setSearchActive,
   claimSearch,

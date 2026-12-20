@@ -5,8 +5,10 @@ import { env, execPath } from 'node:process'
 import test from 'node:test'
 import { runSearch } from '../../apps/worker/src/search.ts'
 import {
+  claimImport,
   claimSearch,
   createDatabase,
+  provisionSearches,
   queueCsv,
   queueSearchPage,
   selectCsvBatch,
@@ -181,4 +183,73 @@ test('scheduled searches retain cursors through overlap, provider limits, rollba
   } finally {
     fetch.mock.restore()
   }
+})
+
+test('worker feeds resume once, share receipts, and reserve space for public requests', async (t) => {
+  const db = connect(t)
+  await Promise.all([provisionSearches(db), provisionSearches(db)])
+  const feeds = async () =>
+    (await selectImportReport(db)).searches.filter((row) =>
+      row.query.includes('TITLE_ABS'),
+    )
+  const initial = await feeds()
+  assert.equal(initial.length, 2)
+  assert.ok(initial.some(({ query }) => query.includes('CREATION_DATE')))
+  assert.ok(initial.every(({ batchLimit }) => batchLimit === 20))
+  assert.equal(await claimSearch(db), undefined)
+  const claim = async () => {
+    await db.$client.query('update provider_limits set available_at=now()')
+    return claimSearch(db, true)
+  }
+  const first = await claim()
+  const second = await claim()
+  assert.notEqual(first.id, second.id)
+  const page = { refs: ['PMC989822'], nextCursor: 'page2', hitCount: 100 }
+  await Promise.all([
+    queueSearchPage(db, first, page),
+    queueSearchPage(db, second, page),
+  ])
+  const matches = await db.$client.query(
+    "select id from import_jobs where normalized_ref='PMC989822'",
+  )
+  assert.equal(matches.rowCount, 1)
+  await setSearchActive(db, first.id, false)
+  await provisionSearches(db)
+  const current = await feeds()
+  assert.equal(current.length, 2)
+  assert.equal(current.find(({ id }) => id === first.id).nextRun, null)
+  assert.ok(current.every(({ cursorValue }) => cursorValue === 'page2'))
+  assert.equal(await claim(), undefined)
+  await db.$client.query(
+    "insert into import_jobs(normalized_ref, channel) select 'PMC' || (500000+i), 'schedule' from generate_series(1,200) i",
+  )
+  await db.$client.query(
+    'update saved_searches set next_run=now() where id=$1',
+    [second.id],
+  )
+  const full = await claim()
+  await queueSearchPage(db, full, {
+    ...page,
+    refs: ['PMC989823'],
+    nextCursor: 'page3',
+  })
+  assert.equal(
+    (await feeds()).find(({ id }) => id === second.id).cursorValue,
+    'page2',
+  )
+  assert.equal(
+    (
+      await db.$client.query(
+        "select id from import_jobs where normalized_ref='PMC989823'",
+      )
+    ).rowCount,
+    0,
+  )
+  await db.$client.query(
+    "update import_jobs set state='held' where channel <> 'schedule'",
+  )
+  await db.$client.query(
+    "insert into import_jobs(normalized_ref, channel) values ('PMC989824', 'mcp')",
+  )
+  assert.equal((await claimImport(db)).ref, 'PMC989824')
 })
