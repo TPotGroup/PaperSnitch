@@ -22,7 +22,7 @@ export function claimAliases(claimId?: string) {
     left join relationship_assertions r on r.to_passage=p.id
     left join passages f on f.id=r.from_passage
     left join paper_versions fv on fv.id=f.version_id
-    where fv.paper_id<>v.paper_id or p.review is not null
+    where fv.paper_id<>v.paper_id or p.review is not null or p.is_claim
     window same_claim as (partition by p.version_id,p.first_page,p.last_page,p.quotation,
       case when p.quotation is null then p.id end order by r.id nulls last,p.id)
   `

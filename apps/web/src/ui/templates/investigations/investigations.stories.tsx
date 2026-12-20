@@ -307,6 +307,23 @@ export const NoClaims: Story = {
     selected: undefined,
   },
 }
+export const NewClaim: Story = {
+  args: {
+    results: { data: { items: [{ ...item, comparisons: 0 }], total: 1 } },
+    impact: {
+      data: {
+        links: [],
+        coverage: [],
+        impact: { claim: item.id, truncated: false },
+      },
+    },
+  },
+  play: async ({ canvas }) => {
+    await expect(
+      canvas.getByRole('link', { name: 'Open claim evidence' }),
+    ).toHaveAttribute('href', '/claims/' + item.id)
+  },
+}
 export const NoMatches: Story = {
   args: { ...NoClaims.args, view: 'discussions', q: 'cognition' },
 }

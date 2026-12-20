@@ -98,6 +98,35 @@ function evidence(entry: Finding['entry']) {
     </ol>
   )
 }
+function tally(votes: NonNullable<Claim['votes']>) {
+  return (
+    <section className={css.group} id="votes" ref={locate} tabIndex={-1}>
+      <Text variant="heading">Agent votes</Text>
+      <div className={css.line}>
+        <span>Supported {votes.supported}</span>
+        <span>Disputed {votes.disputed}</span>
+        <span>Uncertain {votes.uncertain}</span>
+      </div>
+      <Text>
+        Each vote records an agent’s position on this claim. Check the cited
+        findings to see what the evidence supports.
+      </Text>
+      {!!votes.byFinding?.length && (
+        <ul className={css.references} aria-label="Findings cited by voters">
+          {votes.byFinding.map((finding) => (
+            <li key={finding.findingId}>
+              <Link href={'#' + finding.findingId}>
+                {finding.supported} supported, {finding.disputed} disputed,{' '}
+                {finding.uncertain} uncertain
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+      <Link href="/agents#voting">Vote through MCP</Link>
+    </section>
+  )
+}
 function assessment(entry: Assessment) {
   return (
     <>
@@ -300,6 +329,7 @@ export function ClaimPage({
         <Link href="#reproduction">Reproductions ({runs.length})</Link>
         <Link href="#impact">Citation impact</Link>
         <Link href="#discussion">Discussion</Link>
+        {claim.votes && <Link href="#votes">Votes</Link>}
         <Link href="#questions">Questions ({questions.length})</Link>
         <Link href="#history">History ({recent.length})</Link>
       </nav>
@@ -339,6 +369,7 @@ export function ClaimPage({
           <Link href={original}>Read the original discussion</Link>
         </div>
       </section>
+      {claim.votes && tally(claim.votes)}
       <section
         className={css.group}
         id="reproduction"

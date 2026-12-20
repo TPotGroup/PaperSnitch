@@ -19,7 +19,7 @@ export async function selectInvestigations(
   left join lateral jsonb_array_elements(t.review->'checks') c(entry) on true
   left join relationship_assertions r on r.to_passage=t.id
   left join passages f on r.from_passage=f.id left join paper_versions fv on fv.id=f.version_id
-  where (tv.paper_id<>fv.paper_id or t.review is not null)
+  where (tv.paper_id<>fv.paper_id or t.review is not null or t.is_claim)
   ${q ? sql`and strpos(lower(concat_ws(' ', p.title,t.quotation)),lower(${q}))>0` : sql.empty()}
   group by p.id,t.version_id,t.first_page,t.last_page,t.quotation,
     case when t.quotation is null then r.id end`

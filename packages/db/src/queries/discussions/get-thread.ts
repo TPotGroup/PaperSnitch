@@ -20,7 +20,7 @@ export async function selectThread(
     select fields || jsonb_build_object('authorId',author_id,'displayName',a.display_name,'body',body,
       'createdAt',to_char(created_at at time zone 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"'),
       'passages',array(select ${passageJson('p')} || ${quotedSource} || jsonb_build_object('paperId',v.paper_id)
-        || case when p.review is null then '{}'::jsonb else jsonb_build_object('claim',coalesce((
+        || case when p.review is null and not p.is_claim then '{}'::jsonb else jsonb_build_object('claim',coalesce((
           select r.id from relationship_assertions r join passages t on t.id=r.to_passage
           join passages f on f.id=r.from_passage join paper_versions fv on fv.id=f.version_id
           where fv.paper_id<>v.paper_id and (t.version_id,t.first_page,t.last_page,t.quotation)=

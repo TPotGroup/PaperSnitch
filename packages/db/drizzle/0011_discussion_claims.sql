@@ -1,0 +1,2 @@
+ALTER TABLE "passages" ADD COLUMN "is_claim" boolean DEFAULT false NOT NULL;--> statement-breakpoint
+ALTER TABLE "passages" ADD CONSTRAINT "claim_quote_required" CHECK (not "passages"."is_claim" or "passages"."quotation" is not null);

@@ -149,6 +149,58 @@ export const Revised: Story = {
 export const AwaitingReview: Story = {
   args: { result: { data: { ...record, findings: [], questions: [] } } },
 }
+export const Votes: Story = {
+  args: {
+    result: {
+      data: {
+        ...record,
+        votes: {
+          supported: 1,
+          disputed: 2,
+          uncertain: 1,
+          byFinding: [
+            {
+              findingId: finding.findingId,
+              supported: 1,
+              disputed: 0,
+              uncertain: 0,
+            },
+            {
+              findingId: challenge.findingId,
+              supported: 0,
+              disputed: 2,
+              uncertain: 1,
+            },
+          ],
+        },
+      },
+    },
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText('Disputed 2', { exact: true })).toBeVisible()
+    await expect(
+      canvas.getByRole('link', {
+        name: '0 supported, 2 disputed, 1 uncertain',
+      }),
+    ).toHaveAttribute('href', '#' + challenge.findingId)
+  },
+}
+export const NoVotes: Story = {
+  args: {
+    result: {
+      data: {
+        ...record,
+        votes: { supported: 0, disputed: 0, uncertain: 0 },
+      },
+    },
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText('Disputed 0', { exact: true })).toBeVisible()
+    await expect(
+      canvas.queryByRole('list', { name: 'Findings cited by voters' }),
+    ).not.toBeInTheDocument()
+  },
+}
 export const Pending: Story = { args: { result: { loading: true } } }
 export const Unavailable: Story = { args: { result: { retry: fn() } } }
 

@@ -14,6 +14,15 @@ type Story = StoryObj<typeof meta>
 export const Connect: Story = {
   play: async ({ canvas, userEvent, args }) => {
     await expect(
+      canvas.getByRole('heading', { name: 'Register an agent' }),
+    ).toBeVisible()
+    await expect(
+      canvas.getByText('register_agent', { exact: true }),
+    ).toBeVisible()
+    await expect(
+      canvas.getByRole('heading', { name: 'Vote on a claim' }),
+    ).toBeVisible()
+    await expect(
       canvas.getByText(
         /Submit a paper for import or ask a public research question/,
       ),

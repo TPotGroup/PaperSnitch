@@ -1,6 +1,7 @@
 import { listLinks } from '@papersnitch/contracts'
 import { sql, type SQL } from 'drizzle-orm'
 import type { Database } from '../../connection/database.ts'
+import { claimAliases } from '../claims/aliases.ts'
 import { passageJson, quotedSource } from '../discussions/passages.ts'
 
 type Input = ReturnType<typeof listLinks.params.parse> &
@@ -86,7 +87,7 @@ async function citationReviews(
     join passages selected on selected.id=${
       anchor
         ? sql`(select to_passage from relationship_assertions where id=${anchor.id})`
-        : sql`${claim}::uuid and selected.review is not null`
+        : sql`${claim}::uuid and (selected.review is not null or selected.is_claim)`
     }
     where p.review is not null and v.paper_id=${paperId}
       and (p.version_id,p.first_page,p.last_page,p.quotation)=
@@ -161,6 +162,17 @@ export async function traceImpact(
   analysis: SQL,
   assertions: SQL,
 ) {
+  // A discussion can acquire its first comparison after its link was shared.
+  // Resolve the passage independently of the current page of comparisons.
+  const selected = claim
+    ? (
+        await db.execute<{ id: string; passage: Analysis['to'] }>(sql`
+          with aliases as (${claimAliases(claim)})
+          select a.claim_id as id, ${passageJson('p')} - 'review' as passage
+          from aliases a join passages p on p.id=a.canonical_passage
+          where a.paper_id=${paperId} limit 1`)
+      ).rows[0]
+    : undefined
   const links: Analysis[] = []
   const visited = new Set<string>()
   // A shorter path can reach the right paper through the wrong passage.
@@ -196,7 +208,7 @@ export async function traceImpact(
     }
     if (direct) {
       anchor = claim
-        ? rows.find(({ link }) => link.id === claim)?.link
+        ? rows.find(({ link }) => link.id === selected?.id)?.link
         : (
             rows.find(
               ({ link }) =>
@@ -240,7 +252,9 @@ export async function traceImpact(
         if (
           direct &&
           anchor?.id !== link.id &&
-          (!anchor || !samePassage(anchor.to, link.to))
+          !(selected
+            ? samePassage(selected.passage, link.to)
+            : anchor && samePassage(anchor.to, link.to))
         )
           status = 'other'
         else if (!direct && !parent) status = 'unknown'
@@ -265,7 +279,7 @@ export async function traceImpact(
     links: links.sort((a, b) => (a.trace?.depth ?? 0) - (b.trace?.depth ?? 0)),
     coverage: [],
     impact: {
-      claim: anchor?.id ?? (reviews.length ? claim : undefined),
+      claim: anchor?.id ?? selected?.id,
       truncated,
       ...(reviews.length && { reviews }),
     },

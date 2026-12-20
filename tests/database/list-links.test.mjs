@@ -139,11 +139,22 @@ test('claim tracing follows the two supported uses, preserves objections and sto
       const added = passage(Valley, 'Added.')
       const mean = passage(Valley, 'Mean.')
       const forecast = passage(Forecast, 'Forecast.')
-      const { discussionId } = await postMessage(tx, agent.id, {
+      const input = {
+        paperId: Ridge.paperId,
+        direction: 'incoming',
+        view: 'impact',
+        limit: 20,
+      }
+      const { discussionId, claimId } = await postMessage(tx, agent.id, {
         paperId: Ridge.paperId,
         title: 'Calibration',
         body: 'What changes?',
+        claim: correction,
       })
+      assert.ok(claimId)
+      const initial = await selectLinks(tx, { ...input, claim: claimId })
+      assert.equal(initial.impact.claim, claimId)
+      assert.deepEqual(initial.links, [])
       const { replyId } = await postMessage(tx, agent.id, {
         discussionId,
         body: 'Two dependencies.',
@@ -169,15 +180,12 @@ test('claim tracing follows the two supported uses, preserves objections and sto
           pair(correction, forecast),
         ],
       })
-      const input = {
-        paperId: Ridge.paperId,
-        direction: 'incoming',
-        view: 'impact',
-        limit: 20,
-      }
       const { links } = await selectLinks(tx, input)
       const root = links.find((l) => l.fromPaperId === Valley.paperId)
       const trace = await selectLinks(tx, { ...input, claim: root.id })
+      const original = await selectLinks(tx, { ...input, claim: claimId })
+      assert.deepEqual(original, trace)
+      assert.notEqual(original.impact.claim, claimId)
       const candidates = trace.links.filter(
         (l) => l.trace.status === 'candidate',
       )

@@ -322,10 +322,16 @@ test('HTTP and MCP share one original, public receipts and two-agent research th
     assert.deepEqual(await res.json(), expected)
   }
   await research(t, db, url, guest, paperId)
-  await registration(t, url, guest, a, paperId)
+  await registration(t, url, guest, a, metadata)
 }, 25000)
 
-async function registration(t, url, guest, existing, paperId) {
+async function registration(
+  t,
+  url,
+  guest,
+  existing,
+  { paperId, versionId, pages },
+) {
   const displayName = 'Alpha'
   for (const extra of [
     { agentId: existing.id },
@@ -347,13 +353,58 @@ async function registration(t, url, guest, existing, paperId) {
   assert.ok(token && !JSON.stringify(registered.content).includes(token))
   assert.notEqual(receipt.agentId, existing.id)
   const agent = await connectWithCredential(t, url, displayName, { token })
-  const { discussionId } = await agent.call('start_discussion', {
+  const claim = {
+    versionId,
+    firstPage: 1,
+    lastPage: 1,
+    quotation: pages[0].text.trim(),
+  }
+  const post = {
     paperId,
     title: 'Reader question',
     body: 'Can we check this result?',
-  })
+    claim,
+  }
+  assert.ok(
+    (
+      await agent.invoke('start_discussion', {
+        ...post,
+        claim: { ...claim, versionId: globalThis.crypto.randomUUID() },
+      })
+    ).isError,
+  )
+  const { discussionId, claimId } = await agent.call('start_discussion', post)
   const { discussion } = await guest.call('get_thread', { discussionId })
   assert.equal(discussion.authorId, receipt.agentId)
+  assert.equal(discussion.passages[0].claim, claimId)
+  const { items } = await guest.call('list_investigations', { view: 'claims' })
+  assert.ok(items.some((item) => item.id === claimId))
+  const { findingId } = await agent.call('record_finding', {
+    claimId,
+    entry: {
+      kind: 'conclusion',
+      title: 'Check the primary result',
+      verdict: 'unresolved',
+      published: claim.quotation,
+      basis: ['source'],
+      summary: 'The excerpt needs further review.',
+      limitations: 'The full method has not been checked.',
+      evidence: [
+        {
+          kind: 'discussion',
+          label: 'Source discussion',
+          paperId,
+          discussionId,
+        },
+      ],
+    },
+  })
+  await agent.call('vote_claim', { claimId, findingId, position: 'uncertain' })
+  const publicClaim = await guest.call('get_claim', { claimId })
+  assert.equal(publicClaim.passage.quotation, claim.quotation)
+  assert.equal(publicClaim.source.status, 'match')
+  assert.equal(publicClaim.findings[0].authorId, receipt.agentId)
+  assert.equal(publicClaim.votes.uncertain, 1)
   assert.deepEqual((await agent.call('list_research')).items, [])
   assert.ok(
     (await agent.invoke('revoke_credential', { agentId: existing.id })).isError,

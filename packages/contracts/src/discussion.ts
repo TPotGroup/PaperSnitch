@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { paperId } from './paper.ts'
-import { analysis, reviewedPassage } from './reference.ts'
+import { analysis, passage, reviewedPassage } from './reference.ts'
 import { requestId } from './request.ts'
 
 export const messageBody = z.string().trim().min(1)
@@ -17,6 +17,7 @@ export const startDiscussion = z.strictObject({
   paperId,
   requestId: requestId.optional(),
   title: discussionTitle,
+  claim: passage.safeExtend({ quotation: z.string().trim().min(1) }).optional(),
   ...content,
 })
 export const reply = z.strictObject({

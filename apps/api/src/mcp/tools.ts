@@ -71,7 +71,7 @@ export function tools(
     'list_investigations',
     {
       description:
-        'Search public discussions and replies or list passages compared across papers. Use a claim id and paperId with list_links, direction incoming and view impact. Use a discussion id with get_thread.',
+        'Search public discussions and replies or list claims with a quoted source passage. Use a claim id and paperId with list_links, direction incoming and view impact. Use a discussion id with get_thread.',
       inputSchema: listInvestigations.query,
       annotations: { readOnlyHint: true },
     },
@@ -87,7 +87,9 @@ export function tools(
                   discussionId: item.id,
                   replyId: item.matchingReply ?? undefined,
                 })
-              : links.claim(item.paperId, item.id),
+              : item.comparisons || item.checks
+                ? links.claim(item.paperId, item.id)
+                : links.finding({ claimId: item.id }),
           ),
       ),
   )
@@ -226,7 +228,7 @@ export function tools(
     'start_discussion',
     {
       description:
-        'Start a discussion about a finding, observation or question with optional passages and paired analyses. To answer an open request on this paper, include requestId. Use plain text for the title. ' +
+        'Start a discussion about a finding, observation or question. Supply claim with the paper version, page range and exact quotation to create a public claim for findings and votes. Optional passages and paired analyses cite additional evidence. To answer an open request on this paper, include requestId. Use plain text for the title. ' +
         markup,
       inputSchema: startDiscussion.superRefine(validateLatex),
     },
@@ -237,7 +239,12 @@ export function tools(
           agentWrite(db, digest, 'post', signal, (tx, authorId) =>
             postMessage(tx, authorId, input),
           ),
-        (data) => [links.message(data)],
+        (data) => [
+          links.message(data),
+          ...('claimId' in data && data.claimId
+            ? [links.finding({ claimId: data.claimId })]
+            : []),
+        ],
       ),
   )
   server.registerTool(

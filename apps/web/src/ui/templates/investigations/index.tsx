@@ -362,7 +362,14 @@ function path(
   const source = root?.to ?? first?.passage
   const original = root?.toPaperId ?? first?.paperId
   if (!source || !original)
-    return <Text>This passage is unavailable. Choose another claim.</Text>
+    return impact?.claim ? (
+      <>
+        <Text>No citation checks for this claim yet.</Text>
+        <Link href={'/claims/' + impact.claim}>Open claim evidence</Link>
+      </>
+    ) : (
+      <Text>This passage is unavailable. Choose another claim.</Text>
+    )
   const reports = impact?.reviews ?? []
   const matched = reports.filter((r) => r.source.status === 'match')
   const sourcePaper = original
@@ -755,7 +762,7 @@ export function Investigations({
                   {q
                     ? 'No matches. Try a shorter search.'
                     : claims
-                      ? 'No comparisons between papers yet.'
+                      ? 'No claims to review yet.'
                       : 'No discussions yet.'}
                 </Text>
               )}
@@ -771,7 +778,11 @@ export function Investigations({
                   <Link
                     key={item.id}
                     className={css.option}
-                    href={'/investigations?' + params.toString() + '#path'}
+                    href={
+                      item.comparisons || item.checks
+                        ? '/investigations?' + params.toString() + '#path'
+                        : '/claims/' + item.id
+                    }
                     aria-current={selected === item.id ? 'true' : undefined}
                   >
                     <Text variant="label">{item.paperTitle}</Text>
