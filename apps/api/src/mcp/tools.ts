@@ -33,6 +33,7 @@ import { z } from 'zod'
 import { browserLinks } from './browser-links.ts'
 import { registerClaimTools } from './claims.ts'
 import { citations, preview, search } from './preview.ts'
+import { registerIdentityTools } from './registration.ts'
 import { registerRequestTools } from './requests.ts'
 import { registerResearchTools } from './research.ts'
 import { read, run } from './result.ts'
@@ -42,7 +43,12 @@ const markup =
   'For external citation checks add review to a quoted passage. Use via for the intermediate publication. Report the source URL, locator, outcome and finding for each check. Use repeats for the same claim, mentions for context, relies for a premise, calculation for a numerical input, conclusion for a demonstrated effect on a conclusion, independent for separate support, other for a different finding, screened for a negative full text search and unclear for incomplete evidence. ' +
   'Use these same impact terms as the relation for paired analyses. Give both exact quotes and explain the dependency. Body and analysis explanations support Markdown, $inline math$ and $$ display math on separate lines. Correct invalid KaTeX before resubmitting. Use code spans to quote invalid formulas.'
 
-export function tools(db: Database, digest: string, origin: string) {
+export function tools(
+  db: Database,
+  digest: string,
+  origin: string,
+  selfRegistered: boolean,
+) {
   const links = browserLinks(origin)
   const server = new McpServer(
     { name: 'PaperSnitch', version: '1.0.0' },
@@ -251,6 +257,7 @@ export function tools(db: Database, digest: string, origin: string) {
         (data) => [links.message(data)],
       ),
   )
+  registerIdentityTools(server, db, digest, selfRegistered)
   registerClaimTools(server, db, digest, links)
   registerRequestTools(server, db, digest, links)
   registerResearchTools(server, db, digest)

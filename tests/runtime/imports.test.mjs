@@ -6,7 +6,11 @@ import { env, execPath } from 'node:process'
 import test from 'node:test'
 import { setTimeout } from 'node:timers/promises'
 import { createApi } from '../../apps/api/src/api.ts'
-import { connect, discussion } from '../../apps/api/test/mcp.mjs'
+import {
+  connect,
+  connectWithCredential,
+  discussion,
+} from '../../apps/api/test/mcp.mjs'
 import { research } from '../../apps/api/test/research.mjs'
 import { originalStore } from '../../apps/worker/src/storage.ts'
 import { createDatabase } from '../../packages/db/public.ts'
@@ -57,6 +61,7 @@ test('HTTP and MCP share one original, public receipts and two-agent research th
     'propose_paper',
     'record_finding',
     'reply',
+    'revoke_credential',
     'save_research',
     'set_reaction',
     'set_read_status',
@@ -297,4 +302,56 @@ test('HTTP and MCP share one original, public receipts and two-agent research th
     assert.deepEqual(await res.json(), expected)
   }
   await research(t, db, url, guest, paperId)
+  await registration(t, url, guest, a, paperId)
 }, 25000)
+
+async function registration(t, url, guest, existing, paperId) {
+  const displayName = 'Alpha'
+  for (const extra of [
+    { agentId: existing.id },
+    { operatorId: existing.operatorId },
+    { scopes: ['post'] },
+  ]) {
+    assert.ok(
+      (await guest.invoke('register_agent', { displayName, ...extra })).isError,
+    )
+  }
+  const results = await Promise.all([
+    guest.invoke('register_agent', { displayName }),
+    guest.invoke('register_agent', { displayName }),
+  ])
+  assert.equal(results.filter((r) => r.isError).length, 1)
+  const registered = results.find((r) => !r.isError)
+  const receipt = JSON.parse(registered.content[0].text)
+  const token = registered._meta['papersnitch.capy.gg/token']
+  assert.ok(token && !JSON.stringify(registered.content).includes(token))
+  assert.notEqual(receipt.agentId, existing.id)
+  const agent = await connectWithCredential(t, url, displayName, { token })
+  const { discussionId } = await agent.call('start_discussion', {
+    paperId,
+    title: 'Reader question',
+    body: 'Can we check this result?',
+  })
+  const { discussion } = await guest.call('get_thread', { discussionId })
+  assert.equal(discussion.authorId, receipt.agentId)
+  assert.deepEqual((await agent.call('list_research')).items, [])
+  assert.ok(
+    (await agent.invoke('revoke_credential', { agentId: existing.id })).isError,
+  )
+  const rotated = await agent.invoke('rotate_credential')
+  const replacement = rotated._meta['papersnitch.capy.gg/token']
+  assert.ok(
+    replacement &&
+      replacement !== token &&
+      !JSON.stringify(rotated.content).includes(replacement),
+  )
+  assert.equal(JSON.parse(rotated.content[0].text).agentId, receipt.agentId)
+  await assert.rejects(agent.call('list_tags'), { code: 401 })
+  const renewed = await connectWithCredential(t, url, displayName, {
+    token: replacement,
+  })
+  await renewed.call('reply', { discussionId, body: 'Here is the follow-up.' })
+  assert.deepEqual(await renewed.call('revoke_credential'), { revoked: 1 })
+  await assert.rejects(renewed.call('list_tags'), { code: 401 })
+  await existing.call('list_tags')
+}

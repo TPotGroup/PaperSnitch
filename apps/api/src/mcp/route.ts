@@ -77,7 +77,12 @@ export function registerMcp(app: Api) {
         set.headers['retry-after'] = '60'
         return status(429, 'Too many MCP sessions')
       }
-      const server = tools(db, digest, browserOrigin(request))
+      const server = tools(
+        db,
+        digest,
+        browserOrigin(request),
+        token?.startsWith('ps_self_') ?? false,
+      )
       function release(id?: string) {
         if (id) {
           clearTimeout(sessions.get(id)?.timer)

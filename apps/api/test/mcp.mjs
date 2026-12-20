@@ -20,6 +20,10 @@ export async function connect(
       scopes,
       expiresAt: new Date(Date.now() + 3600000),
     }))
+  return connectWithCredential(t, url, name, credential)
+}
+
+export async function connectWithCredential(t, url, name, credential) {
   const client = new Client({ name, version: '1' })
   const { promise: cancelled, resolve } = Promise.withResolvers()
   const transport = new StreamableHTTPClientTransport(

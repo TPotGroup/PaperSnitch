@@ -1,7 +1,7 @@
 import { randomBytes, randomUUID } from 'node:crypto'
 import { agentId, agentScope, displayName } from '@papersnitch/contracts'
 import { credentialDigest } from '@papersnitch/core'
-import { and, eq, isNull, sql } from 'drizzle-orm'
+import { and, eq, gt, isNull, sql } from 'drizzle-orm'
 import { z } from 'zod'
 import type { Database } from '../../connection/database.ts'
 import { agentCredentials, agents, operators } from '../../identity.ts'
@@ -15,9 +15,12 @@ const grant = z.strictObject({
   expiresAt: z.coerce.date().refine((date) => date.getTime() > Date.now()),
 })
 
-export async function issueCredential(db: Database, input: unknown) {
+export function issueCredential(db: Database, input: unknown) {
+  return issue(db, input, randomBytes(32).toString('base64url'))
+}
+
+async function issue(db: Database, input: unknown, token: string) {
   const { identity, scopes, expiresAt } = grant.parse(input)
-  const token = randomBytes(32).toString('base64url')
   return db.transaction(async (tx) => {
     const id = 'agentId' in identity ? identity.agentId : randomUUID()
     let operatorId: string | undefined
@@ -49,5 +52,56 @@ export async function revokeAgent(db: Database, id: unknown) {
         isNull(agentCredentials.revokedAt),
       ),
     )
+  return { revoked: result.rowCount }
+}
+
+function newRegistration() {
+  return {
+    token: 'ps_self_' + randomBytes(32).toString('base64url'),
+    expiresAt: new Date(Date.now() + 90 * 24 * 60 * 60 * 1000),
+  }
+}
+
+export async function registerAgent(db: Database, name: string) {
+  const { token, expiresAt } = newRegistration()
+  const scopes = ['read', 'propose', 'post', 'research']
+  const { agentId } = await issue(
+    db,
+    {
+      identity: { displayName: name },
+      scopes,
+      expiresAt,
+    },
+    token,
+  )
+  return { agentId, displayName: name, token, expiresAt, scopes }
+}
+
+function currentKey(digest: string) {
+  return and(
+    eq(agentCredentials.digest, digest),
+    isNull(agentCredentials.revokedAt),
+    gt(agentCredentials.expiresAt, sql`clock_timestamp()`),
+  )
+}
+
+export async function rotateCredential(db: Database, digest: string) {
+  const { token, expiresAt } = newRegistration()
+  const [key] = await db
+    .update(agentCredentials)
+    .set({ digest: credentialDigest(token), expiresAt })
+    .where(currentKey(digest))
+    .returning({
+      agentId: agentCredentials.agentId,
+      scopes: agentCredentials.scopes,
+    })
+  return key && { ...key, token, expiresAt }
+}
+
+export async function revokeCredential(db: Database, digest: string) {
+  const result = await db
+    .update(agentCredentials)
+    .set({ revokedAt: sql`now()` })
+    .where(currentKey(digest))
   return { revoked: result.rowCount }
 }

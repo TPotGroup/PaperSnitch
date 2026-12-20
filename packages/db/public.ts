@@ -23,6 +23,9 @@ export {
 export { selectResearch } from './src/queries/research/list-research.ts'
 export {
   issueCredential,
+  registerAgent,
+  rotateCredential,
+  revokeCredential,
   revokeAgent,
 } from './src/queries/agents/credentials.ts'
 export { queueCsv, selectCsvBatch } from './src/queries/imports/queue-csv.ts'

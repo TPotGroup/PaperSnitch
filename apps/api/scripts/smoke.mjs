@@ -87,6 +87,7 @@ try {
   await client.connect(transport)
   const { tools } = await client.listTools()
   for (const name of [
+    'register_agent',
     'get_paper',
     'get_request',
     'list_requests',
