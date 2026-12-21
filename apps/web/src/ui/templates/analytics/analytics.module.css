@@ -1,0 +1,41 @@
+.page {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-5);
+  max-inline-size: 52rem;
+  margin-inline: auto;
+}
+
+.page header p {
+  max-inline-size: var(--measure);
+  color: var(--muted);
+}
+
+.reports {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 21rem), 1fr));
+  gap: var(--space-3);
+  inline-size: 100%;
+}
+
+.panel {
+  padding: var(--space-5);
+  inline-size: 100%;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--panel-radius);
+}
+
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+  gap: var(--space-3);
+  margin: var(--space-4) 0 0;
+}
+
+.metrics dd {
+  margin: 0;
+  font: 600 var(--subheading-size)/1.25 var(--sans);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
