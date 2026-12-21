@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import test from 'node:test'
 import {
-  analyticsEnabled,
+  getAnalyticsPreference,
   recordPageView,
   setAnalyticsPreference,
   subscribeAnalytics,
@@ -75,7 +75,11 @@ test('an opt-out in another tab stops page views before the storage event arrive
   install(t, 'window', tab)
   install(t, 'localStorage', storage)
   install(t, 'document', { createElement: () => ({}), head: { append() {} } })
+  assert.equal(getAnalyticsPreference(), null)
+  recordPageView()
+  assert.equal(tab.dataLayer, undefined)
   setAnalyticsPreference(true)
+  assert.equal(getAnalyticsPreference(), true)
   const count = tab.dataLayer.length
   assert.equal(tab.dataLayer.at(-1)[1], 'page_view')
   let refreshed = false
@@ -94,7 +98,7 @@ test('an opt-out in another tab stops page views before the storage event arrive
   )
   assert.equal(refreshed, true)
   unsubscribe()
-  assert.equal(analyticsEnabled(), false)
+  assert.equal(getAnalyticsPreference(), false)
   assert.equal(tab['ga-disable-G-26PCSEQY8T'], true)
 })
 

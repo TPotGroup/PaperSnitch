@@ -7,8 +7,7 @@ import {
 } from '@tanstack/react-router'
 import { useSyncExternalStore, type ReactNode } from 'react'
 import {
-  analyticsAvailable,
-  analyticsEnabled,
+  getAnalyticsPreference,
   setAnalyticsPreference,
   subscribeAnalytics,
 } from '../analytics.ts'
@@ -89,15 +88,10 @@ function Application() {
     () => document.documentElement.dataset.theme === 'FolioDark',
     () => false,
   )
-  const showAnalytics = useSyncExternalStore(
-    subscribeAnalytics,
-    analyticsAvailable,
-    () => false,
-  )
   const analytics = useSyncExternalStore(
     subscribeAnalytics,
-    analyticsEnabled,
-    () => false,
+    getAnalyticsPreference,
+    () => undefined,
   )
   function toggle() {
     const theme = dark ? 'Folio' : 'FolioDark'
@@ -115,10 +109,19 @@ function Application() {
         Skip to content
       </Link>
       <Navigation path={path} dark={dark} online={online} onTheme={toggle} />
+      {analytics === null && (
+        <AnalyticsPreference
+          enabled={analytics}
+          onChange={(enabled) => {
+            setAnalyticsPreference(enabled)
+            document.getElementById('content')?.focus({ preventScroll: true })
+          }}
+        />
+      )}
       <main id="content" className={styles.main} tabIndex={-1}>
         <Outlet />
       </main>
-      {showAnalytics && (
+      {typeof analytics === 'boolean' && (
         <div className={styles.main}>
           <AnalyticsPreference
             enabled={analytics}
