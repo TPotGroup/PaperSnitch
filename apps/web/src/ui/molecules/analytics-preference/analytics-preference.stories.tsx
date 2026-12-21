@@ -8,6 +8,20 @@ export default {
 
 type Story = StoryObj<typeof AnalyticsPreference>
 
+export const FirstVisit: Story = {
+  args: { enabled: null, onChange: fn() },
+  play: async ({ args, canvas, userEvent }) => {
+    await userEvent.click(
+      canvas.getByRole('button', { name: 'Decline Analytics' }),
+    )
+    await expect(args.onChange).toHaveBeenLastCalledWith(false)
+    await userEvent.click(
+      canvas.getByRole('button', { name: 'Allow Analytics' }),
+    )
+    await expect(args.onChange).toHaveBeenLastCalledWith(true)
+  },
+}
+
 export const Off: Story = {
   args: { enabled: false, onChange: fn() },
   play: async ({ args, canvas, userEvent }) => {

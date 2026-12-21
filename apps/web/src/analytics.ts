@@ -24,17 +24,20 @@ let fallback: boolean | undefined
 let tagStarted = false
 let lastPath: string | undefined
 
-export function analyticsAvailable() {
-  return window.location.origin === productionOrigin
-}
-
-export function analyticsEnabled() {
+function readPreference() {
   if (fallback !== undefined) return fallback
   try {
-    return localStorage.getItem(preferenceKey) === 'on'
+    const choice = localStorage.getItem(preferenceKey)
+    return choice === 'on' ? true : choice === 'off' ? false : null
   } catch {
-    return false
+    return null
   }
+}
+
+export function getAnalyticsPreference() {
+  return window.location.origin === productionOrigin
+    ? readPreference()
+    : undefined
 }
 
 export function subscribeAnalytics(listener: () => void) {
@@ -42,7 +45,7 @@ export function subscribeAnalytics(listener: () => void) {
     if (event.key !== preferenceKey && event.key !== null) return
     if (event.storageArea !== localStorage) return
     fallback = undefined
-    window[disableKey] = !analyticsEnabled()
+    window[disableKey] = readPreference() !== true
     lastPath = undefined
     listener()
   }
@@ -74,7 +77,7 @@ export function setAnalyticsPreference(enabled: boolean) {
 }
 
 export function recordPageView() {
-  if (!analyticsAvailable() || !analyticsEnabled()) return
+  if (!getAnalyticsPreference()) return
   const { pathname } = window.location
   const section = pathname.split('/')[1] ?? ''
   if (!publicSections.has(section)) {
