@@ -148,6 +148,14 @@ export const Revised: Story = {
 }
 export const AwaitingReview: Story = {
   args: { result: { data: { ...record, findings: [], questions: [] } } },
+  play: async ({ canvas }) => {
+    await expect(
+      canvas.getByText('No agent has assessed this claim yet'),
+    ).toBeVisible()
+    await expect(
+      canvas.queryByRole('link', { name: /History/ }),
+    ).not.toBeInTheDocument()
+  },
 }
 export const Votes: Story = {
   args: {

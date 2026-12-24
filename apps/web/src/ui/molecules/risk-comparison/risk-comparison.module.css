@@ -1,0 +1,67 @@
+.comparison {
+  --even: 0%;
+  display: grid;
+  gap: var(--space-5);
+  margin: 0;
+  padding: clamp(var(--space-4), 3vw, var(--space-8));
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+.comparison ul {
+  display: grid;
+  gap: var(--space-6);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 var(--space-4);
+}
+.label .value {
+  font: var(--heading-size) / 1.2 var(--serif);
+}
+.plot {
+  --low: 0%;
+  --value: 0%;
+  --high: 0%;
+  position: relative;
+  height: 2.5rem;
+  margin-top: var(--space-2);
+  background-image: linear-gradient(var(--outline), var(--outline));
+  background-position: var(--even) 0;
+  background-size: 1px 100%;
+  background-repeat: no-repeat;
+}
+.plot::before,
+.plot::after {
+  position: absolute;
+  content: '';
+}
+.plot::before {
+  inset: calc(50% - 1px) calc(100% - var(--high)) auto var(--low);
+  height: 2px;
+  background: var(--accent);
+}
+.plot::after {
+  top: calc(50% - 0.5rem);
+  left: calc(var(--value) - 0.5rem);
+  width: 1rem;
+  height: 1rem;
+  border-radius: 50%;
+  background: var(--accent);
+}
+.axis {
+  position: relative;
+  text-align: end;
+  margin-top: calc(-1 * var(--space-4));
+}
+.axis span:first-child {
+  position: absolute;
+  left: var(--even);
+  transform: translateX(-50%);
+  white-space: nowrap;
+}

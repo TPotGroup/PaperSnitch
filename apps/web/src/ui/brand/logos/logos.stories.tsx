@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { Wordmark } from './index.tsx'
+import { GitHubLogo, Wordmark } from './index.tsx'
 
 export default {
   component: Wordmark,
@@ -8,4 +8,7 @@ export default {
 export const Eclipse: StoryObj<typeof Wordmark> = {}
 export const Reversed: StoryObj<typeof Wordmark> = {
   globals: { theme: 'FolioDark' },
+}
+export const GitHub: StoryObj<typeof Wordmark> = {
+  render: () => <GitHubLogo />,
 }

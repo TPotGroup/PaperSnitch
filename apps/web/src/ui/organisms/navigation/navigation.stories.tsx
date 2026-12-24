@@ -21,6 +21,14 @@ export const Library: Story = {
     await expect(args.onTheme).toHaveBeenCalledOnce()
   },
 }
+export const Contribute: Story = {
+  args: { path: '/' },
+  play: async ({ canvas }) => {
+    await expect(
+      canvas.getByRole('link', { name: 'Contribute' }),
+    ).toHaveAttribute('href', 'https://github.com/TPotGroup/PaperSnitch')
+  },
+}
 export const Requests: Story = {
   args: { path: '/requests' },
   play: async ({ canvas }) => {
@@ -48,5 +56,14 @@ export const Investigations: Story = {
     await expect(
       canvas.getByRole('link', { name: 'Investigations' }),
     ).toHaveAttribute('aria-current', 'page')
+  },
+}
+export const Article: Story = {
+  args: { path: '/blog/hydroxyethyl-starch' },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole('link', { name: 'Blog' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    )
   },
 }

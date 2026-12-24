@@ -1,6 +1,6 @@
 ---
 name: ui-design
-description: Inspect or refine rendered visual design, hierarchy and readability. Use for visual choices in a component or screen. Use design-ideation when the user wants alternative directions.
+description: Design, build, inspect or refine PaperSnitch interfaces. Use for visual choices, hierarchy, readability and interface copy in a component or screen, and to remove generic AI patterns from UI design, text or code. Use design-ideation when the user wants alternative directions.
 ---
 
 Keep PaperSnitch clean and academic. Use descriptive headings without eyebrow labels. Evaluate purple accents with the actual reading surface. Use the selected E.2 Eclipse mark from apps/web/src/ui/brand/logos/eclipse.svg. Avoid character mascots. Compare the mark at small sizes and on light and dark backgrounds.
@@ -11,8 +11,24 @@ Use pnpm storybook from the repository root. Check the isolated story and its te
 
 Keep a direct story link and viewport for each option. After review, record reusable decisions in the relevant reference. Keep provisional preferences in the story until the user selects a direction.
 
+## Work in this order
+
+1. Name what the reader came to do. On the home page they decide whether to use PaperSnitch. In the library, imports and requests they complete a task. In the reader and discussions they work to understand a paper. Let task and reading screens stay predictable. Save expression for the home page.
+2. Decide whether this is a refinement or a redesign. A refinement keeps the identity, behaviour, facts and everything outside the request. If the concept is wrong, say so and ask before replacing it.
+3. Cut before you add. Remove repeated information, competing actions and containers that spacing could replace. Keep what a reader needs to decide, act or recover.
+4. Reuse the shared components and theme tokens. When something looks off, find out whether a token is missing, a shared component was bypassed, the flow differs from its neighbours or one value is wrong. Fix that cause.
+5. Read [generic patterns](references/generic-patterns.md) before you draw a new layout and again on the rendered result.
+6. Edit every visible string with [interface copy](references/interface-copy.md).
+7. Fix problems in this order: blocked tasks and misleading states, missing states, hierarchy and narrow layouts, visual consistency, then code.
+8. Finish with [code cleanup](references/code-cleanup.md) on your own diff.
+
+A request from the user and the PaperSnitch choices in this skill override the general rules in the references. Your own habit does not.
+
+## References
+
 Load only the relevant topic.
 
+- [Generic patterns](references/generic-patterns.md), [interface copy](references/interface-copy.md) and [code cleanup](references/code-cleanup.md)
 - [Hierarchy](references/hierarchy.md) and [readability](references/readability.md)
 - [Colours](references/colours.md) and [rounded corners](references/rounded-corners.md)
 - [Animation](references/animation.md) and [visual character](references/vibe.md)

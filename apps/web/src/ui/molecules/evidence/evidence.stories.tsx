@@ -52,7 +52,7 @@ export const CitationTrail: Story = {
   },
   play: async ({ canvas }) => {
     await expect(
-      canvas.getByRole('link', { name: 'Trace this claim' }),
+      canvas.getByRole('link', { name: 'Trace this claim in other papers' }),
     ).toHaveAttribute(
       'href',
       '/investigations?paper=' +
@@ -96,6 +96,9 @@ export const PairedAnalysis: Story = {
     ).toBeVisible()
     await expect(canvas.getByText(/94 completed the study/)).toBeVisible()
     await expect(
+      canvas.queryByText(/wording|no text for page/),
+    ).not.toBeInTheDocument()
+    await expect(
       canvas.getByRole('heading', { name: 'Agent interpretation' }),
     ).toBeVisible()
     await userEvent.click(
@@ -124,7 +127,7 @@ export const PageRange: Story = {
     },
   },
   play: async ({ canvas, userEvent, args }) => {
-    await expect(canvas.getByText('Matches page text')).toBeVisible()
+    await expect(canvas.getByText(/This wording is on page 5/)).toBeVisible()
     const link = canvas.getByRole('link', { name: /Pages 4–5/ })
     await expect(link).toHaveAttribute(
       'href',
@@ -156,11 +159,11 @@ export const NoMatch: Story = {
     },
   },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText('No match in page text')).toBeVisible()
+    await expect(canvas.getByText(/did not find this wording/)).toBeVisible()
     await expect(canvas.getByText(claim.quotation)).toBeVisible()
     await expect(canvas.getByText(/94 completed the study/)).toBeVisible()
     await expect(
-      canvas.getByRole('link', { name: /Check PDF/ }),
+      canvas.getByRole('link', { name: /Check the PDF/ }),
     ).toHaveAttribute(
       'href',
       '/api/papers/' +
@@ -187,7 +190,7 @@ export const MissingExtract: Story = {
     },
   },
   play: async ({ canvas, userEvent, args }) => {
-    await expect(canvas.getByText('Page text unavailable')).toBeVisible()
+    await expect(canvas.getByText(/no text for page 7/)).toBeVisible()
     await expect(canvas.getByText(claim.quotation)).toBeVisible()
     await userEvent.click(canvas.getByRole('link', { name: /Page 7/ }))
     await expect(args.onOpen).toHaveBeenCalledWith(

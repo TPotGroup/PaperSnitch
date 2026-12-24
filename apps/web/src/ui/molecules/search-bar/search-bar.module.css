@@ -1,0 +1,65 @@
+.search {
+  container-type: inline-size;
+  min-width: 0;
+}
+.bar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: var(--space-1);
+}
+@container (width < 14rem) {
+  .bar {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .bar > button {
+    width: 100%;
+  }
+}
+@supports (clip-path: shape(from 0 0, line to 100% 100%, close)) {
+  @container (width >= 14rem) {
+    /* Chrome misreads the rules after a var() written directly inside shape(). */
+    .bar {
+      --tab: 1.25rem;
+      --seam:
+        vline to 26%, curve by -0.43rem 5% with 0 8% / -0.18rem 8%,
+        curve by -0.82rem 19% with -0.42rem -5% / -0.82rem 2%,
+        curve by 0.82rem 19% with 0 17% / 0.4rem 24%,
+        curve by 0.43rem 5% with 0.25rem -3% / 0.43rem -3%, vline to 100%;
+      --socket: shape(
+        from 100% 0,
+        var(--seam),
+        line to 0 100%,
+        line to 0 0,
+        close
+      );
+      --piece: shape(
+        from var(--tab) 0,
+        var(--seam),
+        line to 100% 100%,
+        line to 100% 0,
+        close
+      );
+    }
+    .bar div:has(> input) {
+      clip-path: var(--socket);
+      border-radius: var(--radius) 0 0 var(--radius);
+      padding-right: var(--tab);
+    }
+    .bar > button {
+      clip-path: var(--piece);
+      margin-left: calc(-1 * var(--tab));
+      padding-left: calc(var(--tab) + var(--space-3));
+      border-radius: 0 var(--radius) var(--radius) 0;
+    }
+    .bar > button[aria-label] {
+      width: calc(var(--control-height) + var(--tab));
+      padding-left: var(--tab);
+    }
+    .bar div:has(> input:focus-visible),
+    .bar > button:focus-visible {
+      outline: 3px solid currentColor;
+      outline-offset: -5px;
+    }
+  }
+}

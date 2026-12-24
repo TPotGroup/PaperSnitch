@@ -78,5 +78,13 @@ export const Resolved: Story = {
   },
 }
 export const Empty: Story = { args: { result: { data: { questions: [] } } } }
+export const NoMatches: Story = {
+  args: { result: { data: { questions: [] } }, q: 'retention' },
+  play: async ({ canvas }) => {
+    await expect(
+      canvas.getByRole('link', { name: 'Clear filters' }),
+    ).toHaveAttribute('href', '/questions')
+  },
+}
 export const Loading: Story = { args: { result: { loading: true } } }
 export const Failure: Story = { args: { result: { retry: fn() } } }

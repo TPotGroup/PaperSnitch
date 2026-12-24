@@ -219,7 +219,6 @@ export function Imports({
         <Text variant="caption">
           {[known.year, initialRef].filter(Boolean).join(' · ')}
         </Text>
-        <Text>We found this paper without creating an import request.</Text>
         <div className={css.actions}>
           <Link className={css.open} href={'/papers/' + known.paperId}>
             <Icon name="read" /> Open paper
@@ -236,10 +235,10 @@ export function Imports({
           />
           {submission === 'question-failed' && failure}
         </div>
-        <div className={css.panel}>
+        <div className={css.version}>
           <Text>
-            Check PubMed Central for a newer version of this paper. Anyone can
-            see the reference and the import status.
+            PubMed Central may have a newer version. Anyone can see the
+            reference and the import status.
           </Text>
           <Button
             variant="secondary"
@@ -289,8 +288,8 @@ export function Imports({
                   : 'We are checking whether we can add this paper to the library.'}
               </Text>
               <Text>
-                This page updates automatically. You can leave this page. Save
-                the status link to check the import later.
+                This page updates automatically. If you leave, use the status
+                link to check the import later.
               </Text>
               <Link href="/imports">Import another paper</Link>
             </>
@@ -336,29 +335,28 @@ export function Imports({
               )}
             </>
           )}
-          {current && tracking && (
-            <>
-              <div className={css.copy}>
-                <Button variant="secondary" onClick={tracking.onToggle}>
-                  {tracking.following ? 'Unfollow import' : 'Follow import'}
-                </Button>
-                <Link href="/requests">My requests</Link>
-              </div>
-              {!tracking.stored && (
-                <Feedback
-                  state="warning"
-                  messages={{
-                    warning:
-                      'This browser could not save your list. Copy the status link to keep it.',
-                  }}
+          {current && (
+            <div className={css.follow}>
+              {origin && copy && (
+                <StatusLink
+                  url={new URL('/imports?job=' + current.jobId, origin).href}
+                  copy={copy}
                 />
               )}
-            </>
+              {tracking && (
+                <Button variant="quiet" onClick={tracking.onToggle}>
+                  {tracking.following ? 'Unfollow import' : 'Follow import'}
+                </Button>
+              )}
+            </div>
           )}
-          {current && origin && copy && (
-            <StatusLink
-              url={new URL('/imports?job=' + current.jobId, origin).href}
-              copy={copy}
+          {current && tracking && !tracking.stored && (
+            <Feedback
+              state="warning"
+              messages={{
+                warning:
+                  'This browser could not save your list. Copy the status link to keep it.',
+              }}
             />
           )}
         </section>

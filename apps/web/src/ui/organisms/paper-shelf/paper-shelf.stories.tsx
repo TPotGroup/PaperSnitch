@@ -26,7 +26,14 @@ const meta = {
 } satisfies Meta<typeof PaperShelf>
 export default meta
 type Story = StoryObj<typeof meta>
-export const Shelf: Story = {}
+export const Shelf: Story = {
+  play: async ({ canvas }) => {
+    for (const name of ['Find in paper', 'Discussion', 'Research links'])
+      await expect(
+        getComputedStyle(canvas.getByRole('button', { name })).clipPath,
+      ).toContain('shape(')
+  },
+}
 export const RepeatedOnOnePage: Story = {
   play: async ({ canvas, userEvent, args }) => {
     await userEvent.type(canvas.getByRole('textbox'), 'THE{Enter}')

@@ -1,0 +1,19 @@
+.footer {
+  border-top: 1px solid var(--line);
+  background: var(--surface);
+}
+.content {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3) var(--space-6);
+  max-width: var(--frame);
+  margin: auto;
+  padding: var(--space-5) var(--gutter);
+}
+.content nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-6);
+}

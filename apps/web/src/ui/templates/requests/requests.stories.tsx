@@ -67,6 +67,9 @@ export const Saved: Story = {
     await expect(args.copy).toHaveBeenCalledWith('/requests?request=' + id)
     await expect(await canvas.findByText('Request link copied.')).toBeVisible()
     await expect(
+      canvas.getByRole('button', { name: 'Unfollow import PMC1234567' }),
+    ).toBeVisible()
+    await expect(
       canvas.getAllByRole('link', { name: data.question }),
     ).toHaveLength(1)
     await userEvent.click(

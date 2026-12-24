@@ -42,7 +42,7 @@
 }
 .actions label select {
   width: auto;
-  padding-inline: var(--space-1);
+  padding-inline-start: var(--space-2);
 }
 .frame,
 .extract {

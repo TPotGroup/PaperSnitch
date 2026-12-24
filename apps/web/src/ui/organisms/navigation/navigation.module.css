@@ -24,7 +24,7 @@
   align-self: stretch;
   gap: var(--space-6);
 }
-.bar nav a {
+.bar :is(nav a, .source) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -36,6 +36,10 @@
   border-bottom: 3px solid transparent;
   padding-top: var(--space-1);
 }
+.bar .source:is(:hover, :focus-visible) {
+  color: var(--accent);
+  text-decoration: underline;
+}
 .bar nav a:is(:hover, :focus-visible, [aria-current]) {
   color: var(--accent);
   border-color: currentColor;
@@ -43,7 +47,13 @@
 .bar nav a:focus-visible {
   outline-offset: calc(-1 * var(--focus-offset));
 }
-@media (max-width: 76rem) {
+@media (max-width: 86rem) {
+  .bar,
+  .bar nav {
+    column-gap: var(--space-4);
+  }
+}
+@media (max-width: 78rem) {
   .bar nav {
     order: 1;
     width: 100%;
@@ -61,6 +71,9 @@
   .bar nav {
     flex-wrap: wrap;
   }
+  .bar .source {
+    font-size: var(--caption-size);
+  }
   .bar nav svg {
     display: none;
   }
@@ -76,6 +89,11 @@
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 0 var(--space-1);
+  }
+}
+@container (width < 22rem) {
+  .bar :is(nav a, .source) {
+    font-size: var(--compact-size);
   }
 }
 @container (width < 13rem) {

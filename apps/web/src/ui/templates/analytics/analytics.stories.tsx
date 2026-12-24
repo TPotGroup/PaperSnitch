@@ -23,7 +23,7 @@ export const MonthlyReports: Story = {
   },
   play: async ({ canvas }) => {
     await expect(
-      canvas.getByRole('heading', { name: 'September 2025' }),
+      canvas.getByRole('rowheader', { name: 'September 2025' }),
     ).toBeVisible()
     await expect(canvas.getByText('300–399')).toBeVisible()
     await expect(canvas.getByText('1,200–1,299')).toBeVisible()

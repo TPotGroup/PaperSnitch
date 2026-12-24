@@ -13,10 +13,15 @@ export function AnalyticsPreference({
     return (
       <aside aria-label="Analytics cookies" className={css.banner}>
         <div className={css.content}>
-          <Text>
-            Allow Google Analytics to use cookies to count page visits? You can
-            change your choice in the footer.
-          </Text>
+          <div>
+            <Text variant="label" as="h2">
+              Can we count your visits?
+            </Text>
+            <Text>
+              Google Analytics would set cookies to count the pages you open.
+              You can change this at the bottom of any page.
+            </Text>
+          </div>
           <div className={css.actions}>
             <Button
               variant="secondary"
@@ -24,7 +29,7 @@ export function AnalyticsPreference({
                 onChange(false)
               }}
             >
-              Decline Analytics
+              No, don’t count
             </Button>
             <Button
               variant="secondary"
@@ -32,7 +37,7 @@ export function AnalyticsPreference({
                 onChange(true)
               }}
             >
-              Allow Analytics
+              Yes, count my visits
             </Button>
           </div>
         </div>
@@ -40,18 +45,17 @@ export function AnalyticsPreference({
     )
   }
   return (
-    <footer aria-label="Analytics settings">
+    <footer aria-label="Analytics cookies" className={css.setting}>
       <Text variant="caption">
-        Allow Google Analytics to count the pages you visit.
-      </Text>{' '}
+        Google Analytics {enabled ? 'counts' : 'does not count'} your visits.
+      </Text>
       <Button
         variant="quiet"
-        aria-pressed={enabled}
         onClick={() => {
           onChange(!enabled)
         }}
       >
-        Analytics
+        {enabled ? 'Stop counting my visits' : 'Count my visits'}
       </Button>
     </footer>
   )

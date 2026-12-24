@@ -19,14 +19,23 @@ const settings = z.strictObject({
 })
 
 // Stable keys preserve cursor, retry and manual pause state across restarts.
-const archiveId = '076e20ac-a547-4822-acc8-45486db20b5f'
-const recentId = 'c39c9781-5388-4715-aacd-b1869eb7727c'
-const managedIds = [archiveId, recentId]
+const archiveId = '4d0c7a52-9b1e-4f63-8a27-6e5f1c3b9d80'
+const recentId = 'b83f6e14-2c7d-4a95-9e08-71d4a6f25c3b'
+// Earlier topics. Keep the rows because their import receipts refer to them.
+const retiredIds = [
+  '076e20ac-a547-4822-acc8-45486db20b5f',
+  'c39c9781-5388-4715-aacd-b1869eb7727c',
+]
+const managedIds = [archiveId, recentId, ...retiredIds]
 const backlogLimit = 200
 const topics =
-  '(TITLE_ABS:"working memory" OR TITLE_ABS:"math education" OR TITLE_ABS:"solar energy") AND LICENSE:"CC BY"'
+  '(TITLE_ABS:"patients" OR TITLE_ABS:"clinical trial" OR TITLE_ABS:"randomized controlled trial" OR TITLE_ABS:"randomised controlled trial") AND (PUB_TYPE:"research-article" OR PUB_TYPE:"review-article") AND LICENSE:"CC BY"'
 
 export async function provisionSearches(db: Database) {
+  await db
+    .update(searches)
+    .set({ nextRun: null, claim: null })
+    .where(inArray(searches.id, retiredIds))
   await db
     .insert(searches)
     .values(
@@ -175,7 +184,7 @@ export async function queueSearchPage(
         ...(page.nextCursor
           ? {
               nextRun: managed
-                ? sql`now() + interval '2 hours'`
+                ? sql`now() + interval '1 hour'`
                 : sql`now() + interval '1 minute'`,
             }
           : {

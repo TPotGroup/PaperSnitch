@@ -1,21 +1,43 @@
 .banner {
-  background: var(--accent-soft);
-  border-block-end: 1px solid var(--line);
+  container-type: inline-size;
+  background: var(--panel);
 }
-
 .content {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2) var(--space-4);
+  gap: var(--space-3) var(--space-6);
   max-width: var(--frame);
   margin-inline: auto;
   padding: var(--space-3) var(--gutter);
 }
-
+.content p {
+  max-width: var(--measure);
+}
 .actions {
   display: flex;
-  flex-wrap: wrap;
   gap: var(--space-2);
+}
+.setting {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--space-1);
+}
+@container (width < 56rem) {
+  .content {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .actions {
+    justify-content: end;
+  }
+}
+@container (width < 30rem) {
+  .actions {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(9rem, 100%), 1fr));
+  }
+  .actions button {
+    padding-inline: var(--space-2);
+  }
 }

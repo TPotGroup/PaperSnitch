@@ -1,4 +1,5 @@
 import type { ComponentProps } from 'react'
+import { Icon } from '../icon/index.tsx'
 import { Text } from '../text/index.tsx'
 import styles from './select.module.css'
 
@@ -9,7 +10,12 @@ export function Select({
   return (
     <label className={styles.field}>
       <Text variant="label">{label}</Text>
-      <select {...props} />
+      <span className={styles.control}>
+        <select {...props} />
+        <span className={styles.arrow}>
+          <Icon name="expand" />
+        </span>
+      </span>
     </label>
   )
 }

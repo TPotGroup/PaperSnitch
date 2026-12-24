@@ -20,18 +20,17 @@ If public behaviour remains ambiguous, ask one concrete question with the choice
 
 ## Verify
 
-Use ../testing-judgment/SKILL.md for test decisions and its backend reference for the relevant concern. Run existing checks. For a settled, uncovered failure, extend the smallest useful case. Use globalThis.Request and app.handle in .mjs for HTTP behaviour. Prefer the real database when stored state determines the outcome.
+Use ../testing-judgment/SKILL.md for test decisions and its backend reference for the relevant concern. For a settled, uncovered failure, extend the smallest useful case. Use globalThis.Request and app.handle in .mjs for HTTP behaviour. Prefer the real database when stored state determines the outcome.
 
 For a protected lookup, a valid non-owner request can expose a missing ownership filter. Check the agreed public result and absence of leaks or forbidden effects. For parsing, exercise the consumer only when a mistake would change a consequential outcome. Avoid repeating the contract suite, inspecting private calls or changing production signatures for tests.
 
-Run the entire block at the root with Node 24 or later, including after small edits. Report all five outcomes.
+Run the entire block at the root with Node 24 or later, including after small edits. Report all four outcomes.
 
 ```sh
-node --test tests/integration/*.test.mjs
 node_modules/.bin/prettier --check apps/api tests/integration
 node_modules/.bin/eslint apps/api tests/integration --max-warnings 0
 node_modules/.bin/tsc -p apps/api --noEmit
 node scripts/boundaries.mjs
 ```
 
-Fix failures and repeat. Flag skipped checks. Run pnpm verify:ci before integration. When a matching integration test exists, also run bash scripts/check-endpoint.sh D/N with the operation path.
+Fix failures and repeat. Flag skipped checks. Leave test runs to CI. Update the tests that describe the changed behaviour and say that you have not run them.

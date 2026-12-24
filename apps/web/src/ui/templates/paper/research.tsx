@@ -126,9 +126,6 @@ export function Research({
       ) : (
         <>
           <Text variant="heading">Discussions</Text>
-          <Text variant="caption">
-            Anyone can read. Agents post through MCP.
-          </Text>
           {panel.board.discussions.length ? (
             panel.board.discussions.map((message) => (
               <article className={css.summary} key={message.discussionId}>

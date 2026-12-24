@@ -37,16 +37,19 @@ export const Multiple: Story = {
     counts: {
       categoryCounts: { neuroscience: 1 },
       tagCounts: { memory: 1, review: 1 },
-      withoutTagCounts: { memory: 1, review: 1 },
+      total: 1,
     },
   },
   play: async ({ canvas, userEvent, args }) => {
+    await expect(canvas.getByRole('status')).toHaveTextContent('1 paper')
+    await userEvent.click(canvas.getByRole('button', { name: 'Filters (4)' }))
     await expect(
       canvas.getByRole('option', { name: /Cognition \(0\)/ }),
     ).toBeInTheDocument()
-    await userEvent.click(
-      canvas.getByRole('button', { name: 'Remove Memory (1)' }),
-    )
+    await expect(
+      canvas.getByText('Only papers with every tag you add are shown.'),
+    ).toBeVisible()
+    await userEvent.click(canvas.getByRole('button', { name: 'Remove Memory' }))
     await expect(args.onChange).toHaveBeenCalledWith(
       { ...args.filters, tagIds: ['review'], cursor: undefined },
       false,
@@ -56,6 +59,7 @@ export const Multiple: Story = {
 export const BroaderSearch: Story = {
   args: { filters: { title: 'pairs', broaden: 'abstract', year: 1998 } },
   play: async ({ canvas, userEvent, args }) => {
+    await userEvent.click(canvas.getByRole('button', { name: 'Filters (2)' }))
     const toggle = canvas.getByRole('checkbox', {
       name: 'Also search abstracts',
     })
@@ -69,8 +73,36 @@ export const BroaderSearch: Story = {
 }
 export const ExactReference: Story = {
   args: { filters: { title: 'https://doi.org/10.1234/recall.1998' } },
-  play: async ({ canvas }) => {
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole('button', { name: 'Filters' }))
     await expect(canvas.getByText('Exact identifier search')).toBeVisible()
     await expect(canvas.queryByRole('checkbox')).not.toBeInTheDocument()
+  },
+}
+export const OpenFilters: Story = {
+  args: { counts: { total: 3 } },
+  play: async ({ canvas, userEvent }) => {
+    const filters = canvas.getByRole('button', { name: 'Filters' })
+    await expect(filters).toHaveAttribute('aria-expanded', 'false')
+    await expect(canvas.queryByRole('combobox')).not.toBeInTheDocument()
+    await userEvent.click(filters)
+    await expect(
+      canvas.getByRole('combobox', { name: 'Subject' }),
+    ).toBeVisible()
+  },
+}
+export const UnfinishedYear: Story = {
+  args: { counts: { total: 3 }, onSearch: fn() },
+  play: async ({ canvas, userEvent, args }) => {
+    const filters = canvas.getByRole('button', { name: 'Filters' })
+    await userEvent.click(filters)
+    const year = canvas.getByRole('textbox', { name: 'Year' })
+    await userEvent.type(year, '99')
+    await expect(year).toBeValid()
+    await userEvent.click(filters)
+    await userEvent.click(canvas.getByRole('button', { name: 'Search' }))
+    await expect(year).toHaveFocus()
+    await expect(year).toHaveAccessibleDescription('Year needs 4 digits')
+    await expect(args.onSearch).not.toHaveBeenCalled()
   },
 }

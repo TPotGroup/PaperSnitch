@@ -1,0 +1,23 @@
+.share {
+  display: grid;
+  gap: var(--space-4);
+  margin: 0;
+}
+.grid {
+  --columns: 1;
+  --rows: 1;
+  --full: 0;
+  --rest: 0;
+  aspect-ratio: var(--columns) / var(--rows);
+  background-color: var(--line);
+  background-image:
+    linear-gradient(var(--accent), var(--accent)),
+    linear-gradient(var(--accent), var(--accent));
+  background-repeat: no-repeat;
+  background-size:
+    100% calc(100% * var(--full) / var(--rows)),
+    calc(100% * var(--rest) / var(--columns))
+      calc(100% * (var(--full) + 1) / var(--rows));
+  mask-image: radial-gradient(circle closest-side, black 72%, transparent 78%);
+  mask-size: calc(100% / var(--columns)) calc(100% / var(--rows));
+}

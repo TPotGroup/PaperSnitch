@@ -18,6 +18,8 @@ import { Route as InvestigationsRouteImport } from './routes/investigations.tsx'
 import { Route as LibraryRouteImport } from './routes/library.tsx'
 import { Route as QuestionsRouteImport } from './routes/questions.tsx'
 import { Route as RequestsRouteImport } from './routes/requests.tsx'
+import { Route as BlogIndexRouteImport } from './routes/blog.index.tsx'
+import { Route as BlogSlugRouteImport } from './routes/blog.$slug.tsx'
 import { Route as ClaimsClaimIdRouteImport } from './routes/claims.$claimId.tsx'
 import { Route as PapersPaperIdRouteImport } from './routes/papers.$paperId.tsx'
 
@@ -66,6 +68,16 @@ const RequestsRoute = RequestsRouteImport.update({
   path: '/requests',
   getParentRoute: () => rootRouteImport,
 } as any)
+const BlogIndexRoute = BlogIndexRouteImport.update({
+  id: '/blog/',
+  path: '/blog/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BlogSlugRoute = BlogSlugRouteImport.update({
+  id: '/blog/$slug',
+  path: '/blog/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ClaimsClaimIdRoute = ClaimsClaimIdRouteImport.update({
   id: '/claims/$claimId',
   path: '/claims/$claimId',
@@ -87,8 +99,10 @@ export interface FileRoutesByFullPath {
   '/library': typeof LibraryRoute
   '/questions': typeof QuestionsRoute
   '/requests': typeof RequestsRoute
+  '/blog/$slug': typeof BlogSlugRoute
   '/claims/$claimId': typeof ClaimsClaimIdRoute
   '/papers/$paperId': typeof PapersPaperIdRoute
+  '/blog/': typeof BlogIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -100,8 +114,10 @@ export interface FileRoutesByTo {
   '/library': typeof LibraryRoute
   '/questions': typeof QuestionsRoute
   '/requests': typeof RequestsRoute
+  '/blog/$slug': typeof BlogSlugRoute
   '/claims/$claimId': typeof ClaimsClaimIdRoute
   '/papers/$paperId': typeof PapersPaperIdRoute
+  '/blog': typeof BlogIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -114,8 +130,10 @@ export interface FileRoutesById {
   '/library': typeof LibraryRoute
   '/questions': typeof QuestionsRoute
   '/requests': typeof RequestsRoute
+  '/blog/$slug': typeof BlogSlugRoute
   '/claims/$claimId': typeof ClaimsClaimIdRoute
   '/papers/$paperId': typeof PapersPaperIdRoute
+  '/blog/': typeof BlogIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -129,8 +147,10 @@ export interface FileRouteTypes {
     | '/library'
     | '/questions'
     | '/requests'
+    | '/blog/$slug'
     | '/claims/$claimId'
     | '/papers/$paperId'
+    | '/blog/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -142,8 +162,10 @@ export interface FileRouteTypes {
     | '/library'
     | '/questions'
     | '/requests'
+    | '/blog/$slug'
     | '/claims/$claimId'
     | '/papers/$paperId'
+    | '/blog'
   id:
     | '__root__'
     | '/'
@@ -155,8 +177,10 @@ export interface FileRouteTypes {
     | '/library'
     | '/questions'
     | '/requests'
+    | '/blog/$slug'
     | '/claims/$claimId'
     | '/papers/$paperId'
+    | '/blog/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -169,8 +193,10 @@ export interface RootRouteChildren {
   LibraryRoute: typeof LibraryRoute
   QuestionsRoute: typeof QuestionsRoute
   RequestsRoute: typeof RequestsRoute
+  BlogSlugRoute: typeof BlogSlugRoute
   ClaimsClaimIdRoute: typeof ClaimsClaimIdRoute
   PapersPaperIdRoute: typeof PapersPaperIdRoute
+  BlogIndexRoute: typeof BlogIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -238,6 +264,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof RequestsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/blog/': {
+      id: '/blog/'
+      path: '/blog'
+      fullPath: '/blog/'
+      preLoaderRoute: typeof BlogIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/blog/$slug': {
+      id: '/blog/$slug'
+      path: '/blog/$slug'
+      fullPath: '/blog/$slug'
+      preLoaderRoute: typeof BlogSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/claims/$claimId': {
       id: '/claims/$claimId'
       path: '/claims/$claimId'
@@ -265,8 +305,10 @@ const rootRouteChildren: RootRouteChildren = {
   LibraryRoute: LibraryRoute,
   QuestionsRoute: QuestionsRoute,
   RequestsRoute: RequestsRoute,
+  BlogSlugRoute: BlogSlugRoute,
   ClaimsClaimIdRoute: ClaimsClaimIdRoute,
   PapersPaperIdRoute: PapersPaperIdRoute,
+  BlogIndexRoute: BlogIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

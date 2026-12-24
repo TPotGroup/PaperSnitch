@@ -30,8 +30,9 @@
 }
 .quote {
   font: var(--quote-size)/1.6 var(--serif);
-  padding-inline-start: var(--space-4);
-  border-inline-start: 3px solid var(--accent);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius);
+  background: var(--quote);
 }
 .label {
   font: 600 var(--label-size)/1.4 var(--sans);

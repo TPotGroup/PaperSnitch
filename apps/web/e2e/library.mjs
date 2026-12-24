@@ -9,12 +9,8 @@ export async function submitPaper(page) {
   await expect(
     page.getByRole('heading', { name: /Question a claim/ }),
   ).toBeVisible()
-  await page.getByRole('button', { name: '+1°' }).tap()
-  await expect(
-    page.getByRole('status', { name: 'Event predicted' }),
-  ).toHaveText('No')
   await page.getByRole('link', { name: 'Browse papers' }).tap()
-  await expect(page.getByText('No papers on this page.')).toBeVisible()
+  await expect(page.getByText('The library has no papers yet')).toBeVisible()
   await page.getByRole('link', { name: 'Import a paper' }).tap()
   await expect(
     page.getByRole('heading', { name: 'Import a paper' }),
@@ -72,7 +68,7 @@ export async function submitPaper(page) {
   try {
     await tab.goto(statusLink)
     await expect(receipt(tab)).toContainText('PMC123')
-    await expect(receipt(tab)).toContainText('Save the status link')
+    await expect(receipt(tab)).toContainText('use the status link')
   } finally {
     await tab.close()
   }
@@ -136,7 +132,7 @@ export async function findPaper(page, paperId) {
     .getByRole('navigation', { name: 'Main' })
     .getByRole('link', { name: 'Search' })
     .tap()
-  const field = page.getByRole('searchbox', { name: /Paper title, author/ })
+  const field = page.getByRole('searchbox', { name: /Title, author/ })
   await expect(field).toBeFocused()
   await page.context().setOffline(true)
   await expect(page.getByText(/You are offline/)).toBeVisible()
@@ -152,7 +148,9 @@ export async function findPaper(page, paperId) {
   await field.fill('photosynthesis')
   await expect(clear).toBeEnabled()
   expect((await form.boundingBox()).height).toBe(height)
-  await expect(page.getByText('No papers match these filters.')).toBeVisible()
+  await expect(
+    page.getByRole('heading', { name: /No papers match/ }),
+  ).toBeVisible()
   await page.getByRole('button', { name: 'Clear search' }).tap()
   await expect(field).toBeFocused()
   expect((await form.boundingBox()).height).toBe(height)
@@ -163,7 +161,8 @@ export async function findPaper(page, paperId) {
   await expect(
     page.getByRole('heading', { name: 'Search results' }),
   ).toBeInViewport()
-  await page.getByRole('combobox', { name: 'Category' }).selectOption('ai')
+  await page.getByRole('button', { name: 'Filters', exact: true }).tap()
+  await page.getByRole('combobox', { name: 'Subject' }).selectOption('ai')
   await page
     .getByRole('combobox', { name: 'Add a tag' })
     .selectOption('machine-learning')
@@ -171,11 +170,13 @@ export async function findPaper(page, paperId) {
   await expect(result).toHaveAttribute('href', '/papers/' + paperId)
   await expect(page).toHaveURL(/year=1998/)
   await page.getByRole('combobox', { name: 'Add a tag' }).selectOption('memory')
-  await expect(page.getByText('No papers match these filters.')).toBeVisible()
-  await page.getByRole('button', { name: 'Remove Memory (1)' }).tap()
+  await expect(
+    page.getByRole('heading', { name: /No papers match/ }),
+  ).toBeVisible()
+  await page.getByRole('button', { name: 'Remove Memory' }).tap()
   await expect(result).toBeVisible()
   await expect(field).toHaveValue('memory')
-  await expect(page.getByRole('combobox', { name: 'Category' })).toHaveValue(
+  await expect(page.getByRole('combobox', { name: 'Subject' })).toHaveValue(
     'ai',
   )
   await expect(page.getByRole('textbox', { name: 'Year' })).toHaveValue('1998')

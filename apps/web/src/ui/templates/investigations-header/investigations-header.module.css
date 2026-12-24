@@ -1,0 +1,21 @@
+.header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+}
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 clamp(var(--space-3), 4vw, var(--space-6));
+  border-bottom: 1px solid var(--line);
+  font: 500 var(--label-size)/1.5 var(--sans);
+}
+.tabs a {
+  padding-block: var(--space-2);
+  text-decoration: none;
+  color: var(--muted);
+}
+.tabs a[aria-current] {
+  border-bottom: 3px solid var(--accent);
+  color: var(--accent);
+}

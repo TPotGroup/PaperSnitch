@@ -16,6 +16,7 @@ import styles from '../styles/shell.module.css'
 import { Link } from '../ui/atoms/link/index.tsx'
 import { Text } from '../ui/atoms/text/index.tsx'
 import { AnalyticsPreference } from '../ui/molecules/analytics-preference/index.tsx'
+import { Footer } from '../ui/organisms/footer/index.tsx'
 import { Navigation } from '../ui/organisms/navigation/index.tsx'
 
 export const Route = createRootRoute({
@@ -129,6 +130,7 @@ function Application() {
           />
         </div>
       )}
+      <Footer />
     </>
   )
 }

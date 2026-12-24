@@ -17,11 +17,10 @@
   grid-area: 1/1;
   margin: var(--edge) var(--edge) 0;
   display: grid;
-  gap: var(--space-1);
+  gap: var(--space-half);
 }
 .details h1 {
   font-size: var(--shelf-title-size);
-  margin-bottom: var(--space-1);
 }
 .tags {
   display: flex;
@@ -37,8 +36,7 @@
 }
 .search {
   grid-area: 2/1;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: end;
+  grid-template-columns: minmax(0, 1fr);
 }
 .matches {
   grid-column: 1 / -1;
@@ -76,49 +74,6 @@
   padding-inline: var(--space-2);
 }
 @supports (clip-path: shape(from 0 0, line to 100% 100%, close)) {
-  .search {
-    --seam:
-      vline to 26%, curve by -0.43rem 5% with 0 8% / -0.18rem 8%,
-      curve by -0.82rem 19% with -0.42rem -5% / -0.82rem 2%,
-      curve by 0.82rem 19% with 0 17% / 0.4rem 24%,
-      curve by 0.43rem 5% with 0.25rem -3% / 0.43rem -3%, vline to 100%;
-    --start: 1.25rem;
-  }
-  .search div:has(> input),
-  .actions > button:first-child {
-    clip-path: shape(
-      from 100% 0,
-      var(--seam),
-      line to 0 100%,
-      line to 0 0,
-      close
-    );
-
-    border-radius: var(--radius) 0 0 var(--radius);
-    padding-right: var(--start);
-  }
-  .search > button,
-  .actions > button:last-child {
-    clip-path: shape(
-      from var(--start) 0,
-      var(--seam),
-      line to 100% 100%,
-      line to 100% 0,
-      close
-    );
-    margin-left: calc(-1 * var(--start));
-    padding-left: var(--start);
-    border-radius: 0 var(--radius) var(--radius) 0;
-  }
-  .search > button {
-    width: calc(var(--control-height) + var(--start));
-  }
-  .search div:has(> input:focus-visible),
-  .search > button:focus-visible,
-  .actions button:focus-visible {
-    outline: 3px solid currentColor;
-    outline-offset: -5px;
-  }
   @container (width >= 19rem) {
     .shelf::before {
       clip-path: shape(
@@ -133,18 +88,41 @@
       );
     }
     .actions {
+      /* Chrome misreads the rules after a var() written directly inside shape(). */
       --seam: curve by -2rem 100% with -1.6rem 0 / -0.4rem 100%;
       --start: 2rem;
+      --left: shape(
+        from 100% 0,
+        var(--seam),
+        line to 0 100%,
+        line to 0 0,
+        close
+      );
+      --right: shape(
+        from var(--start) 0,
+        var(--seam),
+        line to 100% 100%,
+        line to 100% 0,
+        close
+      );
       width: clamp(15rem, 71%, 24rem);
       margin: 0 0 0 auto;
       grid-template-columns: 1.25fr 1fr;
     }
     .actions button:first-child {
+      clip-path: var(--left);
       border-radius: var(--control-height) 0 0 var(--panel-radius);
-      padding-left: var(--space-4);
+      padding: var(--space-2) var(--start) var(--space-2) var(--space-4);
     }
     .actions button:last-child {
-      border-bottom-right-radius: var(--panel-radius);
+      clip-path: var(--right);
+      margin-left: calc(-1 * var(--start));
+      padding-left: var(--start);
+      border-radius: 0 var(--radius) var(--panel-radius) 0;
+    }
+    .actions button:focus-visible {
+      outline: 3px solid currentColor;
+      outline-offset: -5px;
     }
     .actions button[aria-pressed='false'] {
       border-color: transparent;
@@ -158,12 +136,6 @@
     .actions {
       grid-template-columns: repeat(auto-fit, minmax(min(6.75rem, 100%), 1fr));
     }
-    .actions > button:is(:first-child, :last-child) {
-      clip-path: none;
-      margin: 0;
-      padding: var(--space-2);
-      border-radius: var(--radius);
-    }
   }
 }
 @container (width < 17rem) {
@@ -171,15 +143,5 @@
   .actions {
     grid-template-columns: minmax(0, 1fr);
     margin-inline: var(--space-2);
-  }
-  .search div:has(> input),
-  .search > button {
-    clip-path: none;
-    margin: 0;
-    border-radius: var(--radius);
-    padding-inline: 0;
-  }
-  .search > button {
-    width: 100%;
   }
 }

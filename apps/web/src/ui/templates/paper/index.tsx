@@ -89,13 +89,19 @@ export function PaperView({
           }
         />
         <div className={css.row}>
-          <Link href="#reader">Read paper</Link>
+          <Link href="#reader" className={css.jump}>
+            Read paper
+          </Link>
           <Follow target={{ kind: 'paper', paperId, title: paper.title }} />
           <Reactions items={reactions} id={paperId} />
         </div>
+        <AbstractBox
+          key={'abstract-' + versionId}
+          abstract={paper.abstract}
+          collapsible
+        />
         <details className={css.source} key={'source-' + versionId}>
-          <summary>Abstract and publication details</summary>
-          <AbstractBox abstract={paper.abstract} />
+          <summary>Publication details</summary>
           {paper.published && <Text>Published {paper.published}</Text>}
           {paper.identifiers.map(({ scheme, value }) => (
             <Text key={scheme + value}>
@@ -119,7 +125,6 @@ export function PaperView({
             SHA-256 {current?.sha256}
           </Text>
         </details>
-        {requests && <PaperRequests key={'ask-' + versionId} {...requests} />}
       </div>
       <section
         id="reader"
@@ -151,7 +156,7 @@ export function PaperView({
               </option>
             ))}
           </Select>
-          <Link href="#research">
+          <Link href="#research" className={css.jump}>
             {location.links
               ? 'Research links'
               : location.discussion
@@ -211,6 +216,11 @@ export function PaperView({
           onNavigate={onNavigate}
         />
       </section>
+      {requests && (
+        <div className={css.requests}>
+          <PaperRequests key={'ask-' + versionId} {...requests} />
+        </div>
+      )}
     </div>
   )
 }
