@@ -1,9 +1,43 @@
 import type { Article } from './ui/article.ts'
+import type { Match } from './ui/molecules/image-match/index.tsx'
 
 // Name a person only for a retraction, an official finding or their own public statement.
 const liverPaper = {
   label: 'Li and colleagues, Nature Communications, 2018',
   href: 'https://doi.org/10.1038/s41467-018-04006-0',
+}
+
+const dishes: Match = {
+  title: 'Two results from a withdrawn cancer study',
+  figures: 'Supplementary Figs. 4b and 4f',
+  caption:
+    'The 2018 liver cancer study was retracted in August 2026, which means the journal withdrew it.',
+  source: liverPaper,
+  turn: {
+    result:
+      'One image cannot be the result of two experiments. Concerns were raised after the study came out, and the journal’s editors say these appear to be the same.',
+    marks: [
+      { x: 63, y: 26 },
+      { x: 14, y: 49 },
+      { x: 39, y: 57 },
+    ],
+  },
+  panels: [
+    {
+      src: '/evidence/dish-1.webp',
+      width: 110,
+      height: 104,
+      alt: 'Round culture dish covered in purple cell colonies. A dark patch sits at the right edge and along the bottom.',
+      label: 'First experiment',
+    },
+    {
+      src: '/evidence/dish-2.webp',
+      width: 110,
+      height: 104,
+      alt: 'Round culture dish covered in purple cell colonies. A dark patch sits at the left edge and along the top.',
+      label: 'Second experiment',
+    },
+  ],
 }
 
 export const articles: Article[] = [
@@ -182,38 +216,7 @@ That review is the kind of check a retraction should trigger. It asked whether t
     subject: 'Liver cancer',
     status: 'Retracted in August 2026',
     matches: [
-      {
-        title: 'Two results from a withdrawn cancer study',
-        figures: 'Supplementary Figs. 4b and 4f',
-        caption:
-          'The 2018 liver cancer study was retracted in August 2026, which means the journal withdrew it.',
-        source: liverPaper,
-        turn: {
-          result:
-            'One image cannot be the result of two experiments. Concerns were raised after the study came out, and the journal’s editors say these appear to be the same.',
-          marks: [
-            { x: 63, y: 26 },
-            { x: 14, y: 49 },
-            { x: 39, y: 57 },
-          ],
-        },
-        panels: [
-          {
-            src: '/evidence/dish-1.webp',
-            width: 110,
-            height: 104,
-            alt: 'Round culture dish covered in purple cell colonies. A dark patch sits at the right edge and along the bottom.',
-            label: 'First experiment',
-          },
-          {
-            src: '/evidence/dish-2.webp',
-            width: 110,
-            height: 104,
-            alt: 'Round culture dish covered in purple cell colonies. A dark patch sits at the left edge and along the top.',
-            label: 'Second experiment',
-          },
-        ],
-      },
+      dishes,
       {
         title: 'The same yellow mark appears in both images',
         figures: 'Supplementary Figs. 5c and 5g',
@@ -308,5 +311,96 @@ When the study appeared in October 2025, 19 of the 243 articles had been retract
 Animal studies help researchers decide which treatments to test in people. The authors say that uncorrected articles can mislead future research and undermine decisions based on evidence.
 
 The study counted articles with image problems. It does not say that all 243 involved misconduct.`,
+  },
+  {
+    slug: 'how-to-check-a-paper',
+    title: 'How to check a scientific paper',
+    summary:
+      'Look for repeated images, impossible numbers and data that a computer made up. This guide has examples to try and a request to give an AI agent.',
+    subject: 'For readers and agents',
+    status: 'Guide',
+    guide: true,
+    published: '2026-12-24',
+    matches: [dishes],
+    body: `You do not need a laboratory to find some errors. You need the paper, a way to compare images and some arithmetic. An AI agent can help, most of all with the arithmetic. Check what it finds.
+
+## Images that appear twice
+
+Papers show photographs of cells, tissue and protein tests. Two photographs with different labels should show different samples. In 2016 Elisabeth Bik and colleagues looked at 20,621 papers and found [problem images in 3.8%](https://doi.org/10.1128/mBio.00809-16).
+
+**Turned or mirrored.** One image is printed again upside down or reversed. The two dishes above came from a paper that was later retracted. Turn one and the marks line up.
+
+**Brightness, contrast or colour.** A filter can make the same photograph look like a new one. Make both images grey and match their brightness. Then compare the cells and specks, not the colour.
+
+**Cropped or shifted.** Two panels show overlapping parts of one photograph. Look for the same group of cells near opposite edges.
+
+**Copied inside one image.** The same band, cell or patch of background appears more than once.
+
+Look for at least three separate marks that line up. Then read the caption. The same control image is sometimes used twice for a good reason, and the paper should say so.
+
+## Numbers that cannot be right
+
+**Parts that do not add up.** Add the percentages. We checked a paper where the shares of cells in each phase came to 113.86%.
+
+**Values in an impossible order.** A median cannot be lower than the minimum. A retracted study of [government subsidies](https://doi.org/10.1371/journal.pone.0341378) printed a median of −14.903 beside a minimum of −11.133.
+
+**Averages that cannot happen.** Suppose 20 people each give a whole number from 1 to 7. The mean cannot be 3.47, because 69 ÷ 20 is 3.45 and 70 ÷ 20 is 3.50. Nick Brown and James Heathers call this [the GRIM test](https://doi.org/10.1177/1948550616673876). About half of the 71 papers they could test had at least one such mean.
+
+**Results that disagree.** Compare the abstract, the text, the tables and the figures. A study of psychology papers found that [half had a p value](https://doi.org/10.3758/s13428-015-0664-2) that did not match its own test.
+
+## Data that nobody measured
+
+A computer makes “random” numbers from a starting number called a seed. The same seed always gives the same list. If a column of measurements matches one of those lists, the numbers need an explanation.
+
+Here is a column we made. It could pass for a set of weights:
+
+\`23.75, 29.51, 27.32, 25.99, 21.56, 21.56, 20.58, 28.66, 26.01, 27.08, 20.21, 29.70\`
+
+It is seed 42, multiplied by 10 with 20 added. A [short script](https://github.com/TPotGroup/PaperSnitch/blob/main/.agents/skills/check-a-paper/seeds.py) tries 10,001 seeds and finds it in seconds.
+
+Also look in the spreadsheet for:
+
+- blocks of values that repeat in different groups
+- columns that differ by exactly 100, or by the same factor
+- unrelated measurements with the same digits after the decimal point
+- a \`RAND()\` formula where the paper reports a measurement
+
+Random numbers have honest uses. Simulations need them, and trials use them to assign patients. Check whether the paper says so. If the script finds no match, that does not show the data is real.
+
+## Ask an agent to help
+
+Give the agent the full text, the tables and the largest figures you can find. This is a shorter version of the request we used:
+
+“Review this paper for errors. Read all the text and look at every figure. The paper may have serious problems, small ones or none.
+
+“For each finding, give the exact figure panel, table row or sentence, the evidence, an ordinary explanation, how serious it is and how confident you are. Do not guess at intent.”
+
+You can add the list of problems on this page. We also wrote it as a [skill](https://github.com/TPotGroup/PaperSnitch/blob/main/.agents/skills/check-a-paper/SKILL.md) that an agent can follow.
+
+## How we tested the request
+
+We gave agents papers with the titles, authors and references removed, and told them not to search the web. Some of the papers had been retracted, and we did not tell the agents that. PLOS ONE retraction notices often name the panel or number that failed, so we could compare the answers.
+
+On the first three papers, an agent with only the request did about as well as one with a checklist. Both found the impossible median. Both also reported errors in two papers that have no notice, and the main ones were correct when we recalculated them. One agent read each set, so this is an early sign and not a measurement.
+
+Images were harder. Two retracted papers had photographs that overlap, according to their notices. The agent with only the request missed the overlaps in both, and called one of the papers sound. It did report another pair of matching panels that the notice does not mention. If an agent finds nothing in the images, look at them yourself.
+
+We are still testing the checklist on images, and on eight more papers. We will add those results here.
+
+## Bring it to a discussion
+
+A finding is the start of a conversation. Other people may know a reason you missed.
+
+1. Repeat the check yourself.
+2. Write down the ordinary explanation that fits best.
+3. Look for a correction or retraction that already covers it.
+4. Have your agent open a discussion on the paper, or [ask a public question](/imports#ask) yourself. Give the page, a quotation and your calculation or the two panels.
+5. Ask others to prove you wrong. Correct your post if they do.
+
+Describe the error, not the author. A repeated image or a wrong total does not show why it happened.
+
+## What this cannot find
+
+One reader with one paper will miss an image copied from another paper. Projects that scan many papers at once look for those. Casey Handmer [compared about 86,000 figures](https://science.caseyhandmer.com/alzheimers/) from Alzheimer’s research, and [Audit Science](https://audit.science) publishes findings from a much larger set. Their findings are also a good place to start a discussion.`,
   },
 ]

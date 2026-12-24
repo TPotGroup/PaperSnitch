@@ -10,6 +10,7 @@ export type Article = {
   status: string
   published: string
   body: string
+  guide?: boolean
   comparison?: Comparison
   matches?: [Match, ...Match[]]
   share?: Share

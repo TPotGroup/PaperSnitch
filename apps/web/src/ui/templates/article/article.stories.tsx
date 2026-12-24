@@ -34,4 +34,13 @@ export const WithImages: Story = {
 export const WithShare: Story = {
   args: { article: article('brain-haemorrhage-studies') },
 }
+export const Guide: Story = {
+  args: { article: article('how-to-check-a-paper') },
+  play: async ({ canvas }) => {
+    await expect(
+      canvas.getByRole('heading', { name: 'Ask an agent to help' }),
+    ).toBeVisible()
+    await expect(canvas.queryByText(/uncovered this case/)).toBeNull()
+  },
+}
 export const Night: Story = { globals: { theme: 'FolioDark' } }

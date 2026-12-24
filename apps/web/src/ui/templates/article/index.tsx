@@ -15,7 +15,7 @@ const date = new Intl.DateTimeFormat('en-GB', {
 
 export function ArticlePage({ article }: { article: Article }) {
   const { title, summary, subject, status, published, body } = article
-  const { comparison, share, matches = [] } = article
+  const { comparison, share, matches = [], guide } = article
   return (
     <article className={css.article}>
       <Link href="/blog">All articles</Link>
@@ -40,11 +40,16 @@ export function ArticlePage({ article }: { article: Article }) {
       </div>
       <footer>
         <Text>
-          Other researchers, journalists and institutions uncovered this case.
-          This article summarises the linked sources. If something is wrong or
-          out of date,{' '}
+          {!guide &&
+            'Other researchers, journalists and institutions uncovered this case. This article summarises the linked sources. '}
+          If something is wrong or out of date,{' '}
           <Link href={repository + '/issues'}>report a problem</Link>.
         </Text>
+        {!guide && (
+          <Link href="/blog/how-to-check-a-paper">
+            How to check a scientific paper
+          </Link>
+        )}
         <Link href="/imports#ask">Request a check of another paper</Link>
       </footer>
     </article>
