@@ -1,41 +1,39 @@
 .home {
-  max-width: 75rem;
-  margin: auto;
   overflow-wrap: anywhere;
-  --display: clamp(3.05rem, 5.6vw, 4.55rem);
-  --feature: clamp(2rem, 3.35vw, 3rem);
-  --example: clamp(1.85rem, 2.6vw, 2.25rem);
+  --display: clamp(2.4rem, 6vw, 5.5rem);
+  --feature: clamp(1.75rem, 2.6vw, 2.25rem);
 }
 .hero,
-.split,
-.exchange {
+.case,
+.lead,
+.split {
   display: grid;
-  grid-template-columns: 1fr 1.08fr;
-  column-gap: 6%;
-  row-gap: var(--space-6);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--space-5) 6%;
 }
 .hero {
   align-items: center;
-  padding-block: var(--space-2) var(--space-12);
 }
-.intro {
-  display: grid;
-  gap: var(--space-5);
+.case > figure {
+  align-content: start;
 }
-.intro h1 {
+.hero h1 {
   font-size: var(--display);
-  line-height: 0.98;
-  letter-spacing: -0.05em;
+  line-height: 1;
 }
-.intro em {
+.hero em {
+  display: block;
   color: var(--accent);
 }
-.intro p {
-  font: var(--reading-size)/1.36 var(--serif);
-  max-width: 40ch;
+.intro,
+.summary,
+.findings {
+  display: grid;
+  align-content: start;
+  gap: var(--space-4);
 }
-.intro > span {
-  max-width: 52ch;
+.intro p {
+  line-height: 1.4;
 }
 .actions {
   display: flex;
@@ -48,7 +46,8 @@
   display: inline-flex;
   align-items: center;
   gap: var(--space-3);
-  padding: var(--space-3) var(--space-4);
+  min-height: var(--control-height);
+  padding: var(--space-2) var(--space-4);
   border-radius: var(--radius);
   background: var(--accent);
   text-decoration: none;
@@ -58,224 +57,81 @@
   background: var(--ink);
   color: var(--paper);
 }
-.case {
+.home p {
+  text-wrap: pretty;
+}
+.home h2 {
+  font-size: var(--feature);
+}
+.findings dl {
   margin: 0;
-  padding: var(--space-5) var(--space-6);
-  background: color-mix(in srgb, var(--success-soft) 72%, var(--paper));
-  color: color-mix(in srgb, var(--success) 72%, var(--ink));
-  border-top: 4px solid var(--success);
-  --rule: color-mix(in srgb, var(--success) 35%, transparent);
 }
-.case figcaption,
-.switch,
-.switch > div,
-.case li {
-  display: flex;
-  justify-content: space-between;
-  gap: var(--space-2);
-  align-items: center;
-}
-.case figcaption,
-.switch {
-  flex-wrap: wrap;
-  font-weight: 600;
-  font-size: var(--label-size);
-}
-.case figcaption span {
-  font-weight: 400;
-}
-.case h2 {
-  font-size: var(--example);
-  line-height: 1.05;
-  margin: var(--space-3) 0 var(--space-4);
-  max-width: 22ch;
-}
-.switch {
-  padding-block: var(--space-2);
-  border-block: 1px solid var(--rule);
-}
-.switch button {
-  color: var(--success);
-  padding: var(--space-1) var(--space-3);
-  min-width: var(--control-height);
-  min-height: var(--space-10);
-}
-.switch button[aria-pressed='true'] {
-  background: var(--success);
-  color: var(--surface);
-}
-.switch button:hover {
-  outline: 1px solid var(--success);
-  outline-offset: 1px;
-}
-.case ol {
-  list-style: none;
-  padding: 0;
-  margin: var(--space-4) 0;
-}
-.case li {
-  position: relative;
-  padding-inline-start: var(--space-8);
-  align-items: start;
-  font-weight: 600;
-}
-.case li:not(:last-child) {
-  padding-block-end: var(--space-4);
-}
-.case li::before {
-  position: absolute;
-  content: '';
-  width: 0.9rem;
-  height: 0.9rem;
-  border-radius: 50%;
-  left: 0;
-  top: 0.32rem;
-  box-sizing: border-box;
-  border: 2px solid var(--success);
-}
-.case li:last-child::before {
-  background: var(--success);
-}
-.case li:not(:last-child)::after {
-  position: absolute;
-  content: '';
-  top: 1.22rem;
-  bottom: -0.32rem;
-  left: 0.45rem;
-  border-left: 1px solid var(--success);
-}
-.case li span {
-  font: var(--caption-size)/1.45 var(--sans);
-  display: block;
-}
-.case li strong {
-  font: var(--heading-size)/1 var(--serif);
-  white-space: nowrap;
-}
-.coast {
-  border-top: 1px dashed var(--rule);
-  padding-top: var(--space-3);
-}
-.coast,
-.coast p {
-  font-size: var(--label-size);
-}
-.coast a {
-  display: inline-block;
-  margin-top: var(--space-2);
-  color: inherit;
-  font-weight: 600;
-}
-.home section {
-  padding-block: var(--space-10);
+.findings dl > div {
+  display: grid;
+  grid-template-columns: 9rem minmax(0, 1fr);
+  gap: var(--space-4);
+  align-items: baseline;
+  padding-block: var(--space-3);
   border-top: 1px solid var(--line);
 }
-.split h2 {
-  font-size: var(--feature);
-  line-height: 1.05;
-  letter-spacing: -0.04em;
+.findings dt {
+  font: var(--subheading-size) / 1.2 var(--serif);
 }
-.split p {
-  color: var(--muted);
-  font-size: var(--prose-heading-size);
+.findings dd {
+  margin: 0;
 }
-.split div p {
-  margin-block: var(--space-3) var(--space-4);
+.case,
+.split,
+.cases {
+  margin-top: var(--space-10);
+  padding-top: var(--space-10);
+  border-top: 1px solid var(--line);
 }
-.exchange {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+.cases {
+  display: grid;
   gap: var(--space-6);
-  margin-block: var(--space-8) var(--space-5);
 }
-.exchange article {
-  border-top: 2px solid var(--ink);
-  padding-top: var(--space-3);
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
+.lead a {
+  justify-self: start;
+  font-weight: 600;
 }
-.exchange article > span,
-.home summary {
-  color: var(--accent);
-}
-.exchange blockquote {
-  font: var(--reading-size)/1.28 var(--serif);
-  margin: var(--space-3) 0 var(--space-4);
+.summary p {
+  max-width: 58ch;
 }
 .home summary {
   cursor: pointer;
   font-weight: 600;
+  color: var(--accent);
 }
 .home summary:hover {
   text-decoration: underline;
 }
-.exchange details {
-  margin-top: auto;
-}
-.home details div,
 .home details p {
+  max-width: 58ch;
   margin-top: var(--space-2);
-  max-width: var(--measure);
 }
-.exchange details div {
-  border-left: 2px solid var(--line);
-  padding-inline-start: var(--space-3);
-}
-.exchange details a {
-  font-size: var(--caption-size);
-}
-.home .principles {
-  padding: 0;
-}
-.principles details {
-  border-bottom: 1px solid var(--line);
-  padding-block: var(--space-3);
-}
-.principles summary {
-  font: var(--subheading-size)/1.4 var(--serif);
-}
-@media (max-width: 64rem) {
-  .hero,
-  .split {
-    column-gap: 3%;
-  }
-  .case {
-    padding: var(--space-4);
-  }
+.principles {
+  display: grid;
+  align-content: start;
+  gap: var(--space-4);
 }
 @media (max-width: 52rem) {
-  .home {
-    --display: clamp(2.6rem, 10.8vw, 4rem);
-  }
   .hero,
-  .split,
-  .exchange {
+  .case,
+  .lead,
+  .split {
     grid-template-columns: minmax(0, 1fr);
   }
-  .hero,
-  .home section {
-    padding-block: var(--space-6);
+  .case,
+  .split,
+  .cases {
+    margin-top: var(--space-8);
+    padding-top: var(--space-8);
   }
-  .hero {
-    padding-top: 0;
-  }
-  .intro,
-  .split {
-    gap: var(--space-4);
-  }
-  .case {
-    padding: var(--space-3);
-  }
-  .exchange blockquote {
-    margin-block: var(--space-2);
-  }
-  .switch > div {
+}
+@media (max-width: 26rem) {
+  .findings dl > div {
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--space-1);
-  }
-  .switch button {
-    padding-inline: var(--space-2);
-  }
-  .home .principles {
-    padding-block: 0;
   }
 }

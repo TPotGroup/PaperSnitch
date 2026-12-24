@@ -1,15 +1,140 @@
-.abstract {
-  display: grid;
+.missing {
+  display: flex;
+  align-items: center;
   gap: var(--space-2);
-  padding: clamp(var(--space-4), 3vw, var(--space-6));
-  border: 1px solid var(--line);
-  border-radius: var(--panel-radius);
-  background: var(--surface);
+  color: var(--muted);
 }
-.abstract h2 {
+.abstract {
+  container-type: inline-size;
+  position: relative;
+  max-width: var(--measure);
+  --label: 7.5rem;
+  --tab: 1.25rem;
+  --seam:
+    vline to 0.75rem,
+    curve by -0.43rem 0.14rem with 0 0.23rem / -0.18rem 0.23rem,
+    curve by -0.82rem 0.55rem with -0.42rem -0.14rem / -0.82rem 0.06rem,
+    curve by 0.82rem 0.55rem with 0 0.49rem / 0.4rem 0.69rem,
+    curve by 0.43rem 0.14rem with 0.25rem -0.09rem / 0.43rem -0.09rem;
+}
+.head {
+  display: grid;
+  grid-template-columns: var(--label) minmax(0, 1fr);
+  gap: var(--space-1);
+  min-height: var(--control-height);
+  list-style: none;
+}
+.head::-webkit-details-marker {
+  display: none;
+}
+summary.head {
+  cursor: pointer;
+  user-select: none;
+}
+.name {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  height: var(--control-height);
+  padding: var(--space-2) var(--space-5) var(--space-2) var(--space-3);
+  border-radius: var(--radius) 0 0 var(--radius);
+  background: var(--action);
   color: var(--accent);
 }
-.abstract p {
-  max-width: 65ch;
+.name svg {
+  transition: rotate var(--motion);
+}
+.abstract[open] .name svg {
+  rotate: 180deg;
+}
+.peek,
+.body {
+  padding-inline: calc(var(--tab) + var(--space-3)) var(--space-4);
+  border-radius: 0 var(--radius) var(--radius) 0;
+  background: var(--panel);
+}
+.peek {
+  overflow: hidden;
+  margin-left: calc(-1 * var(--tab));
+  color: var(--muted);
+  line-height: var(--control-height);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.abstract[open] .peek {
+  visibility: hidden;
+}
+.body {
+  position: relative;
+  display: grid;
+  justify-items: start;
+  gap: var(--space-2);
+  min-height: var(--control-height);
+  margin: calc(-1 * var(--control-height)) 0 0
+    calc(var(--label) + var(--space-1) - var(--tab));
+  padding-block: var(--space-2) var(--space-3);
+}
+.body p {
   white-space: pre-line;
+}
+.abstract summary:hover .name {
+  text-decoration: underline;
+}
+.abstract summary:focus-visible {
+  outline: none;
+}
+.abstract summary:focus-visible .name {
+  outline: var(--focus);
+  outline-offset: calc(-1 * var(--focus-offset));
+}
+@supports (clip-path: shape(from 0 0, line to 100% 100%, close)) {
+  /* Chrome misreads the rules after a var() written directly inside shape(). */
+  .abstract {
+    --socket: shape(
+      from 100% 0,
+      var(--seam),
+      vline to 100%,
+      hline to 0,
+      vline to 0,
+      close
+    );
+    --piece: shape(
+      from var(--tab) 0,
+      var(--seam),
+      vline to 100%,
+      hline to 100%,
+      vline to 0,
+      close
+    );
+  }
+  .name {
+    clip-path: var(--socket);
+  }
+  .peek,
+  .body {
+    clip-path: var(--piece);
+  }
+}
+@container (width < 32rem) {
+  .head {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .peek {
+    display: none;
+  }
+  .name {
+    padding-inline: var(--space-4);
+    border-radius: var(--radius) var(--radius) 0 0;
+    clip-path: none;
+  }
+  .abstract:not([open], section) .name {
+    border-radius: var(--radius);
+  }
+  .body {
+    margin: 0;
+    padding-inline: var(--space-4);
+    border-radius: 0 0 var(--radius) var(--radius);
+    clip-path: none;
+  }
 }

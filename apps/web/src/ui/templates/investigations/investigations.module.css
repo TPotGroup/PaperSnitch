@@ -1,5 +1,4 @@
 .layout,
-.header,
 .index,
 .feed,
 .thread,
@@ -17,10 +16,6 @@
   margin: auto;
   gap: var(--space-5);
 }
-.header p {
-  max-width: var(--measure);
-  color: var(--muted);
-}
 .tabs,
 .line {
   display: flex;
@@ -31,7 +26,7 @@
 }
 .tabs {
   border-bottom: 1px solid var(--line);
-  gap: var(--space-6);
+  gap: var(--space-2) var(--space-6);
 }
 .tabs a {
   padding-block: var(--space-2);
@@ -50,23 +45,19 @@
 .feed {
   max-width: 52rem;
   width: 100%;
-  margin: auto;
-}
-.index form {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: var(--space-2);
-  align-items: end;
 }
 .option {
   gap: var(--space-1);
   padding: var(--space-3);
-  border-inline-start: 3px solid var(--line);
+  border-radius: var(--radius);
   text-decoration: none;
 }
-.option:is(:hover, [aria-current]) {
+.option:hover {
   background: var(--accent-soft);
-  border-color: var(--accent);
+  color: var(--ink);
+}
+.option[aria-current] {
+  background: var(--panel);
   color: var(--ink);
 }
 .option span:nth-child(2),
@@ -117,9 +108,6 @@
   border-radius: var(--panel-radius);
   padding: var(--space-5);
 }
-.source .line {
-  justify-content: space-between;
-}
 .tree {
   list-style: none;
   padding: 0;
@@ -146,9 +134,6 @@
 }
 .node[data-continues='true'] .line span:first-child {
   color: var(--accent);
-  background: var(--accent-soft);
-  padding: var(--space-half) var(--space-2);
-  border-radius: var(--radius);
 }
 .node details {
   min-width: 0;
@@ -161,8 +146,6 @@
   margin: var(--space-3) 0 var(--space-1);
 }
 .reply {
-  border-inline-start: 2px solid var(--line);
-  padding-inline-start: var(--space-3);
   font: 500 var(--label-size)/1.5 var(--sans);
 }
 .reply > div {

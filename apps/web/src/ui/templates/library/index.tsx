@@ -10,6 +10,7 @@ import type {
   LibraryResults,
   Result,
 } from '../../data.ts'
+import { AbstractBox } from '../../molecules/abstract-box/index.tsx'
 import { AuthorList } from '../../molecules/author-list/index.tsx'
 import { Follow } from '../../molecules/follow/index.tsx'
 import { LoadState } from '../../molecules/load-state/index.tsx'
@@ -87,151 +88,180 @@ export function Library({
     filters.year ||
     filters.categoryId ||
     filters.tagIds?.length
+  const bare =
+    !filtered && !filters.cursor && data?.papers.length === 0 && !data.total
+  const none = !bare && data?.papers.length === 0
+  const widen = limited ? (
+    <Button
+      variant="secondary"
+      onClick={() => {
+        onChange(
+          filters.title
+            ? { title: filters.title, broaden: filters.broaden }
+            : {},
+        )
+      }}
+    >
+      {filters.title ? 'Remove the filters' : 'Show all papers'}
+    </Button>
+  ) : null
+  const follow =
+    subject || filters.tagIds?.length ? (
+      <div className={css.actions}>
+        {subject && filters.categoryId && (
+          <Follow
+            target={{
+              kind: 'topic',
+              category: true,
+              tagId: filters.categoryId,
+              title: subject,
+            }}
+          />
+        )}
+        {tags
+          .filter((tag) => filters.tagIds?.includes(tag.id))
+          .map((tag) => (
+            <Follow
+              key={tag.id}
+              target={{ kind: 'topic', tagId: tag.id, title: tag.label }}
+            />
+          ))}
+      </div>
+    ) : null
   return (
     <div className={css.library}>
       <div className={css.intro}>
         <Text variant="title">Paper library</Text>
-        <Text>
-          Search the papers in this library. Subject counts reflect our
-          collection. Open a paper to check a passage, ask a question or trace a
-          claim.
-        </Text>
       </div>
-      <div className={css.panel}>
-        {'data' in catalogue ? (
-          <LibraryFilters
-            catalogue={catalogue.data}
-            filters={filters}
-            onChange={onChange}
-            onSearch={showResults}
-            counts={data}
-          />
-        ) : (
-          <LoadState
-            subject="the search filters"
-            onRetry={'retry' in catalogue ? catalogue.retry : undefined}
-          />
-        )}
-      </div>
-      {subject || filters.tagIds?.length ? (
-        <div className={css.actions}>
-          {subject && filters.categoryId && (
-            <Follow
-              target={{
-                kind: 'topic',
-                category: true,
-                tagId: filters.categoryId,
-                title: subject,
-              }}
+      {!bare && (
+        <div className={css.panel}>
+          {'data' in catalogue ? (
+            <LibraryFilters
+              catalogue={catalogue.data}
+              filters={filters}
+              onChange={onChange}
+              onSearch={showResults}
+              counts={
+                data && { ...data, total: data.total ?? data.papers.length }
+              }
+            />
+          ) : (
+            <LoadState
+              subject="the search filters"
+              onRetry={'retry' in catalogue ? catalogue.retry : undefined}
             />
           )}
-          {tags
-            .filter((tag) => filters.tagIds?.includes(tag.id))
-            .map((tag) => (
-              <Follow
-                key={tag.id}
-                target={{ kind: 'topic', tagId: tag.id, title: tag.label }}
-              />
-            ))}
         </div>
-      ) : null}
+      )}
       {shortlist && shortlist.entries.length > 0 && (
         <Shortlist {...shortlist} ref={panel} />
       )}
-      <div className={css.heading} ref={heading} tabIndex={-1}>
-        <Text variant="heading" aria-live="polite">
-          {filtered ? 'Search results' : 'All papers'}
-          {data && ' (' + String(data.total ?? data.papers.length) + ')'}
-        </Text>
-        <Link
-          href={ref ? '/imports?ref=' + encodeURIComponent(ref) : '/imports'}
-        >
-          {ref
-            ? data?.papers.length
-              ? 'Check for a new version'
-              : 'Import this reference'
-            : 'Import a paper'}
-        </Link>
-      </div>
+      {!bare && (
+        <div className={css.heading} ref={heading} tabIndex={-1}>
+          <Text variant="heading">
+            {none
+              ? ref
+                ? 'This paper is not in the library'
+                : filters.title
+                  ? 'No papers match “' + filters.title + '”'
+                  : filtered
+                    ? 'No papers match these filters'
+                    : 'No papers on this page'
+              : filtered
+                ? 'Search results'
+                : 'All papers'}
+          </Text>
+          {!none && (
+            <Link
+              href={
+                ref ? '/imports?ref=' + encodeURIComponent(ref) : '/imports'
+              }
+            >
+              {ref ? 'Check for a new version' : 'Import a paper'}
+            </Link>
+          )}
+        </div>
+      )}
+      {!none && follow}
       {'data' in results ? (
         <>
-          {results.data.papers.length === 0 ? (
+          {bare ? (
             <div className={css.empty}>
-              <Text role="status" as="span" variant="subheading">
-                {filtered
-                  ? 'No papers match these filters.'
-                  : 'No papers on this page.'}
-              </Text>
-              <Text>
-                {ref
-                  ? 'No match for this identifier with the current filters.'
-                  : filtered
-                    ? 'We found no papers in this library' +
-                      (subject ? ' under ' + subject : '') +
-                      (filters.year ? ' from ' + String(filters.year) : '') +
-                      (filters.title
-                        ? ' matching “' +
-                          filters.title +
-                          '”' +
-                          (filters.broaden
-                            ? ' in titles, authors or abstracts'
-                            : ' in titles or authors')
-                        : '') +
-                      (filters.tagIds?.length
-                        ? ' with all selected tags'
-                        : '') +
-                      '.'
-                    : 'Use a DOI or PMC ID to add a paper to the library.'}
-              </Text>
+              <Text variant="heading">The library has no papers yet</Text>
+              <Text>Add the first one with its DOI or PMC ID.</Text>
               <div className={css.actions}>
-                {limited && (
-                  <Button
-                    variant="secondary"
-                    onClick={() => {
-                      onChange({
-                        title: filters.title,
-                        broaden: filters.broaden,
-                      })
-                    }}
-                  >
-                    Search across subjects and years
-                  </Button>
-                )}
-                {filters.title && !ref && !filters.broaden && (
-                  <Button
-                    variant="secondary"
-                    onClick={() => {
-                      onChange({
-                        ...filters,
-                        cursor: undefined,
-                        broaden: 'abstract',
-                      })
-                    }}
-                  >
-                    Search abstracts too
-                  </Button>
-                )}
+                <Link className={css.primary} href="/imports">
+                  Import a paper
+                </Link>
               </div>
-              {filtered && (
+            </div>
+          ) : results.data.papers.length === 0 ? (
+            <div className={css.empty}>
+              {ref ? (
                 <>
                   <Text>
-                    Other studies may exist outside the library. To import a
-                    paper, use its DOI or PMC ID. A preprint link or a private
-                    PDF alone cannot be imported.
+                    {limited
+                      ? 'We looked for this identifier with your filters on.'
+                      : 'Import it with the identifier you searched for.'}
                   </Text>
-                  <Link
-                    newTab
-                    href={
-                      'https://pmc.ncbi.nlm.nih.gov/' +
-                      (filters.title
-                        ? '?term=' + encodeURIComponent(filters.title)
-                        : '')
-                    }
-                  >
-                    Search PubMed Central
-                    {filters.title ? ' for “' + filters.title + '”' : ''}
-                  </Link>
+                  <div className={css.actions}>
+                    <Link
+                      className={css.primary}
+                      href={'/imports?ref=' + encodeURIComponent(ref)}
+                    >
+                      Import this reference
+                    </Link>
+                    {widen}
+                  </div>
                 </>
+              ) : filtered ? (
+                <>
+                  {filters.title && (
+                    <Text>
+                      We searched{' '}
+                      {filters.broaden
+                        ? 'titles, authors and abstracts'
+                        : 'titles and authors'}
+                      {limited
+                        ? ', but only in papers that match your filters'
+                        : ''}
+                      .
+                    </Text>
+                  )}
+                  <div className={css.actions}>
+                    {filters.title && !filters.broaden && (
+                      <Button
+                        onClick={() => {
+                          onChange({
+                            ...filters,
+                            cursor: undefined,
+                            broaden: 'abstract',
+                          })
+                        }}
+                      >
+                        Search abstracts too
+                      </Button>
+                    )}
+                    {widen}
+                  </div>
+                  {filters.title && (
+                    <Text className={css.outside}>
+                      Not in the library? Find its DOI or PMC ID on{' '}
+                      <Link
+                        newTab
+                        href={
+                          'https://pmc.ncbi.nlm.nih.gov/?term=' +
+                          encodeURIComponent(filters.title)
+                        }
+                      >
+                        PubMed Central
+                      </Link>
+                      , then <Link href="/imports">import the paper</Link>.
+                    </Text>
+                  )}
+                </>
+              ) : (
+                <Text>Go back to the first page to see the papers.</Text>
               )}
             </div>
           ) : (
@@ -244,21 +274,21 @@ export function Library({
                   </Text>
                   <AuthorList authors={paper.authors} />
                   {paper.abstractPreview && paper.versionId && (
-                    <details className={css.preview}>
-                      <summary>Abstract preview</summary>
-                      <Text>{paper.abstractPreview}</Text>
-                      <Link
-                        href={
-                          '/papers/' +
-                          paper.paperId +
-                          '?version=' +
-                          paper.versionId +
-                          '&page=1'
-                        }
-                      >
-                        Open this version on page 1
-                      </Link>
-                    </details>
+                    <div className={css.preview}>
+                      <AbstractBox abstract={paper.abstractPreview} collapsible>
+                        <Link
+                          href={
+                            '/papers/' +
+                            paper.paperId +
+                            '?version=' +
+                            paper.versionId +
+                            '&page=1'
+                          }
+                        >
+                          Read from page 1
+                        </Link>
+                      </AbstractBox>
+                    </div>
                   )}
                   {paper.tagIds.length > 0 && (
                     <div className={css.tags}>

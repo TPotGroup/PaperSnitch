@@ -43,35 +43,7 @@ export function Following({
     <div className={css.page}>
       <header>
         <Text variant="title">Following</Text>
-        <Text>
-          Saved in this browser. This page checks for updates every 30 seconds
-          while open.
-        </Text>
-      </header>
-      {!stored && (
-        <Text role="alert">
-          Your browser could not read or save changes. Check site storage and
-          try again.
-        </Text>
-      )}
-      {!items.length ? (
-        stored && (
-          <div className={css.empty}>
-            <Text variant="heading">What do you want to follow?</Text>
-            <Text>
-              Open the <Link href="/library">library</Link> to follow a paper or
-              select a topic. Open{' '}
-              <Link href="/investigations">investigations</Link> to follow a
-              claim or a citation branch.
-            </Text>
-            <Text>
-              For submitted papers and questions, see{' '}
-              <Link href="/requests">My requests</Link>.
-            </Text>
-          </div>
-        )
-      ) : (
-        <>
+        {items.length > 0 && (
           <div className={css.actions}>
             <Text variant="label" role="status">
               {items.length} followed · {count} unread
@@ -84,6 +56,28 @@ export function Following({
               {refreshing ? 'Checking…' : 'Refresh'}
             </Button>
           </div>
+        )}
+      </header>
+      {!stored && (
+        <Text role="alert">
+          Your browser could not read or save changes. Check site storage and
+          try again.
+        </Text>
+      )}
+      {!items.length ? (
+        stored && (
+          <div className={css.empty}>
+            <Text variant="heading">You are not following anything yet</Text>
+            <Text>
+              Follow a paper or a topic from the{' '}
+              <Link href="/library">library</Link>, or a claim from{' '}
+              <Link href="/investigations">investigations</Link>. New findings
+              and replies appear here.
+            </Text>
+          </div>
+        )
+      ) : (
+        <>
           <div>
             {items
               .toSorted((a, b) => Number(unread(b)) - Number(unread(a)))
@@ -94,15 +88,7 @@ export function Following({
                 const changed = unread(row)
                 return (
                   <article key={targetKey(target)} className={css.entry}>
-                    <div className={css.actions}>
-                      <Text variant="label">{names[kind]}</Text>
-                      {changed && (
-                        <Text className={css.unread} variant="label">
-                          Unread
-                        </Text>
-                      )}
-                    </div>
-                    <Text variant="heading" as="h2">
+                    <Text variant="subheading" as="h2">
                       <Link
                         href={targetUrl(target)}
                         newTab={kind === 'citation'}
@@ -110,6 +96,14 @@ export function Following({
                         {target.title}
                       </Link>
                     </Text>
+                    <div className={css.kind}>
+                      <Text variant="caption">{names[kind]}</Text>
+                      {changed && (
+                        <Text className={css.unread} variant="caption">
+                          Unread
+                        </Text>
+                      )}
+                    </div>
                     {'data' in result ? (
                       result.data.map((update) => (
                         <div key={update.stamp} className={css.update}>
@@ -165,6 +159,9 @@ export function Following({
                 )
               })}
           </div>
+          <Text variant="caption" as="p">
+            This list is saved in this browser.
+          </Text>
         </>
       )}
     </div>

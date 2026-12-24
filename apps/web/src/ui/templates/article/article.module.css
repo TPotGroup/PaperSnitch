@@ -1,0 +1,28 @@
+.article {
+  display: grid;
+  gap: var(--space-8);
+  max-width: 39rem;
+  margin: auto;
+}
+.article > a {
+  justify-self: start;
+}
+.article > :is(header, footer) {
+  display: grid;
+  gap: var(--space-4);
+}
+.article header p {
+  line-height: 1.4;
+}
+.article .body p {
+  font: var(--quote-size) / 1.6 var(--serif);
+}
+.article .body h2 {
+  margin-top: var(--space-8);
+  font-size: var(--subheading-size);
+  font-weight: 400;
+}
+.article > footer {
+  padding-top: var(--space-5);
+  border-top: 1px solid var(--line);
+}

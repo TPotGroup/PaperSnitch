@@ -2,6 +2,7 @@ import { reference } from '@papersnitch/contracts'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useState, type ComponentProps } from 'react'
 import { expect, fn } from 'storybook/test'
+import { articles } from '../../../articles.ts'
 import { receipts } from '../../../mocks/imports.ts'
 import { categories, documents, papers, tags } from '../../../mocks/papers.ts'
 import styles from '../../../styles/shell.module.css'
@@ -62,7 +63,6 @@ function matches({ title, year, categoryId, tagIds, broaden }: Filters) {
 }
 function results(filters: Filters) {
   const rows = matches(filters)
-  const selected = filters.tagIds ?? []
   return {
     papers: rows,
     total: rows.length,
@@ -76,13 +76,6 @@ function results(filters: Filters) {
       tags.map(({ id }) => [
         id,
         rows.filter((p) => p.tagIds.includes(id)).length,
-      ]),
-    ),
-    withoutTagCounts: Object.fromEntries(
-      selected.map((id) => [
-        id,
-        matches({ ...filters, tagIds: selected.filter((tag) => tag !== id) })
-          .length,
       ]),
     ),
   }
@@ -140,7 +133,7 @@ function Walkthrough({ start, dark }: { start: Start; dark: boolean }) {
           />
         )
       case 'home':
-        return <Home />
+        return <Home articles={articles} />
       case 'agents':
         return (
           <Agents

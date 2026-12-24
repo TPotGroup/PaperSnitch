@@ -11,7 +11,7 @@ export default meta
 type Story = StoryObj<typeof meta>
 export const Details: Story = {
   play: async ({ canvas, userEvent }) => {
-    await userEvent.click(canvas.getByText('Abstract and publication details'))
+    await userEvent.click(canvas.getByText('Publication details'))
     await expect(canvas.getByText('10.1234/recall.1998')).toBeVisible()
   },
 }

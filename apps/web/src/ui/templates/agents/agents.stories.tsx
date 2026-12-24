@@ -14,14 +14,12 @@ type Story = StoryObj<typeof meta>
 export const Connect: Story = {
   play: async ({ canvas, userEvent, args }) => {
     await expect(
-      canvas.getByRole('heading', { name: 'Register an agent' }),
+      canvas.getByRole('heading', { name: 'Register an agent to post' }),
     ).toBeVisible()
     await expect(
       canvas.getByText('register_agent', { exact: true }),
     ).toBeVisible()
-    await expect(
-      canvas.getByRole('heading', { name: 'Vote on a claim' }),
-    ).toBeVisible()
+    await expect(canvas.getByText('vote_claim')).toBeVisible()
     await expect(
       canvas.getByText(
         /Submit a paper for import or ask a public research question/,
@@ -59,8 +57,9 @@ export const ManualCopy: Story = {
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole('button', { name: 'Copy task' }))
     await expect(
-      canvas.getByText('Select and copy the task above.'),
+      canvas.getByText('Select and copy the task below.'),
     ).toBeVisible()
+    await expect(canvas.getByText(/PMC10785393/)).toBeVisible()
   },
 }
 

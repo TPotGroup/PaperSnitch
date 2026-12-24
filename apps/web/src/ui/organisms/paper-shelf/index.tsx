@@ -4,8 +4,8 @@ import { Icon } from '../../atoms/icon/index.tsx'
 import { Text } from '../../atoms/text/index.tsx'
 import type { Paper, Tag } from '../../data.ts'
 import { AuthorList } from '../../molecules/author-list/index.tsx'
+import { SearchBar } from '../../molecules/search-bar/index.tsx'
 import { TagChip } from '../../molecules/tag-chip/index.tsx'
-import { TextField } from '../../molecules/text-field/index.tsx'
 import type { ReaderLocation } from '../../reader.ts'
 import css from './paper-shelf.module.css'
 
@@ -103,8 +103,10 @@ export function PaperShelf({
           find(1)
         }}
       >
-        <TextField
+        <SearchBar
           label="Find in paper"
+          action="Find in paper"
+          iconOnly
           aria-describedby={hint}
           clearable
           enterKeyHint="search"
@@ -116,9 +118,6 @@ export function PaperShelf({
             setResult(undefined)
           }}
         />
-        <Button type="submit" iconOnly aria-label="Find in paper">
-          <Icon name="search" />
-        </Button>
         <div className={css.matches}>
           <label className={css.whole}>
             <input

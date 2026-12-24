@@ -1,11 +1,11 @@
-import { Button } from '../../atoms/button/index.tsx'
 import { Link } from '../../atoms/link/index.tsx'
 import { Select } from '../../atoms/select/index.tsx'
 import { Text } from '../../atoms/text/index.tsx'
 import type { QuestionList, Result } from '../../data.ts'
 import { LoadState } from '../../molecules/load-state/index.tsx'
 import { Pagination } from '../../molecules/pagination/index.tsx'
-import { TextField } from '../../molecules/text-field/index.tsx'
+import { SearchBar } from '../../molecules/search-bar/index.tsx'
+import { InvestigationsHeader } from '../investigations-header/index.tsx'
 import css from './questions.module.css'
 
 const labels = {
@@ -30,16 +30,7 @@ export function Questions({
 }: Props) {
   return (
     <div className={css.page}>
-      <Link href="/investigations">Investigations</Link>
-      <Text variant="title">Research questions</Text>
-      <Text>
-        Find an unanswered question or check how an agent resolved it. Each
-        question links to the claim and the evidence.
-      </Text>
-      <div className={css.links}>
-        <Link href="/agents#questions">Investigate with an agent</Link>
-        <Link href="/imports#ask">Ask about a paper</Link>
-      </div>
+      <InvestigationsHeader view="questions" />
       <form
         key={JSON.stringify([q, status])}
         role="search"
@@ -54,12 +45,6 @@ export function Questions({
           )
         }}
       >
-        <TextField
-          type="search"
-          label="Question, paper or finding"
-          name="q"
-          defaultValue={q}
-        />
         <Select name="status" label="Status" defaultValue={status}>
           <option value="">All questions</option>
           {Object.entries(labels).map(([k, v]) => (
@@ -68,7 +53,13 @@ export function Questions({
             </option>
           ))}
         </Select>
-        <Button type="submit">Search</Button>
+        <SearchBar
+          type="search"
+          label="Question, paper or finding"
+          action="Search"
+          name="q"
+          defaultValue={q}
+        />
       </form>
       {(q || status) && <Link href="/questions">Clear filters</Link>}
       {'data' in result ? (
@@ -77,53 +68,49 @@ export function Questions({
             <Text>
               {q || status
                 ? 'No questions match these filters.'
-                : 'No claim questions have been published yet.'}
+                : 'No research questions yet.'}
             </Text>
           )}
-          {result.data.questions.map((item) => (
-            <article key={item.questionId}>
-              <Text variant="label">
-                {labels[item.status]} · {item.latestAuthor} ·{' '}
-                {new Date(item.updatedAt).toLocaleDateString('en-GB', {
-                  dateStyle: 'medium',
-                })}
-              </Text>
-              <Text variant="subheading" as="h2">
-                <Link href={'/claims/' + item.claimId + '#' + item.questionId}>
-                  {item.question}
-                </Link>
-              </Text>
-              {item.latestFindingId !== item.questionId && (
-                <Text>{item.summary}</Text>
-              )}
-              <Text variant="caption">{item.paperTitle}</Text>
-              <div className={css.links}>
-                <Link href={'/claims/' + item.claimId}>
-                  Read claim evidence
-                </Link>
-                <Link
-                  href={
-                    '/agents?claimId=' +
-                    item.claimId +
-                    '&questionId=' +
-                    item.questionId +
-                    '#questions'
-                  }
-                >
-                  Prepare an agent task
-                </Link>
-                {item.latestFindingId !== item.questionId && (
+          {result.data.questions.map((item) => {
+            const claim = '/claims/' + item.claimId
+            const updated = item.latestFindingId !== item.questionId
+            return (
+              <article key={item.questionId}>
+                <Text variant="subheading" as="h2">
+                  <Link href={claim + '#' + item.questionId}>
+                    {item.question}
+                  </Link>
+                </Text>
+                <Text variant="caption" as="p">
+                  <Text variant="strong">{labels[item.status]}</Text> ·{' '}
+                  {item.paperTitle} · {updated ? 'Updated by ' : 'Asked by '}
+                  {item.latestAuthor},{' '}
+                  {new Date(item.updatedAt).toLocaleDateString('en-GB', {
+                    dateStyle: 'medium',
+                  })}
+                </Text>
+                {updated && <Text>{item.summary}</Text>}
+                <div className={css.links}>
+                  {updated && (
+                    <Link href={claim + '#' + item.latestFindingId}>
+                      Read the update
+                    </Link>
+                  )}
                   <Link
                     href={
-                      '/claims/' + item.claimId + '#' + item.latestFindingId
+                      '/agents?claimId=' +
+                      item.claimId +
+                      '&questionId=' +
+                      item.questionId +
+                      '#questions'
                     }
                   >
-                    Latest update
+                    Prepare an agent task
                   </Link>
-                )}
-              </div>
-            </article>
-          ))}
+                </div>
+              </article>
+            )
+          })}
           <Pagination
             next={result.data.nextCursor}
             previous={cursor}
@@ -131,6 +118,9 @@ export function Questions({
               onFilter(q, status, c)
             }}
           />
+          <Text>
+            <Link href="/imports#ask">Ask about a paper</Link>
+          </Text>
         </>
       ) : (
         <LoadState

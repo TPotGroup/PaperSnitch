@@ -32,7 +32,7 @@ export function Evidence({ evidence, titles, onOpen, unavailable }: Props) {
       <Link
         href={'/investigations?paper=' + paperId + '&claim=' + claim + '#path'}
       >
-        Trace this claim
+        Trace this claim in other papers
       </Link>
     )
   }
@@ -49,84 +49,99 @@ export function Evidence({ evidence, titles, onOpen, unavailable }: Props) {
         : 'Pages ' + String(firstPage) + '–' + String(lastPage)
     return (
       <div className={css.reference} key={index}>
-        {reason ? (
+        <div className={css.origin}>
           <Text variant="label">
-            {label}
-            {locator ? ' · ' + locator : ''} · {reason}
+            {titles[paperId] ?? 'Paper ' + paperId.slice(0, 8)}
           </Text>
-        ) : (
-          <Link
-            href={pageUrl({ paperId, version: versionId, page })}
-            onClick={(event) => {
-              if (
-                event.metaKey ||
-                event.altKey ||
-                event.ctrlKey ||
-                event.shiftKey ||
-                event.button !== 0
-              )
-                return
-              event.preventDefault()
-              onOpen(
-                page === firstPage ? passage : { ...passage, firstPage: page },
-              )
-            }}
-          >
-            <Icon name="paper" size="small" /> {label}
-            {locator ? ' · ' + locator : ''}
-          </Link>
-        )}
-        <Text variant="caption">
-          {titles[paperId] ?? 'Paper ' + paperId.slice(0, 8)} · Version{' '}
-          {versionId.slice(0, 8)}
-        </Text>
+          <div className={css.place}>
+            {reason ? (
+              <Text variant="label">
+                {label}
+                {locator ? ' · ' + locator : ''} · {reason}
+              </Text>
+            ) : (
+              <Link
+                href={pageUrl({ paperId, version: versionId, page })}
+                onClick={(event) => {
+                  if (
+                    event.metaKey ||
+                    event.altKey ||
+                    event.ctrlKey ||
+                    event.shiftKey ||
+                    event.button !== 0
+                  )
+                    return
+                  event.preventDefault()
+                  onOpen(
+                    page === firstPage
+                      ? passage
+                      : { ...passage, firstPage: page },
+                  )
+                }}
+              >
+                <Icon name="paper" size="small" /> {label}
+                {locator ? ' · ' + locator : ''}
+              </Link>
+            )}
+            <Text variant="caption">Version {versionId.slice(0, 8)}</Text>
+          </div>
+        </div>
         {quotation && (
-          <>
-            <Text variant="label">Agent quotation</Text>
+          <div className={css.quoted}>
+            <Text variant="caption">Quoted by an agent</Text>
             <Text variant="quote">{quotation}</Text>
-            {status === 'match' ? (
-              <Text variant="label" className={css.match}>
-                Matches page text
-              </Text>
-            ) : status === 'no-match' ? (
-              <Text variant="label" className={css.warning}>
-                No match in page text
-              </Text>
-            ) : null}
-          </>
+          </div>
         )}
-        {extract ? (
-          <>
-            <Text variant="label">Page {page} extract</Text>
+        {(status === 'match' ||
+          status === 'no-match' ||
+          (!extract && (quotation || source))) && (
+          <Text className={status === 'match' ? css.match : css.warning}>
+            <Icon
+              name={status === 'match' ? 'check' : 'warning'}
+              size="small"
+            />
+            <span>
+              {status === 'match'
+                ? 'This wording is on page ' +
+                  String(page) +
+                  '. We checked the words, not the meaning.'
+                : status === 'no-match'
+                  ? 'We did not find this wording in the text of page ' +
+                    String(page) +
+                    '. PDF text can differ, so check the PDF.'
+                  : !extract
+                    ? 'We have no text for page ' +
+                      String(page) +
+                      (quotation
+                        ? ', so we could not check this quotation.'
+                        : '.')
+                    : null}
+            </span>
+          </Text>
+        )}
+        {extract && (
+          <div className={css.quoted}>
+            <Text variant="caption">Text on page {page}</Text>
             <Text variant="quote" className={css.extract}>
               {extract.startsMidPage && '…'}
               {extract.text}
               {extract.endsMidPage && '…'}
             </Text>
-          </>
-        ) : (
-          (quotation || source) && (
-            <Text variant="label" className={css.warning}>
-              Page text unavailable
-            </Text>
-          )
+          </div>
         )}
-        {quotation && extract && (
-          <Text variant="caption">
-            {status === 'match'
-              ? 'The match checks the wording only.'
-              : 'The search checks exact text on each page. PDF text can differ.'}
-          </Text>
+        {(quotation || source || passage.claim) && (
+          <div className={css.actions}>
+            {(quotation || source) && (
+              <Link
+                href={documentUrl(paperId, versionId) + '#page=' + String(page)}
+                newTab
+              >
+                Check the PDF
+              </Link>
+            )}
+            {passage.claim && trace(paperId, passage.claim)}
+          </div>
         )}
-        {(quotation || source) && (
-          <Link
-            href={documentUrl(paperId, versionId) + '#page=' + String(page)}
-            newTab
-          >
-            Check PDF
-          </Link>
-        )}
-        {passage.claim && trace(paperId, passage.claim)}
       </div>
     )
   }

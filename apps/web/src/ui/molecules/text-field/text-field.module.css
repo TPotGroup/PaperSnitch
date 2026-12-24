@@ -114,7 +114,7 @@
   container-type: inline-size;
 }
 @container (width < 12rem) {
-  .control .input {
+  .control:has(svg) .input {
     padding-inline: var(--space-1);
   }
   .control > svg {

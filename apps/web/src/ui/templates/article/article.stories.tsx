@@ -1,0 +1,37 @@
+import type { Meta, StoryObj } from '@storybook/react-vite'
+import { expect } from 'storybook/test'
+import { articles } from '../../../articles.ts'
+import { ArticlePage } from './index.tsx'
+
+function article(slug: string) {
+  const match = articles.find((item) => item.slug === slug)
+  if (!match) throw Error('Missing article ' + slug)
+  return match
+}
+const meta = {
+  component: ArticlePage,
+  args: { article: article('hydroxyethyl-starch') },
+} satisfies Meta<typeof ArticlePage>
+export default meta
+type Story = StoryObj<typeof meta>
+export const WithComparison: Story = {
+  play: async ({ canvas }) => {
+    await expect(
+      canvas.getByRole('link', { name: 'calculated the result again' }),
+    ).toHaveAttribute('href', 'https://doi.org/10.1001/jama.2013.430')
+    await expect(canvas.getByText('2% to 17%')).toBeVisible()
+  },
+}
+export const TextOnly: Story = {
+  args: { article: article('masliah-retractions') },
+}
+export const WithImages: Story = {
+  args: { article: article('liver-cancer-images') },
+  play: async ({ canvas }) => {
+    await expect(canvas.getAllByAltText(/purple|bands/)).toHaveLength(6)
+  },
+}
+export const WithShare: Story = {
+  args: { article: article('brain-haemorrhage-studies') },
+}
+export const Night: Story = { globals: { theme: 'FolioDark' } }

@@ -1,0 +1,139 @@
+.spread {
+  display: grid;
+  gap: var(--space-4);
+  margin: 0;
+}
+.frame {
+  container-type: inline-size;
+}
+.tree {
+  --node: 1.5rem;
+  --reach: calc((100cqi - 3 * var(--node)) / 4);
+  --step: 0s;
+  display: flex;
+  align-items: center;
+  color: var(--accent);
+}
+.tree ul {
+  --step: 0.8s;
+  position: relative;
+  margin: 0;
+  padding: 0 0 0 var(--reach);
+  list-style: none;
+}
+.tree ul ul {
+  --step: 1.8s;
+}
+.tree li {
+  position: relative;
+  display: flex;
+  align-items: center;
+  padding: var(--space-half) 0 var(--space-half) var(--reach);
+}
+.tree svg {
+  flex: none;
+  width: var(--node);
+  height: var(--node);
+}
+.tree ul::before,
+.tree li::before,
+.tree li::after {
+  position: absolute;
+  left: 0;
+  background: var(--accent);
+  content: '';
+}
+.tree ul::before,
+.tree li::before {
+  top: calc(50% - 1px);
+  width: var(--reach);
+  height: 2px;
+}
+.tree li::after {
+  top: 0;
+  bottom: 0;
+  width: 2px;
+}
+.tree li:first-child::after {
+  top: calc(50% - 1px);
+}
+.tree li:last-child::after {
+  bottom: calc(50% - 1px);
+}
+.first {
+  position: relative;
+  height: var(--node);
+  color: var(--muted);
+}
+.first::after {
+  position: absolute;
+  top: calc(50% - 1px);
+  left: -10%;
+  width: 120%;
+  height: 2px;
+  transform: rotate(-45deg);
+  background: var(--ink);
+  content: '';
+}
+.first span {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  z-index: 1;
+  background: var(--paper);
+  white-space: nowrap;
+}
+.result {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+}
+.result > span {
+  flex: 1 1 12rem;
+}
+.result button {
+  margin-inline-start: auto;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .tree li > svg {
+    animation: colour 500ms calc(var(--step) + 300ms) backwards;
+  }
+  .tree ul::before,
+  .tree li::before,
+  .tree li::after {
+    animation: fill 500ms var(--step) backwards;
+  }
+  .first svg {
+    animation: retract 500ms 3.4s backwards;
+  }
+  .first::after,
+  .first span {
+    animation: appear 500ms 3.4s backwards;
+  }
+  .tree:not(.seen) *,
+  .tree:not(.seen) *::before,
+  .tree:not(.seen) *::after {
+    animation-play-state: paused;
+  }
+}
+@keyframes colour {
+  from {
+    color: var(--line);
+  }
+}
+@keyframes fill {
+  from {
+    background: var(--line);
+  }
+}
+@keyframes retract {
+  from {
+    color: var(--accent);
+  }
+}
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}

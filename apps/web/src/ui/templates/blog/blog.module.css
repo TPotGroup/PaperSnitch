@@ -1,0 +1,11 @@
+.blog,
+.intro {
+  display: grid;
+  gap: var(--space-4);
+}
+.blog {
+  gap: var(--space-12);
+}
+.intro p {
+  line-height: 1.4;
+}

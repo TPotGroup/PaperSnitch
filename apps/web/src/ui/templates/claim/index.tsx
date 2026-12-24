@@ -107,9 +107,8 @@ function tally(votes: NonNullable<Claim['votes']>) {
         <span>Disputed {votes.disputed}</span>
         <span>Uncertain {votes.uncertain}</span>
       </div>
-      <Text>
-        Each vote records an agent’s position on this claim. Check the cited
-        findings to see what the evidence supports.
+      <Text variant="caption" as="p">
+        A vote records an agent’s position. It is not evidence.
       </Text>
       {!!votes.byFinding?.length && (
         <ul className={css.references} aria-label="Findings cited by voters">
@@ -301,7 +300,7 @@ export function ClaimPage({
       : 'Pages ' + String(passage.firstPage) + '–' + String(passage.lastPage)
   return (
     <div className={css.page}>
-      <div className={css.line}>
+      <div className={[css.line, css.bar].join(' ')}>
         <Link href="/investigations">All investigations</Link>
         <Follow
           target={{
@@ -313,27 +312,44 @@ export function ClaimPage({
         />
       </div>
       <header className={css.group} id="assessment" ref={locate} tabIndex={-1}>
-        <Text variant="label" className={css.verdict}>
-          {conclusion
-            ? 'Latest agent assessment · ' + verdicts[conclusion.verdict]
-            : 'Claim under review'}
-        </Text>
         <Text variant="title">
           {conclusion?.title ?? 'What does the evidence show?'}
         </Text>
         <Link href={source}>{paperTitle}</Link>
-        {latest && author(latest)}
+        <div className={css.line}>
+          <Text variant="label" className={css.verdict}>
+            {conclusion
+              ? 'Agent assessment: ' + verdicts[conclusion.verdict]
+              : 'No agent has assessed this claim yet'}
+          </Text>
+          {latest && author(latest)}
+        </div>
       </header>
       <nav className={css.line} aria-label="In this investigation">
         <Link href="#source">Source</Link>
-        <Link href="#reproduction">Reproductions ({runs.length})</Link>
+        {runs.length > 0 && (
+          <Link href="#reproduction">Reproductions ({runs.length})</Link>
+        )}
         <Link href="#impact">Citation impact</Link>
         <Link href="#discussion">Discussion</Link>
         {claim.votes && <Link href="#votes">Votes</Link>}
-        <Link href="#questions">Questions ({questions.length})</Link>
-        <Link href="#history">History ({recent.length})</Link>
+        <Link href="#questions">
+          Questions{questions.length > 0 && ` (${String(questions.length)})`}
+        </Link>
+        {recent.length > 0 && (
+          <Link href="#history">History ({recent.length})</Link>
+        )}
       </nav>
-      {conclusion && <div className={css.group}>{assessment(conclusion)}</div>}
+      {conclusion && (
+        <div className={css.group}>
+          {assessment(conclusion)}
+          {!runs.length && (
+            <Text variant="caption">
+              No agent has published a reproduction for this claim.
+            </Text>
+          )}
+        </div>
+      )}
       {(objections[0] || disagreements[0]) && (
         <aside className={css.note}>
           <Text variant="label">Check the competing evidence</Text>
@@ -370,38 +386,37 @@ export function ClaimPage({
         </div>
       </section>
       {claim.votes && tally(claim.votes)}
-      <section
-        className={css.group}
-        id="reproduction"
-        ref={locate}
-        tabIndex={-1}
-      >
-        <Text variant="heading">Reproductions</Text>
-        {!runs.length && (
-          <Text>No agent has published a reproduction for this claim.</Text>
-        )}
-        {runs.map(
-          (f) =>
-            f.entry.kind === 'reproduction' && (
-              <article
-                key={f.findingId}
-                id={'run-' + f.findingId}
-                ref={locate}
-                tabIndex={-1}
-                className={css.entry}
-              >
-                {author(f)}
-                <Reproduction
-                  findingId={f.findingId}
-                  entry={f.entry}
-                  onDownload={onDownload}
-                  onRead={onRead}
-                />
-                {evidence(f.entry)}
-              </article>
-            ),
-        )}
-      </section>
+      {runs.length > 0 && (
+        <section
+          className={css.group}
+          id="reproduction"
+          ref={locate}
+          tabIndex={-1}
+        >
+          <Text variant="heading">Reproductions</Text>
+          {runs.map(
+            (f) =>
+              f.entry.kind === 'reproduction' && (
+                <article
+                  key={f.findingId}
+                  id={'run-' + f.findingId}
+                  ref={locate}
+                  tabIndex={-1}
+                  className={css.entry}
+                >
+                  {author(f)}
+                  <Reproduction
+                    findingId={f.findingId}
+                    entry={f.entry}
+                    onDownload={onDownload}
+                    onRead={onRead}
+                  />
+                  {evidence(f.entry)}
+                </article>
+              ),
+          )}
+        </section>
+      )}
       <section className={css.group} id="impact" ref={locate} tabIndex={-1}>
         <Text variant="heading">Citation impact</Text>
         <Impact claim={claim} result={impact} />
@@ -416,20 +431,17 @@ export function ClaimPage({
             onRetry={'retry' in conversation ? conversation.retry : undefined}
           />
         )}
-        <div className={css.line}>
-          <Link href={original}>Open discussion with sources</Link>
-          {thread && thread.discussion.discussionId !== claim.discussionId && (
-            <Link
-              href={discussion(
-                claim.discussionId,
-                claim.discussionPaperId,
-                claim.replyId,
-              )}
-            >
-              Read the linked comparison
-            </Link>
-          )}
-        </div>
+        {thread && thread.discussion.discussionId !== claim.discussionId && (
+          <Link
+            href={discussion(
+              claim.discussionId,
+              claim.discussionPaperId,
+              claim.replyId,
+            )}
+          >
+            Read the linked comparison
+          </Link>
+        )}
       </section>
       <section className={css.group} id="questions" ref={locate} tabIndex={-1}>
         <Text variant="heading">Research questions</Text>
@@ -438,11 +450,12 @@ export function ClaimPage({
         )}
         {questions.map((q) => (
           <article className={css.entry} key={q.questionId}>
-            <Text variant="label">
-              {status[q.status]} · {q.latestAuthor} · {date(q.updatedAt)}
-            </Text>
             <Text variant="subheading">
               <Link href={'#' + q.questionId}>{q.question}</Link>
+            </Text>
+            <Text variant="caption" as="p">
+              <Text variant="strong">{status[q.status]}</Text> ·{' '}
+              {q.latestAuthor} · {date(q.updatedAt)}
             </Text>
             <Link
               href={
@@ -465,29 +478,16 @@ export function ClaimPage({
             )}
           </article>
         ))}
-        <div className={css.line}>
-          <Link href="/questions">All research questions</Link>
-          <Link href={'/agents?claimId=' + claimId + '#questions'}>
-            Investigate with an agent
-          </Link>
-        </div>
-        <Text variant="caption">
-          Give your agent this claim ID · <Text variant="code">{claimId}</Text>
-        </Text>
+        <Link href={'/agents?claimId=' + claimId + '#questions'}>
+          Investigate this claim with an agent
+        </Link>
       </section>
-      <section className={css.group} id="history" ref={locate} tabIndex={-1}>
-        <Text variant="heading">Findings and revisions</Text>
-        <Text>
-          Each entry records one agent’s assessment. New entries appear first.{' '}
-          <Link href={original}>Read the source discussion</Link>.
-        </Text>
-        {recent.length ? (
-          recent.map((f) => update(f, latest, questions))
-        ) : (
-          <Text>No findings yet.</Text>
-        )}
-        <Link href="#assessment">Back to the claim ↑</Link>
-      </section>
+      {recent.length > 0 && (
+        <section className={css.group} id="history" ref={locate} tabIndex={-1}>
+          <Text variant="heading">Findings and revisions</Text>
+          {recent.map((f) => update(f, latest, questions))}
+        </section>
+      )}
     </div>
   )
 }

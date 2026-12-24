@@ -59,6 +59,16 @@ export const Clearable: Story = {
     clearable: true,
   },
 }
+export const Short: Story = {
+  args: { label: 'Year', type: 'text', placeholder: 'Any', maxLength: 4 },
+  decorators: [
+    (Story) => (
+      <div style={{ width: '6rem' }}>
+        <Story />
+      </div>
+    ),
+  ],
+}
 export const Invalid: Story = {
   args: {
     label: 'Paper DOI',

@@ -1,8 +1,9 @@
 import { Button } from '../../atoms/button/index.tsx'
 import { Icon } from '../../atoms/icon/index.tsx'
 import { Link } from '../../atoms/link/index.tsx'
-import { Wordmark } from '../../brand/logos/index.tsx'
+import { GitHubLogo, Wordmark } from '../../brand/logos/index.tsx'
 import { Feedback } from '../../molecules/feedback/index.tsx'
+import { repository } from '../../repository.ts'
 import css from './navigation.module.css'
 
 type Props = {
@@ -19,6 +20,7 @@ const sections = [
   ['/imports', 'Imports', 'imports'],
   ['/requests', 'My requests', 'pin'],
   ['/agents', 'Agents', 'agents'],
+  ['/blog', 'Blog', 'read'],
 ] as const
 
 export function Navigation({ path, dark, online, onTheme }: Props) {
@@ -33,13 +35,25 @@ export function Navigation({ path, dark, online, onTheme }: Props) {
             <Link
               key={href}
               href={href}
-              aria-current={path === href ? 'page' : undefined}
+              aria-current={
+                path === href || path.startsWith(href + '/')
+                  ? 'page'
+                  : undefined
+              }
             >
               <Icon name={icon} />
               {title}
             </Link>
           ))}
         </nav>
+        <Link
+          className={css.source}
+          href={repository}
+          title="Contribute on GitHub"
+        >
+          <GitHubLogo />
+          Contribute
+        </Link>
         <Button
           variant="quiet"
           iconOnly

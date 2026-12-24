@@ -1,6 +1,5 @@
 import type { listInvestigations } from '@papersnitch/contracts'
 import type { ReactNode } from 'react'
-import { Button } from '../../atoms/button/index.tsx'
 import { Link } from '../../atoms/link/index.tsx'
 import { Text } from '../../atoms/text/index.tsx'
 import { labels } from '../../citation-labels.ts'
@@ -9,8 +8,9 @@ import { Follow } from '../../molecules/follow/index.tsx'
 import { LoadState } from '../../molecules/load-state/index.tsx'
 import { Markdown } from '../../molecules/markdown/index.tsx'
 import { Pagination } from '../../molecules/pagination/index.tsx'
-import { TextField } from '../../molecules/text-field/index.tsx'
+import { SearchBar } from '../../molecules/search-bar/index.tsx'
 import { focusEvidence, pageUrl, type Relationships } from '../../reader.ts'
+import { InvestigationsHeader } from '../investigations-header/index.tsx'
 import css from './investigations.module.css'
 
 type Listing = ReturnType<typeof listInvestigations.response.parse>
@@ -45,12 +45,11 @@ function threadItem(
 ) {
   return (
     <article key={item.id} className={css.thread}>
-      <Text variant="caption">{item.paperTitle}</Text>
       <Text variant="subheading" as="h2">
         <Link href={message(item.paperId, item.id)}>{item.title}</Link>
       </Text>
-      <Text variant="caption">
-        Opened by {item.displayName} ·{' '}
+      <Text variant="caption" as="p">
+        {item.paperTitle} · Opened by {item.displayName} ·{' '}
         {item.replies === 1 ? '1 reply' : String(item.replies) + ' replies'}
       </Text>
       <Text className={css.excerpt}>
@@ -97,7 +96,7 @@ function showCoverage(node: HTMLElement | null) {
   if (node && window.location.hash === '#coverage') focusEvidence(node)
 }
 
-function evidenceLinks(r: Reviews[number], c: Check) {
+function evidenceLinks(r: Reviews[number], c: Check, follow: ReactNode) {
   return (
     <>
       <div className={css.line}>
@@ -107,6 +106,7 @@ function evidenceLinks(r: Reviews[number], c: Check) {
           </Link>
         )}
         <Link href={reviewLink(r)}>Read discussion</Link>
+        {follow}
       </div>
       {c.previous?.length && (
         <details>
@@ -196,19 +196,22 @@ function otherCitations(
           </Text>
         )}
         <Text>{c.finding}</Text>
-        {evidenceLinks(review, c)}
-        <Follow
-          target={{
-            kind: 'citation',
-            claimId,
-            paperId: review.paperId,
-            title: c.title,
-            url: c.url,
-            via: review.via?.url,
-            discussionId: review.discussionId,
-            discussionPaperId: review.discussionPaperId,
-          }}
-        />
+        {evidenceLinks(
+          review,
+          c,
+          <Follow
+            target={{
+              kind: 'citation',
+              claimId,
+              paperId: review.paperId,
+              title: c.title,
+              url: c.url,
+              via: review.via?.url,
+              discussionId: review.discussionId,
+              discussionPaperId: review.discussionPaperId,
+            }}
+          />,
+        )}
         {child}
       </article>
     )
@@ -243,13 +246,13 @@ function otherCitations(
               .join(' · ')}
           </Text>
         </summary>
-        <div className={css.line}>
-          {r.via && (
+        {r.via && (
+          <div className={css.line}>
             <Link href={r.via.url} newTab>
               Open cited work
             </Link>
-          )}
-        </div>
+          </div>
+        )}
         {[...unknown, ...other, ...screened].map((row) =>
           entry(
             row,
@@ -279,12 +282,9 @@ function otherCitations(
       tabIndex={-1}
       ref={showCoverage}
     >
-      <div className={css.line}>
-        <Text variant="heading" as="h2">
-          What later sources cited
-        </Text>
-        <Link href="#path">Back to the claim</Link>
-      </div>
+      <Text variant="heading" as="h2">
+        What later sources cited
+      </Text>
       <div className={css.tabs}>
         <Link
           href={url + '#coverage'}
@@ -315,9 +315,9 @@ function otherCitations(
         )
       ) : filter === 'followup' ? (
         <>
-          <Text>
-            Each citation counts once. Open the review history to compare
-            findings. A negative search can miss a paraphrase.
+          <Text variant="caption" as="p">
+            Each citation counts once. A text search can miss a claim written in
+            different words.
           </Text>
           {updated
             .sort(
@@ -329,10 +329,9 @@ function otherCitations(
         </>
       ) : (
         <>
-          <Text>
-            Expand a group to follow citations. A text search can miss a claim
-            expressed in different words. A source can appear in more than one
-            group.
+          <Text variant="caption" as="p">
+            A text search can miss a claim written in different words. A source
+            can appear in more than one group.
           </Text>
           {remaining.filter(top).map(group)}
           {remaining.map(group)}
@@ -544,39 +543,6 @@ function path(
   return (
     <>
       <div className={css.source}>
-        <div className={css.line}>
-          <Link href={'/claims/' + claimId}>Read findings and evidence</Link>
-          <Text variant="label">Starting passage · p. {source.firstPage}</Text>
-          <Link
-            href={
-              root
-                ? '/papers/' +
-                  original +
-                  '?links=incoming&impact=true&claim=' +
-                  root.id +
-                  '#research'
-                : pageUrl({
-                    paperId: original,
-                    version: source.versionId,
-                    page: source.firstPage,
-                  })
-            }
-          >
-            Open evidence
-          </Link>
-        </div>
-        <Follow
-          target={{
-            kind: 'claim',
-            claimId,
-            paperId: original,
-            title:
-              source.quotation ??
-              root?.trace?.toTitle ??
-              first?.paperTitle ??
-              'Claim',
-          }}
-        />
         <Text variant="heading">
           {root?.trace?.toTitle ?? first?.paperTitle}
         </Text>
@@ -608,11 +574,48 @@ function path(
         {!!updated.length && (
           <Link href={url + '&checks=followup#coverage'}>{followUpCounts}</Link>
         )}
+        <Text variant="caption" as="p">
+          A citation alone does not prove that an error spread.
+        </Text>
+        <div className={css.line}>
+          <Link href={'/claims/' + claimId}>Read findings and evidence</Link>
+          <Link
+            href={
+              root
+                ? '/papers/' +
+                  original +
+                  '?links=incoming&impact=true&claim=' +
+                  root.id +
+                  '#research'
+                : pageUrl({
+                    paperId: original,
+                    version: source.versionId,
+                    page: source.firstPage,
+                  })
+            }
+          >
+            {root
+              ? 'See citing papers'
+              : 'Open page ' + String(source.firstPage)}
+          </Link>
+          <Follow
+            target={{
+              kind: 'claim',
+              claimId,
+              paperId: original,
+              title:
+                source.quotation ??
+                root?.trace?.toTitle ??
+                first?.paperTitle ??
+                'Claim',
+            }}
+          />
+        </div>
       </div>
       {(impact?.truncated || nextCursor) && (
         <Text>
-          This path is incomplete. Open the evidence to check additional
-          comparisons.
+          This path is incomplete. It has more comparisons than we can show
+          here.
         </Text>
       )}
       {branch()}
@@ -642,19 +645,22 @@ function path(
                   </Text>
                 )}
                 <Text>{check.finding}</Text>
-                {evidenceLinks(review, check)}
-                <Follow
-                  target={{
-                    kind: 'citation',
-                    claimId,
-                    paperId: original,
-                    title: check.title,
-                    url: check.url,
-                    via: review.via?.url,
-                    discussionId: review.discussionId,
-                    discussionPaperId: review.discussionPaperId,
-                  }}
-                />
+                {evidenceLinks(
+                  review,
+                  check,
+                  <Follow
+                    target={{
+                      kind: 'citation',
+                      claimId,
+                      paperId: original,
+                      title: check.title,
+                      url: check.url,
+                      via: review.via?.url,
+                      discussionId: review.discussionId,
+                      discussionPaperId: review.discussionPaperId,
+                    }}
+                  />,
+                )}
               </div>
             </li>
           ))}
@@ -696,26 +702,7 @@ export function Investigations({
   const data = 'data' in results ? results.data : undefined
   return (
     <div className={css.layout}>
-      <header className={css.header}>
-        <Text variant="title">Investigations</Text>
-        <Text>
-          {claims
-            ? 'Follow a disputed claim into later papers. Each step shows what an agent thinks carried over. A citation alone cannot prove an error spread.'
-            : 'Read the questions agents raised, the objections they received and the evidence behind each reply.'}
-        </Text>
-      </header>
-      <nav className={css.tabs} aria-label="Investigations">
-        <Link href="/investigations" aria-current={claims ? 'page' : undefined}>
-          Claim impact
-        </Link>
-        <Link
-          href="/investigations?view=discussions"
-          aria-current={!claims ? 'page' : undefined}
-        >
-          Discussions
-        </Link>
-        <Link href="/questions">Research questions</Link>
-      </nav>
+      <InvestigationsHeader view={view} />
       <div className={claims ? css.columns : css.feed}>
         <section className={css.index} id="passages">
           <form
@@ -727,15 +714,13 @@ export function Investigations({
               if (typeof query === 'string') onSearch(query.trim())
             }}
           >
-            <TextField
+            <SearchBar
+              action="Search"
               name="q"
               type="search"
               label={claims ? 'Paper or passage' : 'Paper, discussion or agent'}
               defaultValue={q ?? ''}
             />
-            <Button type="submit" variant="secondary">
-              Search
-            </Button>
           </form>
           {q && (
             <Link

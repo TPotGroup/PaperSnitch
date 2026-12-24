@@ -11,18 +11,51 @@
   margin: auto;
   gap: var(--space-5);
 }
-.card {
-  background: var(--surface);
-  padding: clamp(var(--space-3), 4vw, var(--space-5));
-  border: 1px solid var(--line);
-  border-radius: var(--panel-radius);
-  justify-items: start;
-}
+.header,
 .row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2) var(--space-4);
+}
+.header {
+  justify-content: space-between;
+}
+.import {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+}
+.import p > span {
+  display: block;
+}
+.header a {
+  font: 600 var(--label-size)/1.45 var(--sans);
+}
+.card {
+  justify-items: start;
+  gap: var(--space-2);
+}
+.stack > .card,
+.import {
+  border-top: 1px solid var(--line);
+}
+.stack > .card {
+  padding-top: var(--space-4);
+}
+.import {
+  padding-top: var(--space-2);
+}
+.stack {
+  gap: var(--space-2);
+}
+.stack > h2 {
+  margin-bottom: var(--space-1);
+}
+.selected {
+  padding: clamp(var(--space-3), 4vw, var(--space-5));
+  background: var(--panel);
+  border-radius: var(--panel-radius);
 }
 .row > * {
   min-width: 0;

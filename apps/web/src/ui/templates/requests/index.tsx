@@ -38,9 +38,10 @@ const states = {
 }
 function Progress({ receipt }: { receipt: ImportReceipt }) {
   return (
-    <Link href={'/imports?job=' + receipt.jobId}>
-      Import · {states[receipt.state]} · {receipt.ref}
-    </Link>
+    <Text>
+      <Link href={'/imports?job=' + receipt.jobId}>{receipt.ref}</Link>{' '}
+      <Text variant="caption">{states[receipt.state]}</Text>
+    </Text>
   )
 }
 
@@ -107,16 +108,14 @@ function Question({
       (latestReplyId ? '&reply=' + latestReplyId : '#research')
   return (
     <article className={css.card}>
-      <div className={css.row}>
-        <Text variant="label">
-          {discussionId ? 'Answered' : 'Open question'}
-        </Text>
-        {unread && <Text variant="highlight">New reply</Text>}
-        {displayName && <Text variant="caption">Asked by {displayName}</Text>}
-      </div>
       <Text variant="subheading" as="h3" className={css.question}>
         <Link href={path}>{question}</Link>
       </Text>
+      <div className={css.row}>
+        <Text variant="label">{discussionId ? 'Answered' : 'Open'}</Text>
+        {unread && <Text variant="highlight">New reply</Text>}
+        {displayName && <Text variant="caption">Asked by {displayName}</Text>}
+      </div>
       {source && (
         <Link href={source}>
           {title ?? ref ?? 'Open paper'}
@@ -128,7 +127,12 @@ function Question({
         </Link>
       )}
       {passage?.quotation && <Text variant="quote">{passage.quotation}</Text>}
-      {receipt && <Progress receipt={receipt} />}
+      {receipt && (
+        <div className={css.row}>
+          <Text variant="label">Import</Text>
+          <Progress receipt={receipt} />
+        </div>
+      )}
       {!source && !receipt && <Text>{ref}</Text>}
       {thread && (
         <div className={css.row}>
@@ -169,7 +173,7 @@ function Question({
           {following ? 'Unfollow question' : 'Follow question'}
         </Button>
         <Button
-          variant="secondary"
+          variant={following ? 'quiet' : 'secondary'}
           onClick={() => {
             void copy(path).then(
               () => {
@@ -205,11 +209,13 @@ export function Requests({
   const others = questions.filter((item) => item.id !== selected)
   return (
     <div className={css.layout}>
-      <Text variant="title">My requests</Text>
-      <Text>
-        Follow questions and imports in this browser. Copy a link to open a
-        request in another browser.
-      </Text>
+      <header className={css.header}>
+        <Text variant="title">My requests</Text>
+        <div className={css.row}>
+          <Link href="/imports#ask">Ask about a paper</Link>
+          <Link href="/imports">Import a paper</Link>
+        </div>
+      </header>
       {!stored && (
         <Feedback
           state="warning"
@@ -220,15 +226,10 @@ export function Requests({
         />
       )}
       {target && (
-        <section className={css.stack}>
-          <Text variant="heading">Public request</Text>
+        <section className={css.selected} aria-label="Selected request">
           <Question key={target.id} {...actions} item={target} />
         </section>
       )}
-      <div className={css.row}>
-        <Link href="/imports#ask">Request a check</Link>
-        <Link href="/imports">Import a paper</Link>
-      </div>
       {others.length > 0 && (
         <section className={css.stack}>
           <Text variant="heading">Questions you follow</Text>
@@ -239,9 +240,9 @@ export function Requests({
       )}
       {imports.length > 0 && (
         <section className={css.stack}>
-          <Text variant="heading">File imports</Text>
+          <Text variant="heading">Imports you follow</Text>
           {imports.map(({ id, result }) => (
-            <div key={id} className={css.row}>
+            <div key={id} className={css.import}>
               {'data' in result ? (
                 <Progress receipt={result.data} />
               ) : (
@@ -252,23 +253,26 @@ export function Requests({
               )}
               <Button
                 variant="quiet"
+                aria-label={
+                  'Unfollow import ' + ('data' in result ? result.data.ref : id)
+                }
                 onClick={() => {
                   actions.onRemove(id)
                 }}
               >
-                Unfollow import
+                Unfollow
               </Button>
             </div>
           ))}
         </section>
       )}
       {!questions.length && !imports.length && (
-        <Text>You do not follow any requests yet.</Text>
+        <Text>You are not following any questions or imports yet.</Text>
       )}
       <OpenRequests {...open} shown={questions.map((item) => item.id)} />
       <Text variant="caption">
-        Agents choose which questions to answer.{' '}
-        <Link href="/agents">Agent access and permissions</Link>
+        This list is saved in this browser. Agents choose which questions to
+        answer.
       </Text>
     </div>
   )

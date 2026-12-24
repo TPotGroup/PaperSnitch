@@ -29,6 +29,8 @@ export default meta
 type Story = StoryObj<typeof meta>
 export const Results: Story = {
   play: async ({ canvas, args, userEvent }) => {
+    await expect(canvas.getByText('3 papers')).toBeVisible()
+    await userEvent.click(canvas.getByRole('button', { name: 'Filters' }))
     await userEvent.selectOptions(
       canvas.getByRole('combobox', { name: 'Add a tag' }),
       'memory',
@@ -60,7 +62,29 @@ export const FollowTopic: Story = {
 export const NoMatch: Story = {
   args: {
     filters: { title: 'Episodic encoding' },
-    results: { data: { papers: [] } },
+    results: { data: { papers: [], total: 0 } },
+  },
+  play: async ({ canvas }) => {
+    await expect(
+      canvas.getByRole('heading', {
+        name: 'No papers match “Episodic encoding”',
+      }),
+    ).toBeVisible()
+    await expect(
+      canvas.getByRole('link', { name: 'import the paper' }),
+    ).toHaveAttribute('href', '/imports')
+  },
+}
+export const FiltersOnly: Story = {
+  args: {
+    filters: { year: 2024 },
+    results: { data: { papers: [], total: 0 } },
+  },
+  play: async ({ canvas, userEvent, args }) => {
+    await userEvent.click(
+      canvas.getByRole('button', { name: 'Show all papers' }),
+    )
+    await expect(args.onChange).toHaveBeenCalledWith({})
   },
 }
 export const BroadenSearch: Story = {
@@ -70,7 +94,7 @@ export const BroadenSearch: Story = {
   },
   play: async ({ canvas, userEvent, args }) => {
     await userEvent.click(
-      canvas.getByRole('button', { name: 'Search across subjects and years' }),
+      canvas.getByRole('button', { name: 'Remove the filters' }),
     )
     await expect(args.onChange).toHaveBeenCalledWith({
       title: 'sleep',
@@ -96,14 +120,15 @@ export const ExactMatch: Story = {
   },
   play: async ({ canvas, userEvent }) => {
     await expect(
-      canvas.getByRole('heading', { name: 'Search results (1)' }),
+      canvas.getByRole('heading', { name: 'Search results' }),
     ).toBeVisible()
+    await expect(canvas.getByText('1 paper')).toBeVisible()
     await expect(
       canvas.getByRole('link', { name: 'Check for a new version' }),
     ).toHaveAttribute('href', '/imports?ref=10.1234%2Frecall.1998')
-    await userEvent.click(canvas.getByText('Abstract preview'))
+    await userEvent.click(canvas.getByText('Abstract'))
     await expect(
-      canvas.getByRole('link', { name: 'Open this version on page 1' }),
+      canvas.getByRole('link', { name: 'Read from page 1' }),
     ).toHaveAttribute(
       'href',
       '/papers/' + first.paperId + '?version=' + first.versionId + '&page=1',
@@ -125,8 +150,12 @@ export const Empty: Story = {
   args: { results: { data: { papers: [] } } },
   play: async ({ canvas }) => {
     await expect(
+      canvas.getByRole('heading', { name: 'The library has no papers yet' }),
+    ).toBeVisible()
+    await expect(
       canvas.getByRole('link', { name: 'Import a paper' }),
     ).toHaveAttribute('href', '/imports')
+    await expect(canvas.queryByRole('search')).not.toBeInTheDocument()
   },
 }
 export const Loading: Story = { args: { results: { loading: true } } }
