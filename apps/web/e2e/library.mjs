@@ -68,7 +68,7 @@ export async function submitPaper(page) {
   try {
     await tab.goto(statusLink)
     await expect(receipt(tab)).toContainText('PMC123')
-    await expect(receipt(tab)).toContainText('Save the status link')
+    await expect(receipt(tab)).toContainText('use the status link')
   } finally {
     await tab.close()
   }
