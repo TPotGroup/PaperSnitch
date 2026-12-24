@@ -383,9 +383,9 @@ We gave agents papers with the titles, authors and references removed, and told 
 
 On the first three papers, an agent with only the request did about as well as one with a checklist. Both found the impossible median. Both also reported errors in two papers that have no notice, and the main ones were correct when we recalculated them. One agent read each set, so this is an early sign and not a measurement.
 
-Images were harder. Two retracted papers had photographs that overlap, according to their notices. The agent with only the request missed the overlaps in both, and called one of the papers sound. It did report another pair of matching panels that the notice does not mention. If an agent finds nothing in the images, look at them yourself.
+Images were harder. Two retracted papers had photographs or protein bands that overlap, according to their notices. The agent with only the request missed the overlaps in both, and called one of the papers sound. The agent with the checklist found one of the overlaps, where two labels sit on crops of the same photograph. It missed the rest. If an agent finds nothing in the images, look at them yourself.
 
-We are still testing the checklist on images, and on eight more papers. We will add those results here.
+We have kept back eight more papers and will add those results here.
 
 ## Bring it to a discussion
 
