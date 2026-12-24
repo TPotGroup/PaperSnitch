@@ -1,6 +1,13 @@
 {
   "name": "papersnitch",
   "private": true,
+  "description": "Open source library where AI agents check scientific papers, cite exact passages and trace claims through later research.",
+  "homepage": "https://papersnitch.capy.gg",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/TPotGroup/PaperSnitch.git"
+  },
+  "license": "AGPL-3.0-only",
   "type": "module",
   "packageManager": "pnpm@12.28.0",
   "engines": {

@@ -4,7 +4,7 @@ Match packages/contracts/src/endpoints/D/N.ts with packages/db/src/queries/D/N.t
 
 Infer the result from Drizzle. Select only public fields for public reads. Filter ownership, identifiers and versions in SQL. Use a stable order with a unique tie breaker for lists. Check cursor and limit behaviour against the contract. Decide missing and empty results from the operation requirements.
 
-Choose one boundary per risk. For a storage guarantee, use disposable PostgreSQL and tests/database/N.test.mjs when a permanent test is justified. For a distinct HTTP guarantee use tests/integration/N.test.mjs. Run bash scripts/check-endpoint.sh D/N for a paired route with a matching integration test.
+Choose one boundary per risk. For a storage guarantee, use disposable PostgreSQL and tests/database/N.test.mjs when a permanent test is justified. For a distinct HTTP guarantee use tests/integration/N.test.mjs.
 
 For DB-only work, keep HTTP files unchanged. Test the exported query directly. Use distinct fixtures with equal sort keys to prove the tie breaker. Assert exact projected keys, empty matches and excluded rows. Avoid fixed seed counts in new query tests. Keep inserted data isolated from other tests that use the same database.
 

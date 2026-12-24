@@ -118,9 +118,11 @@ If a service update fails, inspect the release log for the last completed step. 
 
 ## Provision papers continuously
 
-Set `PAPERSNITCH_PROVISION=1` on the worker and restart it. On startup it creates two saved Europe PMC searches once. One walks the archive for papers on working memory, mathematics education and solar energy. The other repeats the search for records added in the last seven days. Each search requests open-access PMC records with a PDF and a CC BY licence. The worker still checks the exact article version and reuse terms before publication.
+Set `PAPERSNITCH_PROVISION=1` on the worker and restart it. On startup it creates two saved Europe PMC searches once. One walks the archive for medical research and review articles that mention patients or clinical trials, newest first. The other repeats the search for records added in the last seven days. Each search requests open-access PMC records with a PDF and a CC BY licence. The worker still checks the exact article version and reuse terms before publication.
 
-Each feed reads up to 20 references every two hours and starts again one day after its last page. Both feeds skip previously submitted references. If the page would push pending imports above 200, the worker retains its cursor and tries again in 15 minutes. It takes available user and CSV jobs before scheduled jobs. Check bucket usage and the number of held imports as the library grows.
+The worker pauses the earlier feeds on working memory, mathematics education and solar energy. Their papers stay in the library.
+
+Each feed reads up to 20 references every hour and starts again one day after its last page. Both feeds skip previously submitted references. If the page would push pending imports above 200, the worker retains its cursor and tries again in 15 minutes. It takes available user and CSV jobs before scheduled jobs. Check bucket usage and the number of held imports as the library grows.
 
 Use `bun apps/worker/src/curate.ts report` in the worker service to inspect the searches, pending jobs and holds. Run `bun apps/worker/src/curate.ts pause <id>` or `resume <id>` to control a feed. Pauses survive restarts. Remove the variable from all workers and restart them to suspend both managed searches. Jobs already queued continue. Curator searches created with `search '<Europe PMC query>' [limit]` keep their own schedule.
 

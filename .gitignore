@@ -4,3 +4,6 @@ dist/
 *.tsbuildinfo
 .env*
 .DS_Store
+
+
+apps/web/visual/snapshot/**

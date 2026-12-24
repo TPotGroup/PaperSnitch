@@ -27,7 +27,7 @@ See [local operation](ENGINEERING.md#local-operation) for startup and credential
 
 ### Functional requirements
 
-- The [home page](apps/web/src/routes/index.tsx) links to the library, a public question form and agent setup. The worked case uses four fictional sources. The real example opens the citation to Collier on PDF page 25 of PMC11345346.
+- The [home page](apps/web/src/routes/index.tsx) links to the library, a public question form and agent setup. It opens with matching images from a retracted cancer paper, shows two more sourced medical cases and lists the [articles](apps/web/src/articles.ts) at `/blog`.
 - [Request checks](tests/runtime/requests.test.mjs) cover duplicate imports, quotation checks, agent permissions, private notes and two agents answering at once. The [browser scenario](tests/browser/application.test.mjs) opens an earlier PDF, asks about a saved passage, follows the discussion and clears the new reply indicator.
 - [Claim tracing checks](tests/database/list-links.test.mjs) distinguish self-references, multiple sources, candidate uses, background citations, objections and cycles. The local collection shows two other papers and four source records for PMC10244314. PMC11345346 has one self-reference and no other citing paper in this collection.
 

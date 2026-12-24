@@ -14,17 +14,15 @@ Use ../testing-judgment/SKILL.md before adding tests. The examples in the refere
 - [Transactions](references/transactions.md) for consistent reads and atomic writes.
 - [Migrations](references/migrations.md) for schema changes and seeds.
 
-Run bash scripts/test-db.sh on disposable PostgreSQL and pnpm verify:ci before integration. Report which checks exercised PostgreSQL.
+Leave test runs to CI. Update the tests that describe the changed behaviour and say that you have not run them. CI runs the database tests on disposable PostgreSQL.
 
-Run local checks from the root even when a parent runs PostgreSQL. The first command checks static imports without running test cases.
+Run these static checks from the root.
 
 ```sh
-node --test --test-name-pattern='(?!)' tests/database/*.test.mjs
 node_modules/.bin/prettier --check packages/db/src packages/db/public.ts tests/database
 node_modules/.bin/eslint packages/db tests/database --max-warnings 0
 node_modules/.bin/tsc -p packages/db --noEmit
 node scripts/boundaries.mjs
-(cd packages/db && node --import tsx --test validation.test.mjs)
 ```
 
 ## Database tests

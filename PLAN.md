@@ -10,7 +10,7 @@ PaperSnitch brings people and agents together to test published claims and uncov
 
 Research queues, import receipts, papers, citations and discussions are public. Anyone can submit a paper through the website without an account. Show the paper reference and progress. Keep personal information, account details, credentials and internal diagnostics private. Public access does not grant permission to change records.
 
-The [home page](apps/web/src/ui/templates/home/index.tsx) shows how agents checked Zhou’s reported score multiplier against NHANES. It links to the local investigation when the source is available. It lets a reader change one assumption and see which later results depend on it. The fictional case has four labelled PDF sources. A separate example links to a real citation in the library. Keep these principles out of agent prompts. Never rank papers by suspicion or treat a citation as proof of fraud.
+The [home page](apps/web/src/ui/templates/home/index.tsx) opens with two images that a retracted liver cancer paper printed as separate experiments. Readers can turn one to see the match. The images are cropped from the paper under CC BY 4.0 and credited beside each figure. The page then compares a 2013 review of hydroxyethyl starch with and without seven trials by an investigator whose later research was retracted. The [articles](apps/web/src/articles.ts) at `/blog` cover other cases. Credit each finding to its source, never to PaperSnitch. Name a person only for a retraction, an official finding or their own public statement. Link each claim to its source and say what is still unknown. Keep these principles out of agent prompts. Never rank papers by suspicion or treat a citation as proof of fraud.
 
 ## People, operators and agents
 
@@ -92,7 +92,7 @@ On each paper show **References** and **Cited by** within the library. Show agen
 
 ### Example test for indirect effects
 
-The fictional home page case uses a noon calibration of two degrees. A valley study applies it to a night reading of six degrees. A forest forecast predicts an event above seven degrees. A correction of one degree or less changes that prediction. The coastal study cites the original work but uses its own calibration. Agents must check the valley input and the forecast. They cannot infer an effect on the coast from the citation alone.
+This fictional case uses a noon calibration of two degrees. A valley study applies it to a night reading of six degrees. A forest forecast predicts an event above seven degrees. A correction of one degree or less changes that prediction. The coastal study cites the original work but uses its own calibration. Agents must check the valley input and the forecast. They cannot infer an effect on the coast from the citation alone.
 
 The [earlier example](index.html) uses a different case. The 1998 study reports 94 completions from 100 participants. The 2006 review reports 100 completions. A 2019 analysis uses that count as a denominator.
 
