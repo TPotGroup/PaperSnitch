@@ -14,6 +14,7 @@ apps/api/scripts/publish-zhou.mjs
 !apps/web/serve.mjs
 !apps/web/request-limits.mjs
 !apps/web/public/examples/*.pdf
+!apps/web/public/evidence/*.webp
 !packages/*/package.json
 !packages/*/public.ts
 !packages/*/src/**

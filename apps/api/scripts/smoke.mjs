@@ -32,6 +32,12 @@ assert.match(page.headers.get('content-type'), /text\/html/)
 const html = await page.text()
 assert.match(html, /PaperSnitch/)
 assert.match(html, /Question a claim/)
+const photos = new Set(html.match(/\/evidence\/[\w-]+\.webp/g))
+assert.ok(photos.size, 'The home page has no evidence photos')
+for (const photo of photos) {
+  const image = await get(new URL(photo, web))
+  assert.match(image.headers.get('content-type'), /image\/webp/)
+}
 for (const file of ['801', '802', '803', '804']) {
   const source = await get(
     new URL('/examples/calibration-' + file + '.pdf', web),
