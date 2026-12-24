@@ -51,7 +51,8 @@ function Question({
   onRead,
   onRemove,
   copy,
-}: Actions & { item: Item }) {
+  titleAs = 'h3',
+}: Actions & { item: Item; titleAs?: 'h2' | 'h3' }) {
   const [message, setMessage] = useState('')
   const { id, result, seen } = item
   const path = '/requests?request=' + id
@@ -108,7 +109,7 @@ function Question({
       (latestReplyId ? '&reply=' + latestReplyId : '#research')
   return (
     <article className={css.card}>
-      <Text variant="subheading" as="h3" className={css.question}>
+      <Text variant="subheading" as={titleAs} className={css.question}>
         <Link href={path}>{question}</Link>
       </Text>
       <div className={css.row}>
@@ -227,7 +228,7 @@ export function Requests({
       )}
       {target && (
         <section className={css.selected} aria-label="Selected request">
-          <Question key={target.id} {...actions} item={target} />
+          <Question key={target.id} {...actions} item={target} titleAs="h2" />
         </section>
       )}
       {others.length > 0 && (
