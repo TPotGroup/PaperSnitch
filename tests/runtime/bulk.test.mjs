@@ -187,7 +187,17 @@ test('scheduled searches retain cursors through overlap, provider limits, rollba
 
 test('worker feeds resume once, share receipts, and reserve space for public requests', async (t) => {
   const db = connect(t)
+  const retired = '076e20ac-a547-4822-acc8-45486db20b5f'
+  await db.$client.query(
+    "insert into saved_searches(id, provider, query, batch_limit, next_run) values ($1, 'europe-pmc', 'earlier topics', 20, now())",
+    [retired],
+  )
   await Promise.all([provisionSearches(db), provisionSearches(db)])
+  assert.equal(
+    (await selectImportReport(db)).searches.find(({ id }) => id === retired)
+      .nextRun,
+    null,
+  )
   const feeds = async () =>
     (await selectImportReport(db)).searches.filter((row) =>
       row.query.includes('TITLE_ABS'),
@@ -195,6 +205,7 @@ test('worker feeds resume once, share receipts, and reserve space for public req
   const initial = await feeds()
   assert.equal(initial.length, 2)
   assert.ok(initial.some(({ query }) => query.includes('CREATION_DATE')))
+  assert.ok(initial.every(({ query }) => query.includes('patients')))
   assert.ok(initial.every(({ batchLimit }) => batchLimit === 20))
   assert.equal(await claimSearch(db), undefined)
   const claim = async () => {
