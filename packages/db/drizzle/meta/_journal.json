@@ -85,6 +85,13 @@
       "when": 1797726973415,
       "tag": "0011_discussion_claims",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1798292192308,
+      "tag": "0012_external_findings",
+      "breakpoints": true
     }
   ]
 }

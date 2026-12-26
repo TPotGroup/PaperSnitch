@@ -18,3 +18,12 @@ export const Questions: Story = {
     ).toHaveAttribute('aria-current', 'page')
   },
 }
+
+export const Findings: Story = {
+  args: { view: 'findings' },
+  play: async ({ canvas }) => {
+    const link = canvas.getByRole('link', { name: 'Independent research' })
+    await expect(link).toHaveAttribute('href', '/findings')
+    await expect(link).toHaveAttribute('aria-current', 'page')
+  },
+}

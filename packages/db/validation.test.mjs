@@ -1,10 +1,15 @@
 import assert from 'node:assert/strict'
 import { readdirSync } from 'node:fs'
 import test from 'node:test'
-import { passageRange, proposePaper } from '@papersnitch/contracts'
+import {
+  listFindings,
+  passageRange,
+  proposePaper,
+} from '@papersnitch/contracts'
 import * as claimSchema from './src/claim.ts'
 import { createDatabase } from './src/connection/database.ts'
 import * as discussionSchema from './src/discussion.ts'
+import * as findingsSchema from './src/findings.ts'
 import * as identitySchema from './src/identity.ts'
 import * as importSchema from './src/import.ts'
 import { insertImportJob } from './src/import.ts'
@@ -81,6 +86,7 @@ test('Drizzle definitions match the latest generated migration', async () => {
   const schema = {
     ...claimSchema,
     ...discussionSchema,
+    ...findingsSchema,
     ...identitySchema,
     ...importSchema,
     ...paperSchema,
@@ -118,4 +124,50 @@ test('requires a PostgreSQL URL before pool creation', async () => {
     const db = createDatabase({ DATABASE_URL: protocol + '://localhost/test' })
     await db.$client.end()
   }
+})
+
+test('findings require distinct source records and unambiguous library links', () => {
+  const source = {
+    id: 'test',
+    name: 'Test',
+    methodology: 'https://example.org/methods',
+    refreshedAt: null,
+    pausedUntil: null,
+  }
+  const paper = {
+    title: 'Test',
+    doi: '10.1234/test',
+    pmcid: null,
+    pmid: null,
+    paperId: id,
+    ambiguous: false,
+  }
+  const item = {
+    sourceId: 'test',
+    id: 'test',
+    title: 'Check',
+    url: 'https://example.org/check',
+    publishedAt: null,
+    revisedAt: null,
+    withdrawn: false,
+    priorRevisions: [],
+    papers: [paper],
+  }
+  const result = { sources: [source], findings: [item], hasMore: false }
+  const accepts = (value) => listFindings.response.safeParse(value).success
+  assert.ok(accepts(result))
+  assert.ok(!accepts({ ...result, sources: [] }))
+  assert.ok(!accepts({ ...result, sources: [source, source] }))
+  assert.ok(
+    !accepts({
+      ...result,
+      findings: [{ ...item, papers: [{ ...paper, ambiguous: true }] }],
+    }),
+  )
+  assert.ok(
+    !accepts({
+      ...result,
+      findings: [{ ...item, papers: [{ ...paper, doi: 'PMC1234' }] }],
+    }),
+  )
 })

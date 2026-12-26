@@ -67,3 +67,4 @@ export {
   openSession,
   closeSession,
 } from './src/queries/accounts/sessions.ts'
+export { selectFindings } from './src/queries/findings/list-findings.ts'

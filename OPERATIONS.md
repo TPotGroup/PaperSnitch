@@ -139,3 +139,51 @@ Schedule `node apps/api/scripts/status.mjs` in the API environment. Keep this co
 | 2 | Check worker health and logs. At least one import has been due for 15 minutes. Inspect the job before retrying it. |
 
 The `--ready` option reports stalled imports without exit code 2. The worker writes a heartbeat after successful work cycles. Docker checks it every 15 seconds. If it is older than six minutes, inspect the database, storage, and worker logs before restarting the worker.
+
+## Import independent research
+
+Set `DATABASE_URL` to the application database and run `pnpm db:migrate`. Run `pnpm import:findings` for the next three findings per source. Select one or more sources by ID to limit a run. Open `/findings` to inspect the results.
+
+| ID | What the importer reads |
+| --- | --- |
+| `audit-science` | [Audit Science](https://audit.science/) lists findings in pages. The importer fetches individual details and linked papers. |
+| `strange-models` | [Strange Models](https://strangemodels.com/cancer/) pairs the papers in each gallery comparison. It uses the source citation as the paper label. |
+| `blacklight` | [Blacklight](https://blacklight.science/posts/papers-report-rng-data/) lists papers in its random number analysis. The importer links each DOI to the reproduction instructions when available. |
+| `duped` | [Duped](https://rtrd.dev/duped/) publishes a data file with image comparisons. The importer keeps the source category and links to the figure. |
+
+```sh
+pnpm import:findings audit-science
+pnpm import:findings --snapshots strange-models blacklight duped
+pnpm import:findings --refresh
+```
+
+Use `--snapshots` for a complete import of the three single-file sources. Each download has an 8 MiB limit and each export can contain up to 10,000 findings. This can queue thousands of paper imports. Audit Science always reads one page per run. The original `node packages/db/scripts/import-audit-science.mjs` command still works.
+
+Use `--refresh` to check the three oldest checks per source. Missing records and HTTP 404 responses do not imply withdrawal. An explicit HTTP 410 from the Audit Science detail endpoint marks a withdrawal. The importer stores progress and revisions in PostgreSQL and queues missing papers by PMC ID or DOI. A failed source sets a nonzero exit code and other sources continue.
+
+With `PAPERSNITCH_PROVISION=1`, the worker runs `pnpm import:findings --scheduled` every 15 minutes. It reads one Audit Science page and checks each single-file source once a day. Each run queues up to 20 missing papers and respects the managed backlog limit of 200 jobs. Manual snapshots bypass this limit. Disable provisioning to stop the automated sources and managed searches. Existing jobs continue. The importer locks each origin, spaces requests 1.5 seconds apart and saves a cooldown after HTTP 429 or a server error.
+
+### Add an independent research source
+
+Use a source adapter under [finding-sources](packages/db/scripts/finding-sources/). The adapter sets its stable ID, source name, methodology URL and HTTPS origin. It lists three stable record IDs at a time with `list(page, limit, read)`. Its `get(id, read)` method translates each record to the common finding format. Return `null` only when the source explicitly marks that record withdrawn. The shared importer handles limits, identity matching, revisions, paper import jobs and publication in the index. Keep credentials and arbitrary URLs out of adapters. Prefer supported feeds or exports over page parsing.
+
+For a source without an automated feed, contributors can submit a reviewed JSON manifest. Run `node packages/db/scripts/import-finding-manifest.mjs path/to/source.json` against the review database. Run it again for the next batch, or add `--refresh` to check previously imported records. Set `withdrawn` explicitly when a record is withdrawn. Use the source’s existing finding URLs and include DOI, PMC ID, or PMID where one is known.
+
+```json
+{
+  "id": "example-review-lab",
+  "name": "Example Review Lab",
+  "methodology": "https://example.org/methodology",
+  "findings": [
+    {
+      "id": "check-12",
+      "url": "https://example.org/reviews/check-12",
+      "title": "Independent review of a published result",
+      "publishedAt": "2026-12-01T12:00:00Z",
+      "papers": [{ "title": "Example paper", "doi": "10.1234/example" }]
+    }
+  ]
+}
+```
+
+An arXiv preprint or a Science article can be a paper cited by a finding. Add a feed adapter when the source supplies a collection of independent checks that the index can reuse and attribute.

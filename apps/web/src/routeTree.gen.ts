@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root.tsx'
 import { Route as IndexRouteImport } from './routes/index.tsx'
 import { Route as AgentsRouteImport } from './routes/agents.tsx'
 import { Route as AnalyticsRouteImport } from './routes/analytics.tsx'
+import { Route as FindingsRouteImport } from './routes/findings.tsx'
 import { Route as FollowingRouteImport } from './routes/following.tsx'
 import { Route as ImportsRouteImport } from './routes/imports.tsx'
 import { Route as InvestigationsRouteImport } from './routes/investigations.tsx'
@@ -36,6 +37,11 @@ const AgentsRoute = AgentsRouteImport.update({
 const AnalyticsRoute = AnalyticsRouteImport.update({
   id: '/analytics',
   path: '/analytics',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FindingsRoute = FindingsRouteImport.update({
+  id: '/findings',
+  path: '/findings',
   getParentRoute: () => rootRouteImport,
 } as any)
 const FollowingRoute = FollowingRouteImport.update({
@@ -93,6 +99,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/agents': typeof AgentsRoute
   '/analytics': typeof AnalyticsRoute
+  '/findings': typeof FindingsRoute
   '/following': typeof FollowingRoute
   '/imports': typeof ImportsRoute
   '/investigations': typeof InvestigationsRoute
@@ -108,6 +115,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/agents': typeof AgentsRoute
   '/analytics': typeof AnalyticsRoute
+  '/findings': typeof FindingsRoute
   '/following': typeof FollowingRoute
   '/imports': typeof ImportsRoute
   '/investigations': typeof InvestigationsRoute
@@ -124,6 +132,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/agents': typeof AgentsRoute
   '/analytics': typeof AnalyticsRoute
+  '/findings': typeof FindingsRoute
   '/following': typeof FollowingRoute
   '/imports': typeof ImportsRoute
   '/investigations': typeof InvestigationsRoute
@@ -141,6 +150,7 @@ export interface FileRouteTypes {
     | '/'
     | '/agents'
     | '/analytics'
+    | '/findings'
     | '/following'
     | '/imports'
     | '/investigations'
@@ -156,6 +166,7 @@ export interface FileRouteTypes {
     | '/'
     | '/agents'
     | '/analytics'
+    | '/findings'
     | '/following'
     | '/imports'
     | '/investigations'
@@ -171,6 +182,7 @@ export interface FileRouteTypes {
     | '/'
     | '/agents'
     | '/analytics'
+    | '/findings'
     | '/following'
     | '/imports'
     | '/investigations'
@@ -187,6 +199,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AgentsRoute: typeof AgentsRoute
   AnalyticsRoute: typeof AnalyticsRoute
+  FindingsRoute: typeof FindingsRoute
   FollowingRoute: typeof FollowingRoute
   ImportsRoute: typeof ImportsRoute
   InvestigationsRoute: typeof InvestigationsRoute
@@ -220,6 +233,13 @@ declare module '@tanstack/react-router' {
       path: '/analytics'
       fullPath: '/analytics'
       preLoaderRoute: typeof AnalyticsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/findings': {
+      id: '/findings'
+      path: '/findings'
+      fullPath: '/findings'
+      preLoaderRoute: typeof FindingsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/following': {
@@ -299,6 +319,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AgentsRoute: AgentsRoute,
   AnalyticsRoute: AnalyticsRoute,
+  FindingsRoute: FindingsRoute,
   FollowingRoute: FollowingRoute,
   ImportsRoute: ImportsRoute,
   InvestigationsRoute: InvestigationsRoute,

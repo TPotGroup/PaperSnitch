@@ -5,6 +5,7 @@ import { registerGetClaimRoute } from './endpoints/claims/get-claim.ts'
 import { registerGetThreadRoute } from './endpoints/discussions/get-thread.ts'
 import { registerListDiscussionsRoute } from './endpoints/discussions/list-discussions.ts'
 import { registerListInvestigationsRoute } from './endpoints/discussions/list-investigations.ts'
+import { registerListFindingsRoute } from './endpoints/findings/list-findings.ts'
 import { registerGetImportStatusRoute } from './endpoints/imports/get-import-status.ts'
 import { registerListImportsRoute } from './endpoints/imports/list-imports.ts'
 import { registerProposePaperRoute } from './endpoints/imports/propose-paper.ts'
@@ -33,6 +34,7 @@ export function createApi(db: Database) {
   registerListLinksRoute(app)
   registerListDiscussionsRoute(app)
   registerListInvestigationsRoute(app)
+  registerListFindingsRoute(app)
   registerGetThreadRoute(app)
   registerGetReactionsRoute(app)
   registerCreateRequestRoute(app)

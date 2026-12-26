@@ -6,6 +6,7 @@ const views = [
   ['claims', 'Claim impact', '/investigations'],
   ['discussions', 'Discussions', '/investigations?view=discussions'],
   ['questions', 'Research questions', '/questions'],
+  ['findings', 'Independent research', '/findings'],
 ] as const
 
 export function InvestigationsHeader({

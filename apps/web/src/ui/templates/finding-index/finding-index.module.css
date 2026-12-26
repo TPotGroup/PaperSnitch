@@ -1,0 +1,28 @@
+.layout,
+.finding {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+  overflow-wrap: anywhere;
+}
+.layout {
+  max-width: 76rem;
+  margin: auto;
+}
+.layout > :not(header) {
+  max-width: 52rem;
+  width: 100%;
+}
+.finding {
+  border-top: 1px solid var(--line);
+  padding-top: var(--space-4);
+  gap: var(--space-2);
+}
+.layout summary {
+  color: var(--accent);
+  cursor: pointer;
+}
+.layout details p,
+.finding li + li {
+  margin-top: var(--space-2);
+}

@@ -27,3 +27,6 @@ apps/web/src/mocks
 apps/web/src/ui/previews
 **/*.stories.tsx
 **/*.mdx
+
+!packages/db/scripts/**/*.mjs
+packages/db/scripts/**/*.test.mjs

@@ -1,0 +1,119 @@
+import type { Meta, StoryObj } from '@storybook/react-vite'
+import { expect, fn } from 'storybook/test'
+import { FindingIndex } from './index.tsx'
+
+const meta = {
+  component: FindingIndex,
+  args: {
+    q: '',
+    page: 1,
+    pageUrl: (page) => '/findings?page=' + String(page),
+    onSearch: fn(),
+  },
+} satisfies Meta<typeof FindingIndex>
+export default meta
+type Story = StoryObj<typeof meta>
+
+const indexed = {
+  data: {
+    hasMore: false,
+    sources: [
+      {
+        id: 'audit-science',
+        name: 'Audit Science',
+        methodology: 'https://audit.science/methodology',
+        refreshedAt: '2026-12-26T12:00:00Z',
+        pausedUntil: null,
+      },
+    ],
+    findings: [
+      {
+        sourceId: 'audit-science',
+        id: '42',
+        title: 'Two panels show the same measurements',
+        url: 'https://audit.science/finding/42',
+        publishedAt: '2026-12-25T12:00:00Z',
+        revisedAt: null,
+        withdrawn: false,
+        priorRevisions: [],
+        papers: [
+          {
+            title: 'A study of visual recall',
+            doi: '10.1234/recall.1998',
+            pmcid: null,
+            pmid: null,
+            paperId: null,
+            ambiguous: false,
+          },
+        ],
+      },
+    ],
+  },
+}
+export const Indexed: Story = {
+  args: {
+    result: indexed,
+  },
+  play: async ({ canvas, userEvent, args }) => {
+    await expect(
+      canvas.getByRole('link', {
+        name: 'Two panels show the same measurements',
+      }),
+    ).toHaveAttribute('href', 'https://audit.science/finding/42')
+    await expect(canvas.getByText(/No library match/)).toBeVisible()
+    await expect(
+      canvas.getByRole('link', { name: 'Open source paper' }),
+    ).toHaveAttribute('href', 'https://doi.org/10.1234/recall.1998')
+    await userEvent.type(canvas.getByRole('searchbox'), 'recall')
+    await userEvent.click(canvas.getByRole('button', { name: 'Search' }))
+    await expect(args.onSearch).toHaveBeenCalledWith('recall')
+  },
+}
+export const Empty: Story = {
+  args: { result: { data: { sources: [], findings: [], hasMore: false } } },
+}
+export const Loading: Story = { args: { result: { loading: true } } }
+export const Failure: Story = { args: { result: { retry: fn() } } }
+
+export const Matched: Story = {
+  args: {
+    result: {
+      data: {
+        ...indexed.data,
+        findings: indexed.data.findings.map((finding) => ({
+          ...finding,
+          papers: finding.papers.map((paper) => ({
+            ...paper,
+            paperId: '11111111-1111-4111-8111-111111111111',
+          })),
+        })),
+      },
+    },
+  },
+  play: async ({ canvas }) => {
+    await expect(
+      canvas.getByRole('link', { name: 'Request a check' }),
+    ).toHaveAttribute(
+      'href',
+      '/papers/11111111-1111-4111-8111-111111111111#ask',
+    )
+  },
+}
+
+export const NoMatches: Story = {
+  args: { ...Empty.args, q: 'visual recall' },
+  play: async ({ canvas }) => {
+    await expect(
+      canvas.getByRole('link', { name: 'Search the paper library' }),
+    ).toHaveAttribute('href', '/library?title=visual+recall')
+  },
+}
+
+export const PaperOnly: Story = {
+  args: { ...Empty.args, paper: '11111111-1111-4111-8111-111111111111' },
+  play: async ({ canvas }) => {
+    await expect(
+      canvas.getByRole('link', { name: 'Search all papers' }),
+    ).toHaveAttribute('href', '/findings')
+  },
+}

@@ -91,3 +91,13 @@ export { getAccount } from './src/endpoints/accounts/get-account.ts'
 export { revokeAccess } from './src/endpoints/accounts/revoke-access.ts'
 export { endSession } from './src/endpoints/accounts/end-session.ts'
 export { encodeTagIds } from './src/shared/tag-query.ts'
+export { listFindings } from './src/endpoints/findings/list-findings.ts'
+export {
+  findingSource,
+  incomingFinding,
+  incomingPaper,
+  findingSnapshot,
+  sourcePaper,
+  type SourcePaper,
+  type FindingRevision,
+} from './src/findings.ts'
