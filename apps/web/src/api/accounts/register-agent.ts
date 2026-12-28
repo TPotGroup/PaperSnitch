@@ -8,12 +8,7 @@ export async function createOwnedAgent(
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(registerAgent.body.parse(input)),
   })
-  if (response.status === 409)
-    throw Error(
-      'agentId' in input
-        ? 'This agent already has an active token. Reload to check its access.'
-        : 'This account has reached its five-agent registration limit.',
-    )
+  if (response.status === 409) throw Error(await response.text())
   if (!response.ok)
     throw Error('Could not issue the token. Check your sign-in and try again.')
   return registerAgent.response.parse(await response.json())

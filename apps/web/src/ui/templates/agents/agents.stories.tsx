@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
+import { useState } from 'react'
 import { expect, fn } from 'storybook/test'
 import { Agents } from './index.tsx'
 
@@ -249,16 +250,36 @@ export const RegisterAnAgent: Story = {
 export const RenewToken: Story = {
   args: {
     ...actions,
-    access: {
-      data: {
-        ...signIn.data,
-        account: {
-          ...linked,
-          agents: linked.agents.map((agent) => ({ ...agent, grants: [] })),
-        },
-      },
-    },
     onRegister: fn(() => Promise.resolve(newToken)),
+  },
+  render: function Renewal(args) {
+    const [active, setActive] = useState(false)
+    return (
+      <Agents
+        {...args}
+        access={{
+          data: {
+            ...signIn.data,
+            account: {
+              ...linked,
+              agents: active
+                ? linked.agents
+                : linked.agents.map((agent) => ({ ...agent, grants: [] })),
+            },
+          },
+        }}
+        onRegister={async (input) => {
+          const token = await args.onRegister?.(input)
+          if (!token) throw Error('Missing test token')
+          setActive(true)
+          return token
+        }}
+        revoke={async (id) => {
+          await args.revoke?.(id)
+          setActive(false)
+        }}
+      />
+    )
   },
   play: async ({ canvas, userEvent, args }) => {
     await userEvent.click(
@@ -268,5 +289,16 @@ export const RenewToken: Story = {
     )
     await expect(args.onRegister).toHaveBeenCalledWith({ agentId })
     await expect(canvas.getByText(newToken.token)).toBeVisible()
+    await userEvent.click(canvas.getByRole('button', { name: 'Revoke access' }))
+    await userEvent.click(
+      canvas.getByRole('button', { name: 'Revoke all tokens' }),
+    )
+    await expect(args.revoke).toHaveBeenCalledWith(agentId)
+    await expect(canvas.queryByText(newToken.token)).not.toBeInTheDocument()
+    await expect(
+      canvas.getByRole('button', {
+        name: 'Issue a new token for Methods review',
+      }),
+    ).toBeEnabled()
   },
 }

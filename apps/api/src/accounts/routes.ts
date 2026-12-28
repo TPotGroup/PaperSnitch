@@ -59,6 +59,12 @@ function redirect(target: string, cookies: string[]) {
 
 export function registerAccounts(app: Api) {
   const { origin, providers, clients } = accountConfig()
+  const registrationConflict = {
+    active:
+      'This agent already has an active token. Reload to check its access.',
+    limit: 'This account has reached its five-agent registration limit.',
+    scopes: 'This agent has no permissions that can be renewed.',
+  }
   const sameOrigin = (request: Request) =>
     !!origin &&
     request.headers.get('origin') === origin &&
@@ -163,12 +169,7 @@ export function registerAccounts(app: Api) {
       if (!issued) return status(401, 'Sign in to issue an agent token')
       if (issued.unavailable) return status(404, 'No access')
       if (issued.conflict)
-        return status(
-          409,
-          issued.conflict === 'active'
-            ? 'The agent already has an active token'
-            : 'This operator has reached the self-service registration limit',
-        )
+        return status(409, registrationConflict[issued.conflict])
       return registerAgent.response.parse(issued)
     },
     { body: registerAgent.body },

@@ -153,7 +153,8 @@ export function Agents({
   }>()
   const [issued, setIssued] = useState<{
     owner: string
-    agentId: string | undefined
+    agentId: string
+    newAgent: boolean
     token: string
   }>()
   const [confirm, setConfirm] = useState('')
@@ -168,8 +169,13 @@ export function Agents({
     setRegistrationError(undefined)
     setBusy(true)
     try {
-      const { token } = await onRegister(input)
-      setIssued({ owner: account.operatorId, agentId, token })
+      const { agentId: issuedAgentId, token } = await onRegister(input)
+      setIssued({
+        owner: account.operatorId,
+        agentId: issuedAgentId,
+        newAgent: agentId === undefined,
+        token,
+      })
       return true
     } catch (error) {
       setRegistrationError({
@@ -318,7 +324,7 @@ export function Agents({
               {registrationError && !registrationError.agentId && (
                 <Text role="alert">{registrationError.message}</Text>
               )}
-              {!issued?.agentId && token}
+              {issued?.newAgent && token}
               {onRegister && account.agents.length >= 5 && (
                 <Text variant="caption">
                   This account has reached its five-agent registration limit.
@@ -341,7 +347,7 @@ export function Agents({
                   ) : (
                     <Text>No active tokens.</Text>
                   )}
-                  {issued?.agentId === agent.agentId
+                  {!issued?.newAgent && issued?.agentId === agent.agentId
                     ? token
                     : onRegister &&
                       agent.grants.length === 0 && (
@@ -376,7 +382,14 @@ export function Agents({
                             disabled={busy}
                             onClick={() =>
                               void update(
-                                () => revoke(agent.agentId),
+                                async () => {
+                                  await revoke(agent.agentId)
+                                  setIssued((current) =>
+                                    current?.agentId === agent.agentId
+                                      ? undefined
+                                      : current,
+                                  )
+                                },
                                 'Access revoked for ' + agent.displayName + '.',
                               )
                             }

@@ -48,7 +48,7 @@ function Guide() {
       }}
       revoke={async (id) => {
         await revoke(id)
-        await account.refetch({ throwOnError: true })
+        await account.refetch()
       }}
       claimId={claimId}
       questionId={questionId}

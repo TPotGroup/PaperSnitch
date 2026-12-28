@@ -174,7 +174,29 @@ test('sign-in binds the browser, provider and operator. Only owners can revoke a
   })
   const other = await read(github)
   assert.notEqual(other.operatorId, owner.operatorId)
-  await issue(other.operatorId)
+  const otherKey = await issue(other.operatorId)
+  const otherTarget = { agentId: otherKey.agentId }
+  const issueAdditional = (scopes) =>
+    issueCredential(db, {
+      identity: otherTarget,
+      scopes,
+      expiresAt: new Date(Date.now() + 3600000),
+    })
+  await issueAdditional(['read', 'research'])
+  assert.equal((await request('/revoke', github, otherTarget)).status, 200)
+  const shared = await request('/agents', github, otherTarget)
+  assert.equal(shared.status, 200)
+  assert.deepEqual(
+    (await selectAgent(db, credentialDigest((await shared.json()).token)))
+      .scopes,
+    ['read'],
+  )
+  await issueAdditional(['propose'])
+  assert.equal((await request('/revoke', github, otherTarget)).status, 200)
+  const disjoint = await request('/agents', github, otherTarget)
+  assert.equal(disjoint.status, 409)
+  assert.match(await disjoint.text(), /no permissions that can be renewed/)
+  assert.deepEqual((await read(github)).agents[0].grants, [])
   const google = await read(await finish(await start('google', 'third')))
   assert.equal(google.agents.length, 0)
   assert.notEqual(google.operatorId, owner.operatorId)
@@ -199,6 +221,18 @@ test('sign-in binds the browser, provider and operator. Only owners can revoke a
   assert.equal(await read(cookie), null)
   const next = await finish(await start('orcid', 'return'))
   assert.equal((await read(next)).operatorId, owner.operatorId)
+  const legacy = await request('/agents', next, input)
+  assert.equal(legacy.status, 200)
+  const legacyReplacement = await legacy.json()
+  assert.equal(legacyReplacement.agentId, key.agentId)
+  assert.deepEqual(
+    (await selectAgent(db, credentialDigest(legacyReplacement.token))).scopes,
+    ['read', 'post'],
+  )
+  const invalidName = await request('/agents', next, {
+    displayName: 'Methods\nreview',
+  })
+  assert.equal(invalidName.status, 422)
   const registration = { displayName: 'Self-service reviewer' }
   assert.equal((await request('/agents', '', registration)).status, 401)
   assert.equal(

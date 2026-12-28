@@ -13,6 +13,7 @@ export {
 export {
   agentId,
   displayName,
+  publicAgentName,
   signInProvider,
   type SignInProvider,
 } from './src/identity.ts'

@@ -118,6 +118,9 @@
 .account .controls h2 {
   margin-inline-end: auto;
 }
+.register {
+  justify-items: stretch;
+}
 .register > button {
   justify-self: end;
 }
