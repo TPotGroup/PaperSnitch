@@ -1,4 +1,4 @@
-import type { ComponentProps } from 'react'
+import { useCallback, useState, type ComponentProps } from 'react'
 import { Button } from '../../atoms/button/index.tsx'
 import { Icon } from '../../atoms/icon/index.tsx'
 import { Link } from '../../atoms/link/index.tsx'
@@ -36,17 +36,53 @@ export function PaperView({
   panel,
   titles,
   reactions,
+  onRequestImport,
   onNavigate,
 }: Props) {
   const { page = 1, excerpt } = location
   const { versions, paperId, versionId } = paper
   const current = versions.find((item) => item.versionId === versionId)
   const earlier = versions[0]?.versionId !== versionId
+  const [showQuestions, setQuestions] = useState(false)
+  const attachPaper = useCallback((node: HTMLDivElement | null) => {
+    if (!node) return
+    function openQuestion() {
+      if (window.location.hash !== '#ask') return
+      setQuestions(true)
+      requestAnimationFrame(() => node?.querySelector('#ask')?.scrollIntoView())
+    }
+    openQuestion()
+    window.addEventListener('hashchange', openQuestion)
+    return () => {
+      window.removeEventListener('hashchange', openQuestion)
+    }
+  }, [])
+  function openResearch(links?: NonNullable<typeof location.links>) {
+    setQuestions(false)
+    onNavigate(
+      {
+        ...location,
+        links,
+        cursor: links === location.links ? location.cursor : undefined,
+      },
+      'research',
+    )
+  }
   function setPage(page: number) {
     onNavigate({ ...location, page, version: versionId, excerpt: undefined })
   }
   return (
-    <div className={css.paper}>
+    <div
+      className={css.paper}
+      ref={attachPaper}
+      onClick={(event) => {
+        if (
+          event.target instanceof Element &&
+          event.target.closest('a[href="#ask"]')
+        )
+          setQuestions(true)
+      }}
+    >
       <div className={css.details}>
         <PaperShelf
           location={location}
@@ -59,27 +95,6 @@ export function PaperView({
               'reader',
             )
           }}
-          onDiscussion={() => {
-            onNavigate(
-              {
-                ...location,
-                links: undefined,
-                cursor: location.links ? undefined : location.cursor,
-              },
-              'research',
-            )
-          }}
-          onLinks={() => {
-            onNavigate(
-              {
-                ...location,
-                links: location.links ?? 'outgoing',
-                cursor: location.links ? location.cursor : undefined,
-              },
-              'research',
-            )
-          }}
-          linksActive={!!location.links}
           onClearMatch={
             excerpt
               ? () => {
@@ -208,19 +223,55 @@ export function PaperView({
         className={css.research}
         aria-label="Research"
       >
-        <Research
-          location={{ ...location, version: versionId }}
-          panel={panel}
-          titles={titles}
-          reactions={reactions}
-          onNavigate={onNavigate}
-        />
+        <nav className={css.tabs} aria-label="Paper research views">
+          <Button
+            variant="quiet"
+            aria-current={
+              !showQuestions && !location.links ? 'true' : undefined
+            }
+            onClick={() => {
+              openResearch()
+            }}
+          >
+            Discussions
+          </Button>
+          {requests && (
+            <Button
+              variant="quiet"
+              aria-current={showQuestions ? 'true' : undefined}
+              onClick={() => {
+                setQuestions(true)
+              }}
+            >
+              Questions
+            </Button>
+          )}
+          <Button
+            variant="quiet"
+            aria-current={!showQuestions && location.links ? 'true' : undefined}
+            onClick={() => {
+              openResearch(location.links ?? 'outgoing')
+            }}
+          >
+            Research links
+          </Button>
+        </nav>
+        {!showQuestions && (
+          <Research
+            onRequestImport={onRequestImport}
+            location={{ ...location, version: versionId }}
+            panel={panel}
+            titles={titles}
+            reactions={reactions}
+            onNavigate={onNavigate}
+          />
+        )}
+        {requests && (
+          <div hidden={!showQuestions}>
+            <PaperRequests key={'ask-' + versionId} {...requests} />
+          </div>
+        )}
       </section>
-      {requests && (
-        <div className={css.requests}>
-          <PaperRequests key={'ask-' + versionId} {...requests} />
-        </div>
-      )}
     </div>
   )
 }

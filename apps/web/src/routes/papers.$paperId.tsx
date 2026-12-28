@@ -10,7 +10,7 @@ import {
   useRelatedTitles,
   useResearch,
 } from '../reader-queries.ts'
-import { usePaperRequests } from '../request-queries.ts'
+import { useAsk, usePaperRequests } from '../request-queries.ts'
 import { savePassage } from '../shortlist.ts'
 import type { Paper } from '../ui/data.ts'
 import { LoadState } from '../ui/molecules/load-state/index.tsx'
@@ -43,6 +43,7 @@ function ReaderPage() {
     queryFn: ({ signal }) => fetchTags(signal),
   })
   const requests = usePaperRequests(paper.data, location)
+  const ask = useAsk()
   const panel = useResearch(location)
   const reactions = useReactions(id, panel)
   const titles = useRelatedTitles(location, panel)
@@ -111,6 +112,13 @@ function ReaderPage() {
         panel={panel}
         reactions={reactions}
         onNavigate={go}
+        onRequestImport={(ref) =>
+          ask.mutateAsync({
+            ref,
+            question:
+              'Can you help import the paper identified by this DOI? Check the import status and look for an eligible PubMed Central copy if needed.',
+          })
+        }
       />
     </div>
   )

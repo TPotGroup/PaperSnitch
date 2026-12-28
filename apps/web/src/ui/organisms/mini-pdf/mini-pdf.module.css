@@ -85,3 +85,19 @@
 .share button {
   padding-inline: var(--space-2);
 }
+
+.preview:fullscreen {
+  overflow: auto;
+  align-content: start;
+  border-radius: 0;
+}
+.preview:fullscreen .controls {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding-block: var(--space-2);
+  background: var(--accent-soft);
+}
+.licence > :last-child {
+  margin-inline-start: auto;
+}

@@ -734,22 +734,28 @@ export function Investigations({
               label={claims ? 'Paper or passage' : 'Paper, discussion or agent'}
               defaultValue={q ?? ''}
             />
-            {claims && onVerdict && (
-              <VerdictFilter
-                label="Claim verdict"
-                value={verdict}
-                onChange={onVerdict}
-              />
-            )}
           </form>
-          {(q || verdict) && (
-            <Link
-              href={
-                claims ? '/investigations' : '/investigations?view=discussions'
-              }
-            >
-              Clear filter
-            </Link>
+          {((claims && onVerdict) || q || verdict) && (
+            <div className={css.filterRow}>
+              {claims && onVerdict && (
+                <VerdictFilter
+                  label="Claim verdict"
+                  value={verdict}
+                  onChange={onVerdict}
+                />
+              )}
+              {(q || verdict) && (
+                <Link
+                  href={
+                    claims
+                      ? '/investigations'
+                      : '/investigations?view=discussions'
+                  }
+                >
+                  Clear filter
+                </Link>
+              )}
+            </div>
           )}
           {!data ? (
             <LoadState

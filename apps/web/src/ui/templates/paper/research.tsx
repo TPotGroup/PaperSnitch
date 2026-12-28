@@ -19,11 +19,13 @@ export type ResearchProps = {
   panel: Panel
   titles: Record<string, string>
   reactions: Reactions
+  onRequestImport?: ((ref: string) => Promise<unknown>) | undefined
   onNavigate: Navigate
 }
 export function Research({
   location,
   panel,
+  onRequestImport,
   onNavigate,
   titles,
   reactions,
@@ -118,6 +120,7 @@ export function Research({
     <>
       {panel.kind === 'links' ? (
         <ResearchLinks
+          onRequestImport={onRequestImport}
           relationships={panel.relationships}
           location={location}
           titles={titles}

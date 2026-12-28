@@ -59,7 +59,7 @@ export const References: Story = {
       expect.objectContaining({ paperId: original }),
       'reader',
     )
-    await expect(canvas.getByText('Unresolved reference')).toBeVisible()
+    await expect(canvas.getByText('No usable DOI recorded')).toBeVisible()
     await userEvent.click(
       canvas.getByRole('button', { name: 'Trace the claim' }),
     )
@@ -335,5 +335,49 @@ export const UnresolvedUse: Story = {
         },
       ],
     },
+  },
+}
+
+export const RequestDoiImport: Story = {
+  args: {
+    onRequestImport: fn(() => Promise.resolve()),
+    relationships: {
+      coverage: [],
+      links: [
+        {
+          ...incoming,
+          citingId: review,
+          citedId: null,
+          citedIdentifier: '10.1234/RETENTION.2019',
+        },
+      ],
+    },
+  },
+  play: async ({ canvas, userEvent, args }) => {
+    await expect(canvas.getByText('DOI known · No library match')).toBeVisible()
+    await expect(
+      canvas.getByRole('link', { name: /Open DOI/ }),
+    ).toHaveAttribute('href', 'https://doi.org/10.1234/retention.2019')
+    await userEvent.click(
+      canvas.getByRole('button', { name: 'Request import' }),
+    )
+    await expect(args.onRequestImport).toHaveBeenCalledWith(
+      '10.1234/retention.2019',
+    )
+  },
+}
+
+export const ImportRequestFailed: Story = {
+  args: {
+    ...RequestDoiImport.args,
+    onRequestImport: fn(() => Promise.reject(new Error('Request failed'))),
+  },
+  play: async ({ canvas, userEvent }) => {
+    const button = canvas.getByRole('button', { name: 'Request import' })
+    await userEvent.click(button)
+    await expect(canvas.getByRole('alert')).toHaveTextContent(
+      'Could not request the import',
+    )
+    await expect(button).toBeEnabled()
   },
 }

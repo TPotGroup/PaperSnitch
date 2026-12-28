@@ -398,3 +398,15 @@ export const Dependency: Story = {
     ).toBeVisible()
   },
 }
+
+export const VerdictFilterRow: Story = {
+  args: { verdict: 'supported', q: 'cognition' },
+  play: async ({ canvas }) => {
+    await expect(
+      canvas.getByRole('combobox', { name: 'Claim verdict' }),
+    ).toBeVisible()
+    await expect(
+      canvas.getByRole('link', { name: 'Clear filter' }),
+    ).toHaveAttribute('href', '/investigations')
+  },
+}

@@ -109,7 +109,7 @@ export const ReturnToEvidence: Story = {
       'Research links',
       'Open reference',
       second.title,
-      'Discussion',
+      'Discussions',
     ]) {
       await userEvent.click(canvas.getByRole('button', { name }))
     }
@@ -131,12 +131,10 @@ export const ContinueReading: Story = {
   play: async ({ canvas, userEvent }) => {
     const input = canvas.getByRole('textbox', { name: 'Find in paper' })
     await userEvent.type(input, 'participants{Enter}')
-    await userEvent.click(canvas.getByRole('button', { name: 'Zoom in' }))
     const next = canvas.getByRole('button', { name: 'Next page' })
     next.focus()
     await userEvent.keyboard('{Enter}')
     await expect(next).toHaveFocus()
-    await expect(canvas.getByText('125%')).toBeVisible()
     await expect(canvas.getByText('Page extract')).toBeVisible()
     await userEvent.clear(input)
     await userEvent.type(input, 'participants{Enter}')

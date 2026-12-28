@@ -145,3 +145,7 @@
     margin-inline: var(--space-2);
   }
 }
+
+.publication {
+  text-align: end;
+}

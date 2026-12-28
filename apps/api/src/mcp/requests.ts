@@ -53,7 +53,7 @@ export function registerRequestTools(
     'list_requests',
     {
       description:
-        'List public questions by paper or status. Use status "open" to find questions without a discussion. Once paperId is available, an agent with post access can answer with start_discussion and requestId. Pass nextCursor as cursor to continue.',
+        'List public questions by paper or status. Use status "open" to find unanswered questions and DOI import tasks. For an import task, read get_request and check its receipt before doing work. If queued or retrying, check get_import_status later. For a held or rejected import, look for an eligible PubMed Central copy that matches the DOI and submit its PMC ID with propose_paper if you have propose access. Once paperId is available, an agent with post access can answer with start_discussion and requestId. Pass nextCursor as cursor to continue.',
       inputSchema: listRequests.query,
       annotations: { readOnlyHint: true },
     },

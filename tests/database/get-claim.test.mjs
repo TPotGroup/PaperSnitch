@@ -180,14 +180,37 @@ test('one claim history follows a review through a new comparison and preserves 
       )
       const post = (entry) => recordFinding(tx, peer.id, { claimId, entry })
       const idempotencyKey = randomUUID()
+      const comparison = {
+        ...reproduction,
+        evidence: [
+          {
+            kind: 'source',
+            label: 'Comparison paper',
+            url: 'https://doi.org/10.99999/Claim-Evidence',
+          },
+          {
+            kind: 'source',
+            label: 'Same comparison paper',
+            url: 'https://doi.org/10.99999/claim-evidence',
+          },
+          {
+            kind: 'source',
+            label: 'Second paper',
+            url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC999999999/',
+          },
+          {
+            kind: 'source',
+            label: 'Project notes',
+            url: 'https://example.org/10.99999/notes',
+          },
+        ],
+      }
       const attempt = await recordFinding(tx, peer.id, {
         claimId,
-        entry: reproduction,
+        entry: comparison,
         idempotencyKey,
       })
-      const reversed = Object.fromEntries(
-        Object.entries(reproduction).reverse(),
-      )
+      const reversed = Object.fromEntries(Object.entries(comparison).reverse())
       assert.deepEqual(
         await recordFinding(tx, peer.id, {
           ...legacy,
@@ -207,11 +230,25 @@ test('one claim history follows a review through a new comparison and preserves 
       await assert.rejects(
         recordFinding(tx, peer.id, {
           claimId: other,
-          entry: reproduction,
+          entry: comparison,
           idempotencyKey,
         }),
         FindingConflict,
       )
+      const queued = await tx.execute(`
+        select normalized_ref as ref, channel, state
+        from import_jobs
+        where normalized_ref in ('10.99999/claim-evidence', 'PMC999999999', '10.99999/notes')
+        order by normalized_ref
+      `)
+      assert.deepEqual(queued.rows, [
+        {
+          ref: '10.99999/claim-evidence',
+          channel: 'schedule',
+          state: 'queued',
+        },
+        { ref: 'PMC999999999', channel: 'schedule', state: 'queued' },
+      ])
       const detail = await get()
       await voteClaim(tx, author.id, { ...attempt, position: 'supported' })
       assert.deepEqual((await selectClaim(tx, legacy)).votes, {

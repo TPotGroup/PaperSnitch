@@ -1,5 +1,8 @@
+import { reference } from '@papersnitch/contracts'
+import { useState } from 'react'
 import { Button } from '../../atoms/button/index.tsx'
 import { Icon } from '../../atoms/icon/index.tsx'
+import { Link as Anchor } from '../../atoms/link/index.tsx'
 import { Text } from '../../atoms/text/index.tsx'
 import type { Link } from '../../data.ts'
 import type { Relationships } from '../../reader.ts'
@@ -7,6 +10,7 @@ import css from './research-links.module.css'
 
 type Citation = Extract<Link, { kind: 'citation' }>
 type Props = {
+  onRequestImport?: ((ref: string) => Promise<unknown>) | undefined
   relationships: Relationships
   incoming: boolean
   titles: Record<string, string>
@@ -42,7 +46,22 @@ export function Citations({
   titles,
   reason,
   follow,
+  onRequestImport,
 }: Props) {
+  const [pending, setPending] = useState<string>()
+  const [failed, setFailed] = useState<string>()
+  async function requestImport(ref: string) {
+    if (!onRequestImport || pending) return
+    setFailed(undefined)
+    setPending(ref)
+    try {
+      await onRequestImport(ref)
+    } catch {
+      setFailed(ref)
+    } finally {
+      setPending(undefined)
+    }
+  }
   const citations = links.filter((item) => item.kind === 'citation')
   if (!citations.length)
     return <Text variant="caption">No citation records on this page.</Text>
@@ -52,6 +71,8 @@ export function Citations({
   return Array.from(records, ([id, entries], index) => {
     const first = entries[0]
     if (!first) return null
+    const ref = reference.safeParse(first.citedIdentifier).data
+    const doi = ref?.startsWith('10.') ? ref : undefined
     const paper = groups?.papers.find((item) => item.paperId === id)
     const unavailable = reason(id)
     const versions = [
@@ -72,8 +93,29 @@ export function Citations({
         <Text variant="caption">Result {(groups?.first ?? 1) + index}</Text>
         {!incoming && !first.citedId ? (
           <>
-            <Text variant="label">Unresolved reference</Text>
+            <Text variant="label">
+              {doi ? 'DOI known · No library match' : 'No usable DOI recorded'}
+            </Text>
             {sourceRecord(first)}
+            {doi && (
+              <div className={css.referenceActions}>
+                <Anchor href={'https://doi.org/' + encodeURI(doi)} newTab>
+                  Open DOI
+                </Anchor>
+                {onRequestImport && (
+                  <Button
+                    variant="secondary"
+                    disabled={!!pending}
+                    onClick={() => void requestImport(doi)}
+                  >
+                    {pending === doi ? 'Requesting…' : 'Request import'}
+                  </Button>
+                )}
+              </div>
+            )}
+            {doi && failed === doi && (
+              <Text role="alert">Could not request the import. Try again.</Text>
+            )}
           </>
         ) : (
           <>

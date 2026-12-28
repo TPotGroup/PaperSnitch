@@ -76,17 +76,17 @@ export const Unavailable: Story = {
   },
 }
 
-export const ZoomAndRead: Story = {
+export const FullscreenAndRead: Story = {
   args: { previewUrl, page: 5 },
   play: async ({ canvas, userEvent }) => {
-    await userEvent.click(canvas.getByRole('button', { name: 'Zoom in' }))
-    await expect(canvas.getByText('125%')).toBeVisible()
+    await expect(
+      canvas.getByRole('button', { name: 'Fullscreen' }),
+    ).toBeEnabled()
     await userEvent.click(canvas.getByRole('button', { name: 'Show text' }))
     await expect(canvas.getByText(/Figure 1\. Participant flow/)).toBeVisible()
-    await userEvent.click(canvas.getByRole('button', { name: 'Zoom out' }))
     await expect(
-      canvas.getByRole('button', { name: 'Zoom out' }),
-    ).toBeDisabled()
+      canvas.getAllByRole('link', { name: /Search PubMed for/ })[0],
+    ).toBeVisible()
   },
 }
 export const Passage: Story = {

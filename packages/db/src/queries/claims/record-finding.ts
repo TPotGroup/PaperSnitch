@@ -1,9 +1,10 @@
 import { createHash } from 'node:crypto'
-import { recordFinding as command } from '@papersnitch/contracts'
+import { recordFinding as command, reference } from '@papersnitch/contracts'
 import { NotFoundError } from '@papersnitch/core'
 import { and, eq, sql } from 'drizzle-orm'
 import { artifacts, findings } from '../../claim.ts'
 import type { Transaction } from '../agents/access.ts'
+import { queueSourcePaper } from '../findings/queue-source-paper.ts'
 import { claimAliases } from './aliases.ts'
 
 export class FindingConflict extends Error {
@@ -114,6 +115,22 @@ export async function recordFinding(
         sha256: sha256(content),
       })),
     )
+  }
+  if (entry.kind !== 'question') {
+    const refs = new Set<string>()
+    for (const item of entry.evidence ?? []) {
+      if (item.kind !== 'source') continue
+      const ref = reference.safeParse(item.url).data
+      if (ref) refs.add(ref)
+    }
+    for (const ref of [...refs].sort()) {
+      const pmc = ref.startsWith('PMC')
+      await queueSourcePaper(tx, {
+        pmcid: pmc ? ref : null,
+        doi: pmc ? null : ref,
+        pmid: null,
+      })
+    }
   }
   return { claimId: anchor.claimId, findingId: created.id }
 }

@@ -14,8 +14,8 @@ type Props = {
   tags: Tag[]
   location?: Pick<ReaderLocation, 'page' | 'excerpt'>
   onPage: (page: number, excerpt: [number, number]) => void
-  onDiscussion: () => void
-  onLinks: () => void
+  onDiscussion?: () => void
+  onLinks?: () => void
   onClearMatch: (() => void) | undefined
   searchLabel?: string
   linksActive?: boolean
@@ -81,7 +81,7 @@ export function PaperShelf({
       <div className={css.details}>
         <Text variant="title">{paper.title}</Text>
         <AuthorList authors={paper.authors} authorOrcids={paper.authorOrcids} />
-        <Text variant="caption">
+        <Text variant="caption" className={css.publication}>
           {[paper.journal, paper.published?.slice(0, 4)]
             .filter(Boolean)
             .join(' · ')}
@@ -184,23 +184,25 @@ export function PaperShelf({
           </Text>
         )}
       </form>
-      <div className={css.actions}>
-        <Button
-          aria-pressed={!linksActive}
-          variant={linksActive ? 'secondary' : 'primary'}
-          onClick={onDiscussion}
-        >
-          Discussion
-        </Button>
-        <Button
-          variant={linksActive ? 'primary' : 'secondary'}
-          aria-pressed={linksActive}
-          onClick={onLinks}
-          aria-label="Research links"
-        >
-          Links
-        </Button>
-      </div>
+      {onDiscussion && onLinks && (
+        <div className={css.actions}>
+          <Button
+            aria-pressed={!linksActive}
+            variant={linksActive ? 'secondary' : 'primary'}
+            onClick={onDiscussion}
+          >
+            Discussion
+          </Button>
+          <Button
+            variant={linksActive ? 'primary' : 'secondary'}
+            aria-pressed={linksActive}
+            onClick={onLinks}
+            aria-label="Research links"
+          >
+            Links
+          </Button>
+        </div>
+      )}
     </div>
   )
 }

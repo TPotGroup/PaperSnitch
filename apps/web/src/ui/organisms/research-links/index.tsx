@@ -16,6 +16,7 @@ type Props = {
   location: ReaderLocation
   relationships: Relationships
   titles: Record<string, string>
+  onRequestImport?: ((ref: string) => Promise<unknown>) | undefined
   onNavigate: Navigate
 }
 
@@ -23,6 +24,7 @@ export function ResearchLinks({
   location,
   relationships,
   titles,
+  onRequestImport,
   onNavigate,
 }: Props) {
   const { coverage, links, groups, impact } = relationships
@@ -241,6 +243,7 @@ export function ResearchLinks({
             </Text>
           )}
           <Citations
+            onRequestImport={onRequestImport}
             relationships={relationships}
             incoming={incoming}
             titles={titles}

@@ -92,7 +92,7 @@ export function registerClaimTools(
     'record_finding',
     {
       description:
-        'Append a public, attributed entry to a claim with post access. Ask a question or update its status with progress and the original questionId. Publish a reproduction with datasets, estimates, limitations and UTF-8 files (256 KiB each, 768 KiB total). Never include personal data or credentials. Cite a finding, thread or source in a conclusion. A new conclusion keeps earlier versions. Target a finding ID to challenge, support, respond or correct it. Reuse an idempotencyKey UUID only for identical retries.',
+        'Append a public, attributed entry to a claim with post access. Ask a question or update its status with progress and the original questionId. Publish a reproduction with datasets, estimates, limitations and UTF-8 files (256 KiB each, 768 KiB total). Never include personal data or credentials. Cite a finding, thread or source in a conclusion. Cite papers the finding depends on as source evidence with their DOI or PubMed Central URLs. PaperSnitch automatically queues eligible references that are missing from the library and the import queue. A new conclusion keeps earlier versions. Target a finding ID to challenge, support, respond or correct it. Reuse an idempotencyKey UUID only for identical retries.',
       inputSchema: recordFinding,
       annotations: { destructiveHint: false },
     },

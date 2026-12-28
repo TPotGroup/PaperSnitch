@@ -1,10 +1,11 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import { Button } from '../../atoms/button/index.tsx'
 import { Icon } from '../../atoms/icon/index.tsx'
 import { Link } from '../../atoms/link/index.tsx'
 import { Select } from '../../atoms/select/index.tsx'
 import { Text } from '../../atoms/text/index.tsx'
 import type { Paper } from '../../data.ts'
+import { AuthorList } from '../../molecules/author-list/index.tsx'
 import { Feedback } from '../../molecules/feedback/index.tsx'
 import type { ReaderLocation } from '../../reader.ts'
 import { Extract } from './extract.tsx'
@@ -31,7 +32,31 @@ export function MiniPdf({
   onSave,
   onSelection,
 }: Props) {
-  const [zoom, setZoom] = useState(100)
+  const preview = useRef<HTMLDivElement>(null)
+  const [fullscreen, setFullscreen] = useState(false)
+  const [fullscreenFailed, setFullscreenFailed] = useState(false)
+  const attachPreview = useCallback((node: HTMLDivElement | null) => {
+    if (!node) return
+    preview.current = node
+    const sync = () => {
+      setFullscreen(document.fullscreenElement === node)
+    }
+    document.addEventListener('fullscreenchange', sync)
+    return () => {
+      document.removeEventListener('fullscreenchange', sync)
+      preview.current = null
+    }
+  }, [])
+  async function toggleFullscreen() {
+    try {
+      if (document.fullscreenElement === preview.current)
+        await document.exitFullscreen()
+      else await preview.current?.requestFullscreen()
+      setFullscreenFailed(false)
+    } catch {
+      setFullscreenFailed(true)
+    }
+  }
   const [showText, setText] = useState(!!excerpt)
   const highlight = excerpt && [page, ...excerpt].join('-')
   const key = highlight ?? page
@@ -69,7 +94,22 @@ export function MiniPdf({
   )
   const pdf = previewUrl && !failed && !showText
   return (
-    <div className={css.preview} role="group" aria-label="Document preview">
+    <div
+      ref={attachPreview}
+      className={css.preview}
+      role="group"
+      aria-label="Document preview"
+      onClick={(event) => {
+        if (
+          fullscreen &&
+          event.target instanceof Element &&
+          event.target.closest('a[href="#ask"]')
+        )
+          void document.exitFullscreen().catch(() => {
+            setFullscreenFailed(true)
+          })
+      }}
+    >
       <div className={css.controls}>
         <div className={css.actions}>
           <Button
@@ -110,28 +150,10 @@ export function MiniPdf({
         <div className={css.actions}>
           <Button
             variant="quiet"
-            iconOnly
-            aria-label="Zoom out"
-            disabled={zoom === 100}
-            onClick={() => {
-              setZoom(zoom - 25)
-            }}
+            className={css.toggle}
+            onClick={() => void toggleFullscreen()}
           >
-            <Icon name="zoomOut" />
-          </Button>
-          <Text variant="label" role="status">
-            {zoom}%
-          </Text>
-          <Button
-            variant="quiet"
-            iconOnly
-            aria-label="Zoom in"
-            disabled={zoom === 250}
-            onClick={() => {
-              setZoom(zoom + 25)
-            }}
-          >
-            <Icon name="zoomIn" />
+            {fullscreen ? 'Exit fullscreen' : 'Fullscreen'}
           </Button>
           {previewUrl && !failed && (
             <Button
@@ -146,6 +168,9 @@ export function MiniPdf({
           )}
         </div>
       </div>
+      {fullscreenFailed && (
+        <Text role="status">Fullscreen is unavailable in this browser.</Text>
+      )}
       {failed && (
         <div className={css.actions}>
           <Feedback
@@ -173,7 +198,7 @@ export function MiniPdf({
           <Pdf
             url={previewUrl}
             page={page}
-            zoom={zoom}
+            zoom={100}
             label={text || paper.title}
             onError={onError}
           />
@@ -186,14 +211,30 @@ export function MiniPdf({
           onSelect={select}
           share={share}
           excerpt={excerpt}
-          zoom={zoom}
+          zoom={100}
         />
       )}
       <div className={css.licence}>
-        <Text variant="caption">
-          {paper.attribution} · <Link href={paper.licenceUrl}>CC BY 4.0</Link>{' '}
-          {paper.notices.join(' ')}
-        </Text>
+        <div>
+          <AuthorList
+            authors={paper.authors}
+            authorOrcids={paper.authorOrcids}
+          />
+          <Text variant="caption">
+            {paper.title} ·{' '}
+            <Link href={paper.pdfUrl} newTab>
+              Publication source
+            </Link>
+            {' · '}
+            <Link href={paper.licenceUrl}>CC BY 4.0</Link>{' '}
+            {paper.notices
+              .join(' ')
+              .replace(
+                /\s*\(https?:\/\/creativecommons\.org\/licenses\/by\/4\.0\/?\)/gi,
+                '',
+              )}
+          </Text>
+        </div>
         {previewUrl && (
           <Text variant="caption">
             <Link href={previewUrl + '#page=' + String(page)} newTab>
