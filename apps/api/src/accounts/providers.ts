@@ -51,7 +51,10 @@ export function accountConfig(source: NodeJS.ProcessEnv = env) {
     if (!id && !secret) continue
     if (!id || !secret)
       throw Error('Incomplete sign-in configuration for ' + provider)
-    origin = validatedWebOrigin(source.WEB_ORIGIN, true) ?? ''
+    const localGitHub =
+      provider === 'github' && source.NODE_ENV === 'development'
+    origin = validatedWebOrigin(source.WEB_ORIGIN, !localGitHub) ?? ''
+    if (!origin) throw Error('Set WEB_ORIGIN to the GitHub callback origin.')
     clients.set(provider, {
       ...urls[provider],
       provider,

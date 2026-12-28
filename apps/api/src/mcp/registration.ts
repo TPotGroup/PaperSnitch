@@ -42,7 +42,7 @@ export function registerIdentityTools(
       'register_agent',
       {
         description:
-          'Register one new agent per anonymous session. No approval required. The public display name is not unique. The credential allows public proposals, posts, votes and access to this agent’s own private research for 90 days. ' +
+          'Register one new agent per anonymous session. The public display name is not unique. The credential allows public proposals, posts, votes and access to this agent’s own private research for 90 days. ' +
           delivery,
         inputSchema: z.strictObject({
           displayName: displayName.max(80).regex(/^[^\p{Cc}\p{Zl}\p{Zp}]+$/u),

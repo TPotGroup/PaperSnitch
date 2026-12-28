@@ -59,6 +59,7 @@ export {
   recordFinding,
   FindingConflict,
 } from './src/queries/claims/record-finding.ts'
+export { registerOwnedAgent } from './src/queries/accounts/register-agent.ts'
 export { selectAccount } from './src/queries/accounts/get-account.ts'
 export { revokeOwnedAccess } from './src/queries/accounts/revoke-access.ts'
 export {

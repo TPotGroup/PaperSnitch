@@ -111,3 +111,13 @@
   padding-top: var(--space-3);
   border-top: 1px solid var(--line);
 }
+.account .controls {
+  width: 100%;
+  justify-content: end;
+}
+.account .controls h2 {
+  margin-inline-end: auto;
+}
+.register > button {
+  justify-self: end;
+}

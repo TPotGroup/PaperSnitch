@@ -13,6 +13,8 @@ import { homedir } from 'node:os'
 import { join, resolve } from 'node:path'
 import process, { argv, env } from 'node:process'
 import { setTimeout } from 'node:timers/promises'
+import { URL } from 'node:url'
+import { parseEnv } from 'node:util'
 
 process.umask(0o077)
 const home = resolve(
@@ -77,6 +79,16 @@ async function close(child) {
 }
 
 async function start() {
+  const envFile = new URL('../.env', import.meta.url)
+  const local = existsSync(envFile)
+    ? parseEnv(readFileSync(envFile, 'utf8'))
+    : {}
+  const webPort = env.WEB_PORT ?? local.WEB_PORT ?? '3100'
+  const webOrigin =
+    env.WEB_ORIGIN ?? local.WEB_ORIGIN ?? 'http://127.0.0.1:' + webPort
+  const webHost = new URL(webOrigin).hostname
+  if (webHost.startsWith('.') || webHost.includes('*'))
+    throw Error('Set WEB_ORIGIN to one exact hostname.')
   const bin = execFileSync('pg_config', ['--bindir'], {
     encoding: 'utf8',
   }).trim()
@@ -147,7 +159,7 @@ async function start() {
       ...bucket,
       HOST: '127.0.0.1',
       PORT: env.API_PORT ?? '3000',
-      WEB_ORIGIN: 'http://127.0.0.1:' + (env.WEB_PORT ?? '3100'),
+      WEB_ORIGIN: webOrigin,
     }
     for (let attempt = 0; attempt < 60; attempt++) {
       try {
@@ -165,16 +177,26 @@ async function start() {
     service(
       'node_modules/.bin/bun',
       ['--no-env-file', 'apps/api/src/main.ts'],
-      backend,
+      {
+        ...backend,
+        NODE_ENV: 'development',
+        PAPERSNITCH_GITHUB_CLIENT_ID:
+          env.PAPERSNITCH_GITHUB_CLIENT_ID ??
+          local.PAPERSNITCH_GITHUB_CLIENT_ID,
+        PAPERSNITCH_GITHUB_CLIENT_SECRET:
+          env.PAPERSNITCH_GITHUB_CLIENT_SECRET ??
+          local.PAPERSNITCH_GITHUB_CLIENT_SECRET,
+      },
     )
     service(
       'node_modules/.bin/bun',
       ['--no-env-file', 'apps/worker/src/main.ts'],
       backend,
     )
-    service('pnpm', ['dev', '--port', env.WEB_PORT ?? '3100'], {
+    service('pnpm', ['dev', '--port', webPort], {
       ...env,
       API_ORIGIN: 'http://127.0.0.1:' + backend.PORT,
+      __VITE_ADDITIONAL_SERVER_ALLOWED_HOSTS: webHost,
     })
     console.log('Local data', home, 'and Docker volume', volume)
     await stop.promise

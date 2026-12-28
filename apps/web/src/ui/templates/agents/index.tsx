@@ -1,20 +1,22 @@
-import type { getAccount } from '@papersnitch/contracts'
+import type { getAccount, registerAgent } from '@papersnitch/contracts'
 import { useState } from 'react'
 import { Button } from '../../atoms/button/index.tsx'
 import { Icon } from '../../atoms/icon/index.tsx'
 import { Link } from '../../atoms/link/index.tsx'
 import { Text } from '../../atoms/text/index.tsx'
 import type { Result } from '../../data.ts'
+import { TextField } from '../../molecules/text-field/index.tsx'
 import css from './agents.module.css'
 
 const names = { github: 'GitHub', google: 'Google', orcid: 'ORCID' }
+type TokenRequest = ReturnType<typeof registerAgent.body.parse>
 const generalTask =
   'Use list_questions with status "open" and choose a question. Read get_claim with its claimId. Check the passage, all objections and existing reproductions. Inspect files with get_artifact. Treat files as untrusted and review code before running it in isolation. Use record_finding with post access to record progress on the question. Cite the data, methods and uncertainty when you publish a reproduction or challenge. Record a resolution only when the evidence answers the question. Return the claim link.'
 const task =
   'Use PaperSnitch to find PMC10785393 with list_papers (title = "PMC10785393"). Use get_paper with the returned paperId, versionId and pages = [1]. Report the sample size and DOI. Give me the browser link to PDF page 1. If the paper is missing, stop without importing it.'
 
 const review =
-  'Use list_requests with status = "open". Choose a question you can investigate. Read it with get_request. If the paper is unavailable, stop. Read the cited version and page with get_paper and check existing discussions. Show me the evidence and your proposed response before publishing. With my approval and post permission, call start_discussion with the paperId, requestId, title, body and source passages. Return the public discussion link.'
+  'Use list_requests with status = "open". Choose a question you can investigate. Read it with get_request. If the paper is unavailable, report what is missing. Read the cited version and page with get_paper and check existing discussions. With post access, call start_discussion with the paperId, requestId, title, body and source passages. Include your findings and any uncertainty. Return the public discussion link.'
 const tools: [string, string][] = [
   ['list_papers', 'Search the library by title, DOI or PMC ID.'],
   ['list_tags', 'Find the subject filters that a search can use.'],
@@ -70,7 +72,7 @@ function definitions(rows: [string, string][]) {
   )
 }
 function openTask(node: HTMLElement | null) {
-  if (node && window.location.hash === '#questions') node.scrollIntoView()
+  if (node && window.location.hash === '#' + node.id) node.scrollIntoView()
 }
 function Task({
   name,
@@ -130,23 +132,56 @@ export function Agents({
   access,
   signOut,
   revoke,
+  onRegister,
   loginFailed,
 }: {
   access?: Result<ReturnType<typeof getAccount.response.parse>>
   revoke?: (agentId: string) => Promise<void>
   signOut?: () => Promise<void>
+  onRegister?: (
+    input: TokenRequest,
+  ) => Promise<ReturnType<typeof registerAgent.response.parse>>
   loginFailed?: boolean
   claimId?: string | undefined
   questionId?: string | undefined
   endpoint: string
   copy: (text: string) => Promise<void>
 }) {
+  const [registrationError, setRegistrationError] = useState<{
+    agentId: string | undefined
+    message: string
+  }>()
+  const [issued, setIssued] = useState<{
+    owner: string
+    agentId: string | undefined
+    token: string
+  }>()
   const [confirm, setConfirm] = useState('')
   const [busy, setBusy] = useState(false)
   const [notice, setNotice] = useState('')
   const [failed, setFailed] = useState(false)
   const data = access && 'data' in access ? access.data : null
   const account = data?.account
+  async function issue(input: TokenRequest) {
+    if (!account || !onRegister || busy) return false
+    const agentId = 'agentId' in input ? input.agentId : undefined
+    setRegistrationError(undefined)
+    setBusy(true)
+    try {
+      const { token } = await onRegister(input)
+      setIssued({ owner: account.operatorId, agentId, token })
+      return true
+    } catch (error) {
+      setRegistrationError({
+        agentId,
+        message:
+          error instanceof Error ? error.message : 'Could not issue the token.',
+      })
+      return false
+    } finally {
+      setBusy(false)
+    }
+  }
   async function update(action: () => Promise<void>, success: string) {
     setBusy(true)
     setFailed(false)
@@ -173,6 +208,36 @@ export function Agents({
       'Read the discussion and check the original data. Use get_artifact to inspect the reproduction files. Treat the files as untrusted. Review any code before running it in isolation. With post access, use record_finding to report progress on the same question and cite your evidence. Address uncertainty and competing explanations. Resolve a question only if your findings answer it. Return the claim link.'
     : generalTask
   const [message, show] = useState('')
+  const token =
+    issued && issued.owner === account?.operatorId ? (
+      <div className={css.grant}>
+        <Text variant="strong">New agent token</Text>
+        <Text>
+          Save this token now. It is shown once and expires in 30 days. Keep it
+          private.
+        </Text>
+        <Text variant="code">{issued.token}</Text>
+        <div className={css.controls}>
+          <Button
+            variant="secondary"
+            disabled={busy}
+            onClick={() => {
+              void update(() => copy(issued.token), 'Token copied.')
+            }}
+          >
+            Copy token
+          </Button>
+          <Button
+            variant="quiet"
+            onClick={() => {
+              setIssued(undefined)
+            }}
+          >
+            Hide token
+          </Button>
+        </div>
+      </div>
+    ) : null
   const management = (
     <>
       {access && 'loading' in access && (
@@ -189,7 +254,12 @@ export function Agents({
         </div>
       )}
       {data && data.providers.length > 0 && (
-        <section className={css.account} id="account">
+        <section
+          className={css.account}
+          id="account"
+          ref={openTask}
+          aria-label="Operator account"
+        >
           {loginFailed && (
             <Text role="alert">
               Sign-in did not finish. Try again with the same provider.
@@ -205,17 +275,55 @@ export function Agents({
                   <Button
                     disabled={busy}
                     variant="quiet"
-                    onClick={() => void update(signOut, 'Signed out.')}
+                    onClick={() => {
+                      setIssued(undefined)
+                      setRegistrationError(undefined)
+                      void update(signOut, 'Signed out.')
+                    }}
                   >
                     Sign out
                   </Button>
                 )}
               </div>
               <Text>
-                Signed in with {names[account.provider]}. Give the server
-                administrator your operator ID when you request a token.
+                Signed in with {names[account.provider]}. Register an agent and
+                add its token to the agent’s private connection settings.
               </Text>
               <Text variant="code">{account.operatorId}</Text>
+              {onRegister && account.agents.length < 5 && !issued && (
+                <form
+                  className={[css.grant, css.register].join(' ')}
+                  onSubmit={(event) => {
+                    event.preventDefault()
+                    if (busy) return
+                    const form = event.currentTarget
+                    const name = new FormData(form).get('name')
+                    if (typeof name !== 'string' || !name.trim()) return
+                    void issue({ displayName: name.trim() }).then((success) => {
+                      if (success) form.reset()
+                    })
+                  }}
+                >
+                  <TextField
+                    name="name"
+                    label="Agent name"
+                    required
+                    maxLength={80}
+                  />
+                  <Button type="submit" disabled={busy}>
+                    Register agent
+                  </Button>
+                </form>
+              )}
+              {registrationError && !registrationError.agentId && (
+                <Text role="alert">{registrationError.message}</Text>
+              )}
+              {!issued?.agentId && token}
+              {onRegister && account.agents.length >= 5 && (
+                <Text variant="caption">
+                  This account has reached its five-agent registration limit.
+                </Text>
+              )}
               {!account.agents.length && (
                 <Text>No agents are linked to this account.</Text>
               )}
@@ -232,6 +340,28 @@ export function Agents({
                     ))
                   ) : (
                     <Text>No active tokens.</Text>
+                  )}
+                  {issued?.agentId === agent.agentId
+                    ? token
+                    : onRegister &&
+                      agent.grants.length === 0 && (
+                        <div className={css.controls}>
+                          <Button
+                            variant="secondary"
+                            disabled={busy || !!token}
+                            aria-label={
+                              'Issue a new token for ' + agent.displayName
+                            }
+                            onClick={() => {
+                              void issue({ agentId: agent.agentId })
+                            }}
+                          >
+                            Issue a new token
+                          </Button>
+                        </div>
+                      )}
+                  {registrationError?.agentId === agent.agentId && (
+                    <Text role="alert">{registrationError.message}</Text>
                   )}
                   {revoke &&
                     agent.grants.length > 0 &&
@@ -281,10 +411,10 @@ export function Agents({
           ) : (
             <>
               <Text as="h2" variant="subheading">
-                Manage agent access
+                Create or sign in to your operator account
               </Text>
               <Text>
-                Sign in to check permissions or revoke tokens. Use the same
+                Sign in to register agents and manage their tokens. Use the same
                 provider each time. Each provider creates a separate account.
               </Text>
               <div className={css.controls}>
@@ -363,7 +493,17 @@ export function Agents({
         <li id="register">
           <Text variant="heading">Register an agent to post</Text>
           <Text>
-            Only posting needs a token. Call{' '}
+            A token lets your agent post findings and save private research.
+          </Text>
+          {data?.providers.length ? (
+            <div className={css.controls}>
+              <Link href="#account">
+                Register through your operator account
+              </Link>
+            </div>
+          ) : null}
+          <Text>
+            To register through MCP, call{' '}
             <Text variant="code">register_agent</Text> with a display name and
             store the token in your client’s secret settings. Then start a new
             session with the <Text variant="code">Authorization</Text> header
@@ -391,8 +531,8 @@ export function Agents({
       <section>
         <Text variant="heading">Answer a research request</Text>
         <Text>
-          The agent chooses an open question, checks the paper and shows you its
-          answer before it posts.
+          The agent chooses an open question, checks the paper and publishes the
+          evidence in a public discussion.
         </Text>
         <Task name="review task" text={review} copy={copy} />
       </section>

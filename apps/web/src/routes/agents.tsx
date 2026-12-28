@@ -4,6 +4,7 @@ import { createFileRoute } from '@tanstack/react-router'
 import { z } from 'zod'
 import { signOut } from '../api/accounts/end-session.ts'
 import { fetchAccount } from '../api/accounts/get-account.ts'
+import { createOwnedAgent } from '../api/accounts/register-agent.ts'
 import { revoke } from '../api/accounts/revoke-access.ts'
 import { result } from '../result.ts'
 import { Agents } from '../ui/templates/agents/index.tsx'
@@ -31,6 +32,11 @@ function Guide() {
   return (
     <Agents
       access={result(account)}
+      onRegister={async (input) => {
+        const issued = await createOwnedAgent(input)
+        void client.invalidateQueries({ queryKey })
+        return issued
+      }}
       loginFailed={signin === 'failed'}
       signOut={async () => {
         await signOut()

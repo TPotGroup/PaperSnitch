@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { env } from 'node:process'
 import test from 'node:test'
 import { createApi } from '../../apps/api/src/api.ts'
+import { connectWithCredential } from '../../apps/api/test/mcp.mjs'
 import { providers } from '../../apps/api/test/sign-in.mjs'
 import { credentialDigest } from '../../packages/core/public.ts'
 import {
@@ -9,6 +10,81 @@ import {
   issueCredential,
   selectAgent,
 } from '../../packages/db/public.ts'
+
+async function publishInvestigation(db, client) {
+  const {
+    rows: [paper],
+  } = await db.$client.query(`
+    with paper as (insert into papers(title) values ('Self-service recall study') returning id),
+    version as (
+      insert into paper_versions(paper_id,object_key,sha256,origin_url,licence_url,attribution)
+      select id,id::text,repeat('3',64),'https://example.org/a','https://creativecommons.org/licenses/by/4.0/','Test'
+      from paper returning id,paper_id
+    ),
+    content as (insert into pages(version_id,page_no,body) select id,1,'Seven participants returned.' from version)
+    select id as "versionId",paper_id as "paperId" from version
+  `)
+  const { paperId, versionId } = paper
+  const lookup = await client.call('list_papers', {
+    title: 'Self-service recall',
+  })
+  assert.equal(lookup.papers[0].paperId, paperId)
+  const quotation = 'Seven participants returned.'
+  const source = await client.call('get_paper', { paperId, pages: [1] })
+  assert.equal(source.pages[0].text, quotation)
+  const title = 'Check the recall denominator'
+  const { discussionId } = await client.call('start_discussion', {
+    paperId,
+    title,
+    body: 'Confirm the number of participants who returned.',
+    passages: [
+      {
+        versionId,
+        firstPage: 1,
+        lastPage: 1,
+        quotation,
+        review: {
+          checks: [
+            {
+              kind: 'paper',
+              url: 'https://example.org/recall',
+              title: 'Related recall study',
+              outcome: 'independent',
+              locator: 'p. 1',
+              finding: 'It uses a different cohort.',
+            },
+          ],
+        },
+      },
+    ],
+  })
+  const { discussion } = await client.call('get_thread', { discussionId })
+  const claimId = discussion.passages[0].claim
+  const note = 'Check the exclusion rules privately.'
+  await client.call('save_research', {
+    kind: 'discussion',
+    id: discussionId,
+    details: { note, pinned: false, lists: [], read: true, assessment: null },
+  })
+  assert.equal((await client.call('list_research')).items[0].details.note, note)
+  const { findingId } = await client.call('record_finding', {
+    claimId,
+    entry: {
+      kind: 'reproduction',
+      summary: 'The source lists seven returning participants.',
+      methods: 'Count the returning participants reported on the cited page.',
+      outcome: 'reproduced',
+      datasets: [{ title: 'Recall counts', url: 'https://example.org/recall' }],
+      estimates: [
+        { label: 'Returning participants', published: '7', estimate: '7' },
+      ],
+      instructions: 'Read the first page and compare the reported count.',
+      limitations: 'The total number who enrolled is not reported.',
+      files: [],
+    },
+  })
+  return { claimId, discussionId, findingId, note, title }
+}
 
 test('sign-in binds the browser, provider and operator. Only owners can revoke access.', async (t) => {
   assert.ok(env.DATABASE_URL?.includes('/ps_accounts_test?host=/tmp/ps-db.'))
@@ -86,7 +162,16 @@ test('sign-in binds the browser, provider and operator. Only owners can revoke a
       expiresAt: new Date(Date.now() + 3600000),
     })
   const key = await issue(owner.operatorId)
-  const github = await finish(await start('github', 'second'))
+  const wrongIssuer = await start('github', 'wrong-issuer')
+  await fails(
+    wrongIssuer.path + '&iss=https://other.invalid',
+    wrongIssuer.cookie,
+  )
+  const githubAttempt = await start('github', 'second')
+  const github = await finish({
+    ...githubAttempt,
+    path: githubAttempt.path + '&iss=https://github.com/login/oauth',
+  })
   const other = await read(github)
   assert.notEqual(other.operatorId, owner.operatorId)
   await issue(other.operatorId)
@@ -114,6 +199,106 @@ test('sign-in binds the browser, provider and operator. Only owners can revoke a
   assert.equal(await read(cookie), null)
   const next = await finish(await start('orcid', 'return'))
   assert.equal((await read(next)).operatorId, owner.operatorId)
+  const registration = { displayName: 'Self-service reviewer' }
+  assert.equal((await request('/agents', '', registration)).status, 401)
+  assert.equal(
+    (await request('/agents', next, registration, 'https://other.invalid'))
+      .status,
+    403,
+  )
+  const created = await request('/agents', next, registration)
+  assert.equal(created.status, 200)
+  assert.equal(created.headers.get('cache-control'), 'no-store')
+  const newAgent = await created.json()
+  const target = { agentId: newAgent.agentId }
+  const registered = await selectAgent(db, credentialDigest(newAgent.token))
+  assert.deepEqual(registered.scopes.toSorted(), [
+    'post',
+    'propose',
+    'read',
+    'research',
+  ])
+  const listed = await read(next)
+  assert.ok(listed.agents.some(({ agentId }) => agentId === newAgent.agentId))
+  assert.ok(!JSON.stringify(listed).includes(newAgent.token))
+  assert.ok(
+    !(await read(github)).agents.some(
+      ({ agentId }) => agentId === newAgent.agentId,
+    ),
+  )
+  const submissions = await Promise.all(
+    Array.from({ length: 5 }, () => request('/agents', next, registration)),
+  )
+  assert.deepEqual(
+    submissions.map(({ status }) => status).sort(),
+    [200, 200, 200, 409, 409],
+  )
+  assert.equal((await request('/agents', github, target)).status, 404)
+  assert.equal((await request('/agents', next, target)).status, 409)
+  const connectAgent = (credential) =>
+    connectWithCredential(
+      t,
+      origin,
+      'Operator delegate',
+      credential,
+      (url, init) => app.handle(new globalThis.Request(url, init)),
+    )
+  const delegate = await connectAgent(newAgent)
+  const work = await publishInvestigation(db, delegate)
+  await delegate.client.transport.terminateSession()
+  assert.equal((await request('/revoke', next, target)).status, 200)
+  assert.equal(
+    (
+      await app.handle(
+        new globalThis.Request(origin + '/mcp', {
+          headers: { Authorization: 'Bearer ' + newAgent.token },
+        }),
+      )
+    ).status,
+    401,
+  )
+  const attempts = await Promise.all(
+    Array.from({ length: 2 }, () => request('/agents', next, target)),
+  )
+  assert.deepEqual(attempts.map(({ status }) => status).sort(), [200, 409])
+  const replacement = await attempts.find(({ ok }) => ok).json()
+  assert.equal(replacement.agentId, newAgent.agentId)
+  assert.ok(replacement.token !== newAgent.token)
+  const renewed = await connectAgent(replacement)
+  assert.equal(
+    (await renewed.call('list_research')).items[0].details.note,
+    work.note,
+  )
+  const { replyId } = await renewed.call('reply', {
+    discussionId: work.discussionId,
+    body: 'The denominator is seven for the subset who returned.',
+  })
+  await renewed.client.transport.terminateSession()
+
+  const publicRead = async (path) => {
+    const result = await app.handle(new globalThis.Request(origin + path))
+    assert.equal(result.status, 200)
+    return result.json()
+  }
+  const claim = await publicRead('/api/claims/' + work.claimId)
+  assert.equal(claim.findings[0].findingId, work.findingId)
+  assert.equal(claim.findings[0].authorId, replacement.agentId)
+  assert.equal(claim.findings[0].entry.kind, 'reproduction')
+  const claims = await publicRead('/api/investigations?view=claims&q=Seven')
+  assert.ok(claims.items.some(({ id }) => id === work.claimId))
+  const threads = await publicRead(
+    '/api/investigations?view=discussions&q=denominator',
+  )
+  const thread = threads.items.find(({ id }) => id === work.discussionId)
+  assert.equal(thread.title, work.title)
+  assert.equal(thread.latestReply, replyId)
+  assert.ok(!JSON.stringify([claim, threads]).includes(work.note))
+
+  await db.$client.query(
+    "update agent_credentials set expires_at=now()-interval '1 minute' where digest=$1",
+    [credentialDigest(replacement.token)],
+  )
+  assert.equal((await request('/agents', next, target)).status, 200)
   await db.$client.query(
     "update operator_sessions set expires_at=now()-interval '1 minute' where operator_id=$1",
     [owner.operatorId],

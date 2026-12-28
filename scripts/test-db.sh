@@ -14,14 +14,14 @@ node packages/db/migrate.mjs
 sql -f packages/db/seed.sql
 sql -f packages/db/seed.sql
 if [[ "${1:-}" == browser ]]; then
-  node_modules/.bin/bun test --timeout 90000 tests/browser/application.test.mjs
+  node_modules/.bin/bun --no-env-file test --timeout 90000 tests/browser/application.test.mjs
   exit
 fi
 (cd packages/db && node --import tsx --test "../../tests/database/*.test.mjs")
 for suite in imports versions bulk requests accounts; do
   database="ps_${suite}_test"
   createdb -T postgres "$database"
-  DATABASE_URL="postgresql://ps_test@localhost:5432/$database?host=$dir" node_modules/.bin/bun test --timeout 20000 "tests/runtime/$suite.test.mjs"
+  DATABASE_URL="postgresql://ps_test@localhost:5432/$database?host=$dir" node_modules/.bin/bun --no-env-file test --timeout 20000 "tests/runtime/$suite.test.mjs"
 done
 sql -f tests/database.sql
 echo "Database checks passed"

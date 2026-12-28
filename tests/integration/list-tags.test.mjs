@@ -23,6 +23,7 @@ import {
   listRequests,
   listTags,
   proposePaper,
+  registerAgent,
   revokeAccess,
 } from '../../packages/contracts/public.ts'
 import { createDatabase } from '../../packages/db/public.ts'
@@ -56,6 +57,7 @@ test('the API registers the public routes and MCP', async () => {
       getAccount,
       { method: 'POST', path: '/api/account/login/:provider' },
       { method: 'GET', path: '/api/account/callback/:provider' },
+      registerAgent,
       revokeAccess,
       endSession,
       { method: 'ALL', path: '/mcp' },

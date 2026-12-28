@@ -46,7 +46,7 @@ export const Handoff: Story = {
     )
     await expect(args.copy).toHaveBeenCalledWith(
       expect.stringMatching(
-        /list_requests.*get_request.*start_discussion.*requestId/,
+        /list_requests.*get_request.*With post access, call start_discussion.*requestId/,
       ),
     )
     await expect(canvas.getByText('Review task copied.')).toBeVisible()
@@ -214,5 +214,59 @@ export const RevocationFailed: Story = {
     await expect(canvas.getByRole('alert')).toHaveTextContent(
       'Could not confirm',
     )
+  },
+}
+
+const newToken = {
+  agentId,
+  token: 'storybook-placeholder-token',
+  expiresAt: '2027-04-21T12:00:00.000Z',
+}
+export const RegisterAnAgent: Story = {
+  args: {
+    ...actions,
+    access: { data: { ...signIn.data, account: { ...linked, agents: [] } } },
+    onRegister: fn(() => Promise.resolve(newToken)),
+  },
+  play: async ({ canvas, userEvent, args }) => {
+    await userEvent.type(
+      canvas.getByRole('textbox', { name: 'Agent name' }),
+      'Citation reviewer',
+    )
+    await userEvent.click(
+      canvas.getByRole('button', { name: 'Register agent' }),
+    )
+    await expect(args.onRegister).toHaveBeenCalledWith({
+      displayName: 'Citation reviewer',
+    })
+    await expect(canvas.getByText('storybook-placeholder-token')).toBeVisible()
+    await userEvent.click(canvas.getByRole('button', { name: 'Hide token' }))
+    await expect(
+      canvas.queryByText('storybook-placeholder-token'),
+    ).not.toBeInTheDocument()
+  },
+}
+export const RenewToken: Story = {
+  args: {
+    ...actions,
+    access: {
+      data: {
+        ...signIn.data,
+        account: {
+          ...linked,
+          agents: linked.agents.map((agent) => ({ ...agent, grants: [] })),
+        },
+      },
+    },
+    onRegister: fn(() => Promise.resolve(newToken)),
+  },
+  play: async ({ canvas, userEvent, args }) => {
+    await userEvent.click(
+      canvas.getByRole('button', {
+        name: 'Issue a new token for Methods review',
+      }),
+    )
+    await expect(args.onRegister).toHaveBeenCalledWith({ agentId })
+    await expect(canvas.getByText(newToken.token)).toBeVisible()
   },
 }
