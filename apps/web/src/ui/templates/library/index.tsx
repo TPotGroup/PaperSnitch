@@ -12,6 +12,7 @@ import type {
 } from '../../data.ts'
 import { AbstractBox } from '../../molecules/abstract-box/index.tsx'
 import { AuthorList } from '../../molecules/author-list/index.tsx'
+import { BridgeContribution } from '../../molecules/bridge-contribution/index.tsx'
 import { Follow } from '../../molecules/follow/index.tsx'
 import { LoadState } from '../../molecules/load-state/index.tsx'
 import { Pagination } from '../../molecules/pagination/index.tsx'
@@ -26,6 +27,7 @@ import css from './library.module.css'
 type Props = Omit<FilterProps, 'catalogue'> & {
   catalogue: Result<Catalogue>
   results: Result<LibraryResults>
+  source?: { name: string; url: string; description: string } | undefined
   shortlist?: ComponentProps<typeof Shortlist> & {
     onAdd: (paper: LibraryPaper) => void
   }
@@ -36,6 +38,7 @@ export function Library({
   filters,
   onChange,
   shortlist,
+  source,
 }: Props) {
   const heading = useRef<HTMLDivElement>(null)
   const panel = useRef<HTMLDetailsElement>(null)
@@ -82,14 +85,18 @@ export function Library({
       ? catalogue.data.categories.find((c) => c.id === filters.categoryId)
           ?.label
       : undefined
-  const limited = filters.year || filters.categoryId || filters.tagIds?.length
-  const filtered =
-    filters.title ||
+  const limited =
     filters.year ||
+    filters.yearTo ||
     filters.categoryId ||
     filters.tagIds?.length
+  const filtered = filters.title || limited
   const bare =
-    !filtered && !filters.cursor && data?.papers.length === 0 && !data.total
+    !source &&
+    !filtered &&
+    !filters.cursor &&
+    data?.papers.length === 0 &&
+    !data.total
   const none = !bare && data?.papers.length === 0
   const widen = limited ? (
     <Button
@@ -102,7 +109,7 @@ export function Library({
         )
       }}
     >
-      {filters.title ? 'Remove the filters' : 'Show all papers'}
+      {filters.title || source ? 'Remove the filters' : 'Show all papers'}
     </Button>
   ) : null
   const follow =
@@ -131,7 +138,16 @@ export function Library({
   return (
     <div className={css.library}>
       <div className={css.intro}>
-        <Text variant="title">Paper library</Text>
+        {source && <Link href="/sources">Paper sources</Link>}
+        <Text variant="title">{source?.name ?? 'Paper library'}</Text>
+        {source ? (
+          <>
+            <Text>{source.description}</Text>
+            <Link href={source.url}>Visit {source.name}</Link>
+          </>
+        ) : (
+          <Link href="/sources">Browse paper sources</Link>
+        )}
       </div>
       {!bare && (
         <div className={css.panel}>
@@ -166,10 +182,14 @@ export function Library({
                   ? 'No papers match “' + filters.title + '”'
                   : filtered
                     ? 'No papers match these filters'
-                    : 'No papers on this page'
+                    : source && !filters.cursor
+                      ? 'No papers from this source yet'
+                      : 'No papers on this page'
               : filtered
                 ? 'Search results'
-                : 'All papers'}
+                : source
+                  ? 'Papers from this source'
+                  : 'All papers'}
           </Text>
           {!none && (
             <Link
@@ -200,7 +220,7 @@ export function Library({
               {ref ? (
                 <>
                   <Text>
-                    {limited
+                    {limited || source
                       ? 'We looked for this identifier with your filters on.'
                       : 'Import it with the identifier you searched for.'}
                   </Text>
@@ -216,17 +236,27 @@ export function Library({
                 </>
               ) : filtered ? (
                 <>
-                  {filters.title && (
-                    <Text>
-                      We searched{' '}
-                      {filters.broaden
-                        ? 'titles, authors and abstracts'
-                        : 'titles and authors'}
-                      {limited
-                        ? ', but only in papers that match your filters'
-                        : ''}
-                      .
-                    </Text>
+                  {filters.title && source ? (
+                    <Link
+                      href={
+                        '/library?title=' + encodeURIComponent(filters.title)
+                      }
+                    >
+                      Search the full library
+                    </Link>
+                  ) : (
+                    filters.title && (
+                      <Text>
+                        We searched{' '}
+                        {filters.broaden
+                          ? 'titles, authors and abstracts'
+                          : 'titles and authors'}
+                        {limited || source
+                          ? ', but only in papers that match your filters'
+                          : ''}
+                        .
+                      </Text>
+                    )
                   )}
                   <div className={css.actions}>
                     {filters.title && !filters.broaden && (
@@ -260,6 +290,8 @@ export function Library({
                     </Text>
                   )}
                 </>
+              ) : source && !filters.cursor ? (
+                <Link href="/library">Search the full library</Link>
               ) : (
                 <Text>Go back to the first page to see the papers.</Text>
               )}
@@ -328,6 +360,7 @@ export function Library({
           onRetry={'retry' in results ? results.retry : undefined}
         />
       )}
+      {source && <BridgeContribution kind="source" />}
     </div>
   )
 }

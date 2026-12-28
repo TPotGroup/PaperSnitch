@@ -13,6 +13,14 @@ node packages/db/migrate.mjs
 node packages/db/migrate.mjs
 sql -f packages/db/seed.sql
 sql -f packages/db/seed.sql
+if [[ "${1:-}" == findings-manifest ]]; then
+  if [[ $# != 2 || ! -f "$2" ]]; then
+    echo "Supply one reviewed findings manifest file." >&2
+    exit 2
+  fi
+  node packages/db/scripts/import-finding-manifest.mjs "$2"
+  exit
+fi
 if [[ "${1:-}" == browser ]]; then
   node_modules/.bin/bun --no-env-file test --timeout 90000 tests/browser/application.test.mjs
   exit

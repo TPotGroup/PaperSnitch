@@ -36,7 +36,7 @@ export function isLocalAddress() {
 }
 
 export function searchContext(
-  { title, year, categoryId, tagIds, broaden }: Filters,
+  { title, year, yearTo, categoryId, tagIds, broaden }: Filters,
   catalogue?: Catalogue,
 ) {
   const id = reference.safeParse(title).data
@@ -54,7 +54,11 @@ export function searchContext(
   return (
     [
       terms,
-      year && 'Year ' + String(year),
+      yearTo
+        ? year
+          ? 'Years ' + String(year) + '–' + String(yearTo)
+          : 'Through ' + String(yearTo)
+        : year && 'Year ' + String(year),
       categoryId && 'Category ' + (category?.label ?? categoryId),
       tags?.length && 'All tags ' + tags.join(', '),
     ]

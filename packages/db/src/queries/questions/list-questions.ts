@@ -29,6 +29,8 @@ export async function selectQuestions(
   db: Pick<Database, 'execute'>,
   {
     claimId,
+    paperId,
+    versionId,
     q,
     status,
     cursor,
@@ -36,7 +38,12 @@ export async function selectQuestions(
   }: ReturnType<typeof listQuestions.query.parse>,
 ) {
   const { rows } = await db.execute(sql`
-   with aliases as (${claimAliases(claimId)}), questions as (${questionRows})
+   with aliases as (
+     select * from (${claimAliases(claimId)}) matches
+     where true
+     ${paperId ? sql`and paper_id=${paperId}` : sql.empty()}
+     ${versionId ? sql`and version_id=${versionId}` : sql.empty()}
+   ), questions as (${questionRows})
    select to_jsonb(questions)-'sequence' as item from questions
    where true
    ${status ? sql`and status=${status}` : sql.empty()}

@@ -125,7 +125,7 @@ export function tools(
     'list_papers',
     {
       description:
-        'Pass a DOI, PMC ID or source URL as title for exact lookup before import. Words search titles and authors. Set broaden to "abstract" to include abstracts. Filter by year, category and all tag IDs. Counts show the effect of changing filters. Continue with nextCursor.',
+        'Pass a DOI, PMC ID or source URL as title for exact lookup before import. Words search titles and authors. Set broaden to "abstract" to include abstracts. Filter by source, category and all tag IDs. Use year for one year or year and yearTo for an inclusive range. Counts show the effect of changing filters. Continue with nextCursor.',
       inputSchema: search,
       annotations: { readOnlyHint: true },
     },
@@ -172,7 +172,8 @@ export function tools(
   server.registerTool(
     'list_discussions',
     {
-      description: 'List discussions on a paper.',
+      description:
+        'List discussions for paperId across all versions. Supply versionId to keep threads with a source passage from that version in the opening post or a reply. Continue with nextCursor and the same filters.',
       inputSchema: listDiscussions.params.extend(listDiscussions.query.shape),
       annotations: { readOnlyHint: true },
     },

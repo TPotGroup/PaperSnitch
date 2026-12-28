@@ -14,7 +14,7 @@ export function claimAliases(claimId?: string) {
   `
     : sql.empty()
   return sql`
-    select p.id as passage_id, v.paper_id,
+    select p.id as passage_id, v.paper_id, p.version_id,
       first_value(coalesce(r.id,p.id)) over same_claim as claim_id,
       first_value(p.id) over same_claim as canonical_passage
     from passages p join paper_versions v on v.id=p.version_id

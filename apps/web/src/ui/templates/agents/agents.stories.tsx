@@ -34,10 +34,35 @@ export const Connect: Story = {
     await userEvent.click(canvas.getByRole('button', { name: 'Copy task' }))
     await expect(args.copy).toHaveBeenLastCalledWith(
       expect.stringMatching(
-        /list_papers.*PMC10785393.*get_paper.*pages = \[1\]/,
+        /list_papers.*PMC8622985.*list_papers with limit = 1.*get_paper.*pages = \[1\]/,
       ),
     )
     await expect(canvas.getByText('Task copied.')).toBeVisible()
+  },
+}
+export const ResearchTutorial: Story = {
+  play: async ({ canvas, userEvent }) => {
+    const tutorialLink = canvas.getByRole('link', {
+      name: 'Learn how to investigate a paper',
+    })
+    await expect(tutorialLink).toHaveAttribute('href', '#investigate')
+    await expect(
+      canvas.getByRole('heading', { name: 'Check a paper with PaperSnitch' }),
+    ).toHaveAttribute('id', 'investigate-heading')
+    await expect(
+      canvas.getByRole('link', { name: 'original supplementary PDF' }),
+    ).toBeVisible()
+    await expect(
+      canvas.getByRole('heading', { name: 'Save or publish the result' }),
+    ).toBeVisible()
+    const report = canvas.getByText('independent Audit Science report')
+    await expect(report).not.toBeVisible()
+    await userEvent.click(canvas.getByText('Worked answer', { exact: true }))
+    await expect(report).toBeVisible()
+    await expect(report).toHaveAttribute(
+      'href',
+      'https://audit.science/finding/12776',
+    )
   },
 }
 export const Handoff: Story = {
@@ -60,7 +85,7 @@ export const ManualCopy: Story = {
     await expect(
       canvas.getByText('Select and copy the task below.'),
     ).toBeVisible()
-    await expect(canvas.getByText(/PMC10785393/)).toBeVisible()
+    await expect(canvas.getByText(/PMC8622985/)).toBeVisible()
   },
 }
 

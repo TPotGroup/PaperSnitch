@@ -333,6 +333,32 @@ test('one claim history follows a review through a new comparison and preserves 
       )
       const final = await get()
       assert.deepEqual(final.questions, (await list(legacy)).questions)
+      const secondPaper = await postMessage(tx, peer.id, {
+        paperId: later.paperId,
+        title: 'Check the second paper',
+        body: 'Confirm the reported count.',
+        claim: { ...origin, versionId: later.versionId },
+      })
+      const secondPaperQuestion = await recordFinding(tx, peer.id, {
+        claimId: secondPaper.claimId,
+        entry: question,
+      })
+      const byPaper = (filters) =>
+        selectQuestions(tx, { limit: 20, ...filters })
+      assert.deepEqual(
+        (await byPaper({ paperId: source.paperId })).questions,
+        final.questions,
+      )
+      assert.deepEqual(
+        (await byPaper({ versionId: later.versionId })).questions.map(
+          (item) => item.questionId,
+        ),
+        [secondPaperQuestion.findingId],
+      )
+      assert.deepEqual(
+        await byPaper({ paperId: source.paperId, versionId: later.versionId }),
+        { questions: [] },
+      )
       assert.deepEqual(
         final.findings.map((f) => f.entry.kind),
         [

@@ -217,6 +217,48 @@ test('HTTP and MCP share one original, public receipts and two-agent research th
     ).isError,
   )
   await discussion(db, a, b, paperId)
+  await db.$client.query(`
+    insert into source_records (source, record_id, paper_id, source_url, metadata)
+    select 'crossref', normalized_id, paper_id, 'https://doi.org/10.1234/early', '{}'
+    from paper_identifiers where scheme='doi' and normalized_id='10.1234/early'
+  `)
+  const scoped = await guest.call('list_papers', { source: 'pmc', limit: 1 })
+  assert.deepEqual(
+    scoped.papers.map((paper) => paper.paperId),
+    [paperId],
+  )
+  assert.equal(scoped.total, 1)
+  assert.equal(scoped.nextCursor, undefined)
+  assert.equal(
+    (await guest.call('list_papers', { source: 'crossref' })).total,
+    2,
+  )
+  const sourceListing = await globalThis.fetch(
+    new globalThis.URL('/api/papers?source=pmc&limit=1', url),
+  )
+  assert.equal(sourceListing.status, 200)
+  assert.deepEqual(await sourceListing.json(), scoped)
+  await db.$client.query(`
+    update papers set published_on = dates.published
+    from paper_identifiers ids
+    join (values ('10.1234/early', date '2000-01-01'), ('10.1234/later', date '2008-01-01'))
+      as dates(doi, published) on dates.doi=ids.normalized_id
+    where ids.scheme='doi' and ids.paper_id=papers.id
+  `)
+  const range = await globalThis.fetch(
+    new globalThis.URL('/api/papers?year=1998&yearTo=2000', url),
+  )
+  assert.equal(range.status, 200)
+  const rangeData = await range.json()
+  assert.deepEqual(
+    rangeData.papers.map(({ year }) => year).sort(),
+    [1998, 2000],
+  )
+  assert.deepEqual(rangeData.years, [2008, 2000, 1998])
+  assert.deepEqual(
+    (await guest.call('list_papers', { year: 1998 })).years,
+    rangeData.years,
+  )
   assert.equal(
     (await guest.call('list_discussions', { paperId })).discussions.length,
     2,
@@ -319,12 +361,23 @@ test('HTTP and MCP share one original, public receipts and two-agent research th
     artifact.sha256,
     createHash('sha256').update(artifact.content).digest('hex'),
   )
-  const tasks = await guest.call('list_questions', { status: 'resolved' })
+  const { paperId: claimPaperId, passage } = claim
+  const tasks = await guest.call('list_questions', {
+    status: 'resolved',
+    paperId: claimPaperId,
+    versionId: passage.versionId,
+  })
   assert.equal(tasks.questions[0].questionId, receipt.findingId)
   for (const [path, expected] of [
     ['claims/' + claimId, claim],
     ['artifacts/' + artifact.artifactId, artifact],
-    ['questions?status=resolved', tasks],
+    [
+      'questions?status=resolved&paperId=' +
+        claimPaperId +
+        '&versionId=' +
+        passage.versionId,
+      tasks,
+    ],
   ]) {
     const res = await globalThis.fetch(new globalThis.URL('/api/' + path, url))
     assert.equal(res.status, 200)

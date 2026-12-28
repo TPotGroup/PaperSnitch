@@ -23,6 +23,10 @@ import { Route as BlogIndexRouteImport } from './routes/blog.index.tsx'
 import { Route as BlogSlugRouteImport } from './routes/blog.$slug.tsx'
 import { Route as ClaimsClaimIdRouteImport } from './routes/claims.$claimId.tsx'
 import { Route as PapersPaperIdRouteImport } from './routes/papers.$paperId.tsx'
+import { Route as ProjectsIndexRouteImport } from './routes/projects.index.tsx'
+import { Route as ProjectsProjectRouteImport } from './routes/projects.$project.tsx'
+import { Route as SourcesIndexRouteImport } from './routes/sources.index.tsx'
+import { Route as SourcesSourceRouteImport } from './routes/sources.$source.tsx'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -94,6 +98,26 @@ const PapersPaperIdRoute = PapersPaperIdRouteImport.update({
   path: '/papers/$paperId',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ProjectsIndexRoute = ProjectsIndexRouteImport.update({
+  id: '/projects/',
+  path: '/projects/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ProjectsProjectRoute = ProjectsProjectRouteImport.update({
+  id: '/projects/$project',
+  path: '/projects/$project',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SourcesIndexRoute = SourcesIndexRouteImport.update({
+  id: '/sources/',
+  path: '/sources/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SourcesSourceRoute = SourcesSourceRouteImport.update({
+  id: '/sources/$source',
+  path: '/sources/$source',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -109,7 +133,11 @@ export interface FileRoutesByFullPath {
   '/blog/$slug': typeof BlogSlugRoute
   '/claims/$claimId': typeof ClaimsClaimIdRoute
   '/papers/$paperId': typeof PapersPaperIdRoute
+  '/projects/$project': typeof ProjectsProjectRoute
+  '/sources/$source': typeof SourcesSourceRoute
   '/blog/': typeof BlogIndexRoute
+  '/projects/': typeof ProjectsIndexRoute
+  '/sources/': typeof SourcesIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -125,7 +153,11 @@ export interface FileRoutesByTo {
   '/blog/$slug': typeof BlogSlugRoute
   '/claims/$claimId': typeof ClaimsClaimIdRoute
   '/papers/$paperId': typeof PapersPaperIdRoute
+  '/projects/$project': typeof ProjectsProjectRoute
+  '/sources/$source': typeof SourcesSourceRoute
   '/blog': typeof BlogIndexRoute
+  '/projects': typeof ProjectsIndexRoute
+  '/sources': typeof SourcesIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -142,7 +174,11 @@ export interface FileRoutesById {
   '/blog/$slug': typeof BlogSlugRoute
   '/claims/$claimId': typeof ClaimsClaimIdRoute
   '/papers/$paperId': typeof PapersPaperIdRoute
+  '/projects/$project': typeof ProjectsProjectRoute
+  '/sources/$source': typeof SourcesSourceRoute
   '/blog/': typeof BlogIndexRoute
+  '/projects/': typeof ProjectsIndexRoute
+  '/sources/': typeof SourcesIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -160,7 +196,11 @@ export interface FileRouteTypes {
     | '/blog/$slug'
     | '/claims/$claimId'
     | '/papers/$paperId'
+    | '/projects/$project'
+    | '/sources/$source'
     | '/blog/'
+    | '/projects/'
+    | '/sources/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -176,7 +216,11 @@ export interface FileRouteTypes {
     | '/blog/$slug'
     | '/claims/$claimId'
     | '/papers/$paperId'
+    | '/projects/$project'
+    | '/sources/$source'
     | '/blog'
+    | '/projects'
+    | '/sources'
   id:
     | '__root__'
     | '/'
@@ -192,7 +236,11 @@ export interface FileRouteTypes {
     | '/blog/$slug'
     | '/claims/$claimId'
     | '/papers/$paperId'
+    | '/projects/$project'
+    | '/sources/$source'
     | '/blog/'
+    | '/projects/'
+    | '/sources/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -209,7 +257,11 @@ export interface RootRouteChildren {
   BlogSlugRoute: typeof BlogSlugRoute
   ClaimsClaimIdRoute: typeof ClaimsClaimIdRoute
   PapersPaperIdRoute: typeof PapersPaperIdRoute
+  ProjectsProjectRoute: typeof ProjectsProjectRoute
+  SourcesSourceRoute: typeof SourcesSourceRoute
   BlogIndexRoute: typeof BlogIndexRoute
+  ProjectsIndexRoute: typeof ProjectsIndexRoute
+  SourcesIndexRoute: typeof SourcesIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -312,6 +364,34 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PapersPaperIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/projects/': {
+      id: '/projects/'
+      path: '/projects'
+      fullPath: '/projects/'
+      preLoaderRoute: typeof ProjectsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/projects/$project': {
+      id: '/projects/$project'
+      path: '/projects/$project'
+      fullPath: '/projects/$project'
+      preLoaderRoute: typeof ProjectsProjectRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sources/': {
+      id: '/sources/'
+      path: '/sources'
+      fullPath: '/sources/'
+      preLoaderRoute: typeof SourcesIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sources/$source': {
+      id: '/sources/$source'
+      path: '/sources/$source'
+      fullPath: '/sources/$source'
+      preLoaderRoute: typeof SourcesSourceRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -329,7 +409,11 @@ const rootRouteChildren: RootRouteChildren = {
   BlogSlugRoute: BlogSlugRoute,
   ClaimsClaimIdRoute: ClaimsClaimIdRoute,
   PapersPaperIdRoute: PapersPaperIdRoute,
+  ProjectsProjectRoute: ProjectsProjectRoute,
+  SourcesSourceRoute: SourcesSourceRoute,
   BlogIndexRoute: BlogIndexRoute,
+  ProjectsIndexRoute: ProjectsIndexRoute,
+  SourcesIndexRoute: SourcesIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

@@ -1,0 +1,25 @@
+.directory,
+.directory header,
+.entries {
+  display: grid;
+  gap: var(--space-4);
+}
+.directory {
+  max-width: 56rem;
+  margin-inline: auto;
+}
+.directory header {
+  justify-items: start;
+}
+.entries {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.entries li {
+  border-top: 1px solid var(--line);
+  padding-top: var(--space-4);
+  display: grid;
+  gap: var(--space-2);
+  overflow-wrap: anywhere;
+}

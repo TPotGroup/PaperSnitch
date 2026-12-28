@@ -8,6 +8,8 @@ import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/
 import {
   getAccount,
   getClaim,
+  getPaper,
+  listDiscussions,
   listImports,
   listInvestigations,
   listPapers,
@@ -154,12 +156,43 @@ try {
       tools.some((tool) => tool.name === name),
       name,
     )
-  const result = await client.callTool({
-    name: 'list_imports',
-    arguments: { limit: 1 },
-  })
-  assert.ok(!result.isError)
-  listImports.response.parse(JSON.parse(result.content[0].text))
+  async function readTool(name, args, schema) {
+    const result = await client.callTool({ name, arguments: args })
+    const content = result.content.find((item) => item.type === 'text')
+    assert.ok(content && !result.isError, name + ': ' + content?.text)
+    return {
+      data: schema.parse(JSON.parse(content.text)),
+      links: result.content.filter((item) => item.type === 'resource_link'),
+    }
+  }
+  await readTool('list_imports', { limit: 1 }, listImports.response)
+  const search = await readTool(
+    'list_papers',
+    { title: 'PMC8622985', limit: 1 },
+    listPapers.response,
+  )
+  const [paper] = search.data.papers.length
+    ? search.data.papers
+    : (await readTool('list_papers', { limit: 1 }, listPapers.response)).data
+        .papers
+  if (paper) {
+    const { paperId, versionId } = paper
+    const filters = { paperId, versionId }
+    const { data, links } = await readTool(
+      'get_paper',
+      { ...filters, pages: [1] },
+      getPaper.response,
+    )
+    assert.equal(data.versionId, versionId)
+    assert.equal(data.pages[0]?.page, 1)
+    const reader = new URL(links[0]?.uri)
+    assert.equal(reader.pathname, '/papers/' + paperId)
+    assert.equal(reader.searchParams.get('version'), versionId)
+    assert.equal(reader.searchParams.get('page'), '1')
+    assert.equal(reader.hash, '#reader')
+    await readTool('list_discussions', filters, listDiscussions.response)
+    await readTool('list_questions', filters, listQuestions.response)
+  }
   await transport.terminateSession()
 } finally {
   await client.close()

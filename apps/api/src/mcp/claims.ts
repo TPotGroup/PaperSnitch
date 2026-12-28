@@ -46,7 +46,7 @@ export function registerClaimTools(
     'list_questions',
     {
       description:
-        'Discover public research questions on claims. Filter by status, claimId or text. Continue with nextCursor. Read get_claim for the evidence, then record progress with record_finding.',
+        'Discover public research questions on claims. Filter by paperId, versionId, claimId, status or q (text). Continue with nextCursor and the same filters. Read get_claim for the evidence, then record progress with record_finding.',
       inputSchema: listQuestions.query,
       annotations: { readOnlyHint: true },
     },

@@ -15,23 +15,38 @@ function search({ title, broaden }: Input) {
       where scheme = ${id.startsWith('PMC') ? 'pmcid' : 'doi'} and normalized_id = ${id})`
   const terms = sql`plainto_tsquery('simple', ${title})`
   return sql`and (to_tsvector('simple', p.title) @@ ${terms}
-    or to_tsvector('simple', v.evidence #>> '{paper,authors}') @@ ${terms}
-    ${broaden === 'abstract' ? sql`or to_tsvector('simple', v.evidence #>> '{paper,abstract}') @@ ${terms}` : sql.empty()})`
+    or to_tsvector('simple', p.evidence #>> '{paper,authors}') @@ ${terms}
+    ${broaden === 'abstract' ? sql`or to_tsvector('simple', p.evidence #>> '{paper,abstract}') @@ ${terms}` : sql.empty()})`
 }
 
 export async function selectPapers(db: Database, input: Input) {
-  const { cursor, limit, tagIds = [], categoryId, year } = input
+  const { cursor, limit, tagIds = [], categoryId, year, yearTo, source } = input
   const selected = sql`${sql.param(tagIds)}::text[]`
   const category = categoryId ? sql`${categoryId} = any(categories)` : sql`true`
+  const from = year
+    ? yearTo
+      ? sql`and p.year >= ${year}`
+      : sql`and p.year = ${year}`
+    : sql.empty()
   // Count across all matches. Only the requested page needs the preview and byline.
   const { rows } = await db.execute(sql`
-    with candidates as (
-      select p.id, p.title, v.id as version, ${publicationYear} as year, t.tags, t.categories
+    with publications as not materialized (
+      select p.id, p.title, v.id as version, v.evidence, ${publicationYear} as year
       from papers p
       join lateral (
         select id, evidence from paper_versions where paper_id=p.id
         order by created_at desc, id desc limit 1
       ) v on true
+      ${
+        source
+          ? sql`where exists (
+        select 1 from source_records sr where sr.paper_id=p.id and sr.source=${source}
+      )`
+          : sql.empty()
+      }
+    ), candidates as (
+      select p.id, p.title, p.version, p.year, t.tags, t.categories
+      from publications p
       cross join lateral (
         select coalesce(array_agg(distinct target_id order by target_id)
                  filter (where target_kind='tag'), '{}') as tags,
@@ -39,7 +54,8 @@ export async function selectPapers(db: Database, input: Input) {
         from resolved_terms join source_records using (source,record_id)
         where paper_id=p.id
       ) t
-      where true ${search(input)} ${year ? sql`and ${publicationYear}=${year}` : sql.empty()}
+      where true ${search(input)} ${from}
+      ${yearTo ? sql`and p.year <= ${yearTo}` : sql.empty()}
     ), tagged as (
       select * from candidates where tags @> ${selected}
     ), matches as (
@@ -56,6 +72,7 @@ export async function selectPapers(db: Database, input: Input) {
     )
     select coalesce((select jsonb_agg(page order by "paperId") from page), '[]') as papers,
       (select count(*)::int from matches) as total,
+      array(select distinct year from publications where year between 1 and 9999 order by year desc) as years,
       coalesce((select jsonb_object_agg(tag, n) from (
         select tag, count(*) n from matches, unnest(tags) tag group by tag
       ) counts), '{}') as "tagCounts",

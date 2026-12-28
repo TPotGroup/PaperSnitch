@@ -14,15 +14,29 @@ test('external findings stay searchable and link only unambiguous paper identifi
         ('abc00000-1111-4222-8333-000000000001', 'Test paper'),
         ('abc00000-1111-4222-8333-000000000002', 'Other test paper');
       insert into finding_sources (id, name, methodology)
-        values ('test-audit', 'Test audit', 'https://example.org/method');
+        values ('test-audit', 'Test audit', 'https://example.org/method'),
+          ('test-study', 'Test study', 'https://example.org/study');
       insert into external_findings (source_id, id, url, title, papers)
         values ('test-audit', '1', 'https://example.org/1', 'Matched and unmatched',
           '[{"title":"Test paper","doi":"10.1234/test-finding","pmcid":"PMC123456","pmid":null},
-            {"title":"Other paper","doi":null,"pmcid":null,"pmid":"123456"}]');
+            {"title":"Other paper","doi":null,"pmcid":null,"pmid":"123456"}]'),
+          ('test-study', '1', 'https://example.org/2', 'Other review of the same paper',
+          '[{"title":"Test paper","doi":"10.1234/test-finding","pmcid":null,"pmid":null}]');
     `)
-      const input = { q: '10.1234/TEST-FINDING', limit: 10, page: 1 }
+      const input = {
+        q: '10.1234/TEST-FINDING',
+        source: 'test-audit',
+        limit: 1,
+        page: 1,
+      }
       const unmatched = await selectFindings(tx, input)
       assert.equal(unmatched.findings.length, 1)
+      assert.equal(unmatched.findings[0].sourceId, 'test-audit')
+      assert.equal(unmatched.hasMore, false)
+      assert.equal(
+        (await selectFindings(tx, { ...input, source: undefined })).hasMore,
+        true,
+      )
       assert.equal(unmatched.findings[0].papers[0].paperId, null)
       await tx.execute(`
       insert into paper_identifiers (scheme, normalized_id, paper_id)

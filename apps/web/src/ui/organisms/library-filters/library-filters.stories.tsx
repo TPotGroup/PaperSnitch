@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
+import { useState } from 'react'
 import { expect, fn } from 'storybook/test'
 import { categories, tags } from '../../../mocks/papers.ts'
 import { LibraryFilters } from './index.tsx'
@@ -91,18 +92,32 @@ export const OpenFilters: Story = {
     ).toBeVisible()
   },
 }
-export const UnfinishedYear: Story = {
-  args: { counts: { total: 3 }, onSearch: fn() },
+export const PublicationYears: Story = {
+  args: { counts: { total: 3, years: [2024, 2006, 1998] } },
+  render: function YearSelection(args) {
+    const [filters, setFilters] = useState(args.filters)
+    return <LibraryFilters {...args} filters={filters} onChange={setFilters} />
+  },
   play: async ({ canvas, userEvent, args }) => {
     const filters = canvas.getByRole('button', { name: 'Filters' })
     await userEvent.click(filters)
-    const year = canvas.getByRole('textbox', { name: 'Year' })
-    await userEvent.type(year, '99')
-    await expect(year).toBeValid()
-    await userEvent.click(filters)
-    await userEvent.click(canvas.getByRole('button', { name: 'Search' }))
-    await expect(year).toHaveFocus()
-    await expect(year).toHaveAccessibleDescription('Year needs 4 digits')
+    const from = canvas.getByRole('combobox', { name: 'From year' })
+    const through = canvas.getByRole('combobox', { name: 'Through year' })
+    await expect(through).toBeDisabled()
+    await userEvent.selectOptions(from, '2006')
+    await expect(
+      canvas.getByRole('button', { name: 'Remove 2006' }),
+    ).toBeVisible()
+    await expect(through).not.toHaveTextContent('1998')
+    await userEvent.selectOptions(through, '2024')
+    await expect(
+      canvas.getByRole('button', { name: 'Remove 2006–2024' }),
+    ).toBeVisible()
+    await userEvent.selectOptions(from, '2024')
+    await expect(through).toHaveValue('')
+    await userEvent.click(canvas.getByRole('button', { name: 'Remove 2024' }))
+    await expect(from).toHaveValue('')
+    await expect(through).toBeDisabled()
     await expect(args.onSearch).not.toHaveBeenCalled()
   },
 }

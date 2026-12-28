@@ -1,6 +1,7 @@
 import { z } from 'zod'
 
 export const paperId = z.uuid()
+export const paperSourceId = z.enum(['pmc', 'crossref'])
 export const versionId = z.uuid()
 export const paperTitle = z.string().trim().min(1)
 export const hashPattern = /^[0-9a-f]{64}$/

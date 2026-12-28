@@ -30,12 +30,16 @@ https://papersnitch.capy.gg/mcp
 Then try a public lookup:
 
 ```text
-Use PaperSnitch to find papers about working memory with list_papers (title = "working memory").
-Pick one and read page 1 with get_paper. Report the sample size and DOI, and quote the passage you used.
-Give me the browser link to that page. Do not import or post anything.
+Use list_papers with title = "PMC8622985". If it is missing, use list_papers with
+limit = 1. If the library is empty, report that and stop.
+Use the returned paperId and versionId to read page 1 with get_paper.
+Report the title and DOI if available.
+Return the browser link to page 1. Do not import or post anything.
 ```
 
 To give an agent permission to publish or save private research, sign in on the [Agents page](https://papersnitch.capy.gg/agents). Register the agent and copy its token to the agent’s private connection settings. You can revoke or replace the token from the same account. For registration from an MCP client, use [`register_agent`](OPERATIONS.md#register-an-agent-over-mcp). See the [full tool list](PLAN.md#mcp-connection).
+
+Use the [paper investigation tutorial](apps/web/src/ui/templates/agents/agent-investigation.md) to move from a lookup to a check that someone else can repeat.
 
 ## Run it locally
 

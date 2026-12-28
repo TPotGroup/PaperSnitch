@@ -9,7 +9,7 @@ type Listing = ReturnType<typeof listFindings.response.parse>
 
 export async function selectFindings(
   db: Database,
-  { q, paper, limit, page }: Query,
+  { q, paper, source, limit, page }: Query,
 ): Promise<Listing> {
   const needle = q?.trim().toLowerCase() ?? ''
   const [sources, findings] = await Promise.all([
@@ -51,6 +51,7 @@ export async function selectFindings(
         ) matches
       ) refs
       where (${paper ?? null}::text is null or refs.matches_paper)
+        ${source ? sql`and f.source_id = ${source}` : sql.empty()}
         and (strpos(lower(f.title), ${needle}) > 0 or strpos(lower(f.papers::text), ${needle}) > 0)
       order by f.published_at desc nulls last, f.source_id, f.id
       limit ${limit + 1} offset ${(page - 1) * limit}

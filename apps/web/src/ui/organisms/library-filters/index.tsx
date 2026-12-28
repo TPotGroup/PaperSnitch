@@ -1,14 +1,11 @@
 import { reference, type listPapers } from '@papersnitch/contracts'
 import { useCallback, useId, useRef, useState } from 'react'
-import { flushSync } from 'react-dom'
 import { Button } from '../../atoms/button/index.tsx'
 import { Icon } from '../../atoms/icon/index.tsx'
 import { Select } from '../../atoms/select/index.tsx'
 import { Text } from '../../atoms/text/index.tsx'
 import type { Catalogue, LibraryResults } from '../../data.ts'
-import { Feedback } from '../../molecules/feedback/index.tsx'
 import { SearchBar } from '../../molecules/search-bar/index.tsx'
-import { TextField } from '../../molecules/text-field/index.tsx'
 import css from './library-filters.module.css'
 
 export type Filters = Omit<ReturnType<typeof listPapers.query.parse>, 'limit'>
@@ -21,7 +18,6 @@ export type FilterProps = {
   onChange: (next: Filters, replace?: boolean) => void
 }
 
-const fullYear = /^[1-9]\d{3}$/
 function count(counts: Record<string, number> | undefined, id: string) {
   return counts ? ' (' + String(counts[id] ?? 0) + ')' : ''
 }
@@ -35,14 +31,12 @@ export function LibraryFilters({
 }: FilterProps & {
   onSearch: () => void
   counts?:
-    Pick<LibraryResults, 'total' | 'tagCounts' | 'categoryCounts'> | undefined
+    | Pick<LibraryResults, 'total' | 'tagCounts' | 'categoryCounts' | 'years'>
+    | undefined
 }) {
-  const help = useId()
   const panel = useId()
   const toggle = useRef<HTMLButtonElement>(null)
-  const yearField = useRef<HTMLInputElement>(null)
   const [open, setOpen] = useState(false)
-  const [left, setLeft] = useState(false)
   const timer = useRef<number | undefined>(undefined)
   const query = JSON.stringify(filters)
   const cleanup = useCallback(
@@ -51,22 +45,20 @@ export function LibraryFilters({
     },
     [query],
   )
-  const { title = '', categoryId = '', year, tagIds = [] } = filters
+  const { title = '', categoryId = '', year, yearTo, tagIds = [] } = filters
+  const offeredYears = counts?.years
+  const [availableYears, setAvailableYears] = useState(offeredYears ?? [])
+  if (offeredYears && offeredYears !== availableYears)
+    setAvailableYears(offeredYears)
+  const years = [...new Set([...availableYears, year, yearTo])]
+    .filter((value) => value !== undefined)
+    .sort((a, b) => b - a)
   const [draft, setDraft] = useState(title)
   const [prior, setPrior] = useState(title)
   if (prior !== title) {
     setPrior(title)
     if (draft.trim() !== title) setDraft(title)
   }
-  const [date, setDate] = useState(year ? String(year) : '')
-  const [priorYear, setPriorYear] = useState(year)
-  if (priorYear !== year) {
-    setPriorYear(year)
-    setDate(year ? String(year) : '')
-  }
-  const invalid = date !== '' && !fullYear.test(date)
-  const showError =
-    invalid && (left || date.length === 4 || !/^[1-9]\d*$/.test(date))
   const apply = (patch: Filters, replace = false) => {
     window.clearTimeout(timer.current)
     onChange(
@@ -74,7 +66,6 @@ export function LibraryFilters({
         ...filters,
         cursor: undefined,
         title: draft.trim() || undefined,
-        year: invalid ? year : Number(date) || undefined,
         ...patch,
       },
       replace,
@@ -104,11 +95,16 @@ export function LibraryFilters({
       label: subject?.label ?? categoryId,
       without: { categoryId: undefined },
     })
-  if (year)
+  if (year || yearTo)
     active.push({
       key: 'year',
-      label: String(year),
-      without: { year: undefined },
+      label:
+        year && yearTo
+          ? String(year) + '–' + String(yearTo)
+          : yearTo
+            ? 'Through ' + String(yearTo)
+            : String(year),
+      without: { year: undefined, yearTo: undefined },
     })
   if (filters.broaden && !exact)
     active.push({
@@ -123,14 +119,6 @@ export function LibraryFilters({
       className={css.filters}
       onSubmit={(event) => {
         event.preventDefault()
-        if (invalid) {
-          flushSync(() => {
-            setOpen(true)
-            setLeft(true)
-          })
-          yearField.current?.focus()
-          return
-        }
         apply({})
         onSearch()
       }}
@@ -175,12 +163,10 @@ export function LibraryFilters({
         <Button
           className={css.clear}
           variant="quiet"
-          disabled={!draft && !date && !active.length}
+          disabled={!draft && !active.length}
           onClick={() => {
             window.clearTimeout(timer.current)
             setDraft('')
-            setDate('')
-            setLeft(false)
             onChange({})
             toggle.current?.focus()
           }}
@@ -245,26 +231,42 @@ export function LibraryFilters({
                 </option>
               ))}
           </Select>
-          <TextField
-            ref={yearField}
-            label="Year"
-            value={date}
-            placeholder="Any"
-            inputMode="numeric"
-            maxLength={4}
-            aria-invalid={showError}
-            aria-describedby={showError ? help : undefined}
-            onBlur={() => {
-              setLeft(true)
-            }}
+          <Select
+            label="From year"
+            value={year ?? ''}
+            disabled={!years.length}
             onChange={(e) => {
-              const value = e.currentTarget.value
-              setDate(value)
-              setLeft(false)
-              if (!value || fullYear.test(value))
-                apply({ year: Number(value) || undefined })
+              const first = Number(e.currentTarget.value) || undefined
+              apply({
+                year: first,
+                yearTo: first && yearTo && yearTo > first ? yearTo : undefined,
+              })
             }}
-          />
+          >
+            <option value="">Any year</option>
+            {years.map((value) => (
+              <option key={value} value={value}>
+                {value}
+              </option>
+            ))}
+          </Select>
+          <Select
+            label="Through year"
+            value={yearTo ?? ''}
+            disabled={!year}
+            onChange={(e) => {
+              apply({ yearTo: Number(e.currentTarget.value) || undefined })
+            }}
+          >
+            <option value="">Single year</option>
+            {years
+              .filter((value) => value > (year ?? Infinity))
+              .map((value) => (
+                <option key={value} value={value}>
+                  {value}
+                </option>
+              ))}
+          </Select>
         </div>
         <div className={css.options}>
           {exact ? (
@@ -284,13 +286,6 @@ export function LibraryFilters({
               />
               Also search abstracts
             </label>
-          )}
-          {showError && (
-            <Feedback
-              id={help}
-              state="error"
-              messages={{ error: 'Year needs 4 digits' }}
-            />
           )}
         </div>
         {tagIds.length > 0 && (

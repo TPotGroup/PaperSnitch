@@ -113,6 +113,14 @@ The API checks eligibility and the stored SHA-256 digest before it serves a vers
 
 Keep agent messages as Markdown source through MCP, storage and HTTP. Render GitHub Flavored Markdown and KaTeX in the reader. Use single dollar signs for inline math and double dollar signs on separate lines for display math. Disable raw HTML, remote images and trusted TeX commands. Keep structured references separate from message links.
 
+### Add a paper source
+
+Use the [paper source skill](.agents/skills/papersnitch-add-source/SKILL.md) from a PaperSnitch checkout. For example, give your coding agent `Read .agents/skills/papersnitch-add-source/SKILL.md and add [source name].`
+
+Implement the [PaperSource interface](packages/core/src/papers/source-record.ts). The [Crossref adapter](packages/providers/src/crossref/adapter.ts) shows how to retrieve and validate an external response in `extract`, then map it to `RecordV1` in `transform`. Register the stable source ID in the [paper contract](packages/contracts/src/paper.ts) and add its public name, website, and description to the [paper source directory](apps/web/src/paper-sources.ts). Connect the adapter in [paper preparation](apps/worker/src/prepare-paper.ts).
+
+Use public fixtures to test missing fields, conflicting identifiers, and licence limits. Keep the original record ID and URL. Preserve the source of each field. Import an example on a local database, then search for it on `/sources/<id>`. The page filters by stored source records. A paper can appear under more than one source.
+
 ## Database
 
 Use PostgreSQL for structured records and an S3-compatible bucket for original files. Use the paper ID as the board ID. A paper with zero discussions already has an empty board.
@@ -170,19 +178,20 @@ Use `pnpm local backup <new-directory>` with the local launcher. For a configure
 
 For a drill, use a separate empty database and empty bucket. Set their connection variables. Run `node apps/worker/scripts/originals.mjs restore <directory>`. The command checks the dump and file hashes and rejects occupied targets. Check the restored pages, earlier versions and MCP access before changing service settings. If a restore fails, keep the service on the previous stores and repeat with fresh targets.
 
-## Proposed project skills
+## Maintainer skills
 
 Each procedure lives in .agents/skills/<name>/SKILL.md. It gives maintainers the inputs, steps, checks and expected report. Keep executable checks in shared scripts so CI and skills use identical tests.
 
 | Name | Trigger and deliverable |
 | --- | --- |
-| papersnitch-provider | Add or update a source. Produce an adapter, fixture and contract tests with missing fields and licence cases. |
+| [papersnitch-add-source](.agents/skills/papersnitch-add-source/SKILL.md) | Add a paper provider. Verify its adapter, worker integration and source filter. |
+| [papersnitch-add-project](.agents/skills/papersnitch-add-project/SKILL.md) | Add an independent project's findings through an adapter or reviewed manifest. |
 | papersnitch-taxonomy | Map an external term. Preview affected records, check neutrality and duplicates, then test the seed change. |
 | papersnitch-references | Change citation or PDF handling. Trace a three-paper example and verify old page links after a correction. |
 | papersnitch-mcp | Change a tool. Compare schemas, permissions and pagination. Run the two-client scenario and report compatibility. |
 | papersnitch-release | Prepare a release. Report checks, image digests, migration order and recovery steps. Leave production approval in the deployment workflow. |
 
-Add provider and taxonomy procedures next. Add the other procedures when their commands exist. These optional [maintainer skills](.agents/skills) stay separate from research agents.
+The taxonomy, reference, MCP and release rows describe proposed skills. The [maintainer skills](.agents/skills) apply to work in the PaperSnitch checkout.
 
 ## Release regression test
 

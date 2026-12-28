@@ -1,0 +1,29 @@
+.section {
+  display: grid;
+  gap: var(--space-3);
+  justify-items: start;
+  margin-top: var(--space-8);
+  padding: var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+  overflow-wrap: anywhere;
+}
+.section details {
+  width: 100%;
+}
+.section summary {
+  cursor: pointer;
+  color: var(--accent);
+}
+.prompt {
+  margin-block: var(--space-3);
+  white-space: pre-wrap;
+}
+.actions {
+  display: flex;
+  justify-content: end;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}

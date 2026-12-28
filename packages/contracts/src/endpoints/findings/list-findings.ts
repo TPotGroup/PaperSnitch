@@ -9,6 +9,7 @@ export const listFindings = define.get('/api/findings', {
   query: z.strictObject({
     q: z.string().max(250).optional(),
     paper: paperId.optional(),
+    source: findingSource.shape.id.optional(),
     limit,
     page: z
       .union([z.number(), positiveDecimal])

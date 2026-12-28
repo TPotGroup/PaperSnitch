@@ -3,6 +3,7 @@ import { defaultStringifySearch } from '@tanstack/react-router'
 import { Link } from '../../atoms/link/index.tsx'
 import { Text } from '../../atoms/text/index.tsx'
 import type { Result } from '../../data.ts'
+import { BridgeContribution } from '../../molecules/bridge-contribution/index.tsx'
 import { LoadState } from '../../molecules/load-state/index.tsx'
 import { SearchBar } from '../../molecules/search-bar/index.tsx'
 import { InvestigationsHeader } from '../investigations-header/index.tsx'
@@ -11,6 +12,8 @@ import css from './finding-index.module.css'
 type Listing = ReturnType<typeof listFindings.response.parse>
 export function FindingIndex({
   paper,
+  project,
+  clearUrl,
   result,
   q,
   onSearch,
@@ -18,6 +21,8 @@ export function FindingIndex({
   pageUrl,
 }: {
   paper?: string | undefined
+  project?: string | undefined
+  clearUrl?: string | undefined
   result: Result<Listing>
   q: string
   page: number
@@ -26,17 +31,58 @@ export function FindingIndex({
 }) {
   const listing = 'data' in result ? result.data : undefined
   const query = q.trim()
+  const publisher = listing?.sources.find(({ id }) => id === project)
+  if (project && listing && !publisher) {
+    return (
+      <div className={css.layout}>
+        <Text variant="title">Project not found</Text>
+        <Link href="/projects">Browse independent projects</Link>
+        <BridgeContribution kind="project" />
+      </div>
+    )
+  }
   return (
     <div className={css.layout}>
-      <InvestigationsHeader view="findings" />
-      <Text>
-        Open a finding to see the evidence. Check the paper and any replies
-        before you draw a conclusion.
-      </Text>
+      {project ? (
+        <header className={css.project}>
+          <Link href="/projects">Independent projects</Link>
+          <Text variant="title">
+            {publisher?.name ?? 'Independent project'}
+          </Text>
+          {publisher && (
+            <>
+              <Text>Search the research checks published by this project.</Text>
+              <Link href={publisher.methodology}>Project and methods</Link>
+              {publisher.refreshedAt && (
+                <Text variant="caption" as="p">
+                  Last refreshed {publisher.refreshedAt.slice(0, 10)} UTC
+                </Text>
+              )}
+              {publisher.pausedUntil && (
+                <Text variant="caption" as="p">
+                  Refresh paused until {publisher.pausedUntil.slice(0, 10)} UTC
+                </Text>
+              )}
+            </>
+          )}
+        </header>
+      ) : (
+        <>
+          <InvestigationsHeader view="findings" />
+          <Text>
+            Open a finding to see the evidence. Check the paper and any replies
+            before you draw a conclusion.
+          </Text>
+          <Link href="/projects">Browse independent projects</Link>
+        </>
+      )}
       {paper && (
         <Text>
           Showing findings for <Link href={'/papers/' + paper}>this paper</Link>
-          . <Link href="/findings">Search all papers</Link>
+          .{' '}
+          <Link href={project ? '/projects/' + project : '/findings'}>
+            Search all papers
+          </Link>
         </Text>
       )}
       <form
@@ -60,27 +106,14 @@ export function FindingIndex({
       {query && (
         <Link
           href={
-            paper ? '/findings?paper=' + encodeURIComponent(paper) : '/findings'
+            clearUrl ??
+            (paper
+              ? '/findings?paper=' + encodeURIComponent(paper)
+              : '/findings')
           }
         >
           Clear search
         </Link>
-      )}
-      {listing && listing.sources.length > 0 && (
-        <details>
-          <summary>Research sources ({listing.sources.length})</summary>
-          {listing.sources.map((source) => (
-            <Text key={source.id} variant="caption" as="p">
-              <Link href={source.methodology}>{source.name}</Link>
-              {' · '}
-              {source.refreshedAt
-                ? 'Last refreshed ' + source.refreshedAt.slice(0, 10) + ' UTC'
-                : 'Awaiting first refresh'}
-              {source.pausedUntil &&
-                ' · Refresh paused until ' + source.pausedUntil}
-            </Text>
-          ))}
-        </details>
       )}
       {!listing && (
         <LoadState
@@ -118,8 +151,10 @@ export function FindingIndex({
             <Link href={finding.url}>{finding.title}</Link>
           </Text>
           <Text variant="caption" as="p">
-            {listing.sources.find(({ id }) => id === finding.sourceId)?.name ??
-              finding.sourceId}
+            <Link href={'/projects/' + finding.sourceId}>
+              {listing.sources.find(({ id }) => id === finding.sourceId)
+                ?.name ?? finding.sourceId}
+            </Link>
             {finding.withdrawn && ' · Withdrawn'}
             {finding.publishedAt &&
               ' · Published ' + finding.publishedAt.slice(0, 10)}
@@ -184,11 +219,15 @@ export function FindingIndex({
         </article>
       ))}
       {(page > 1 || listing?.hasMore) && (
-        <nav aria-label="Findings pages">
-          {page > 1 && <Link href={pageUrl(page - 1)}>Previous page</Link>}{' '}
+        <nav aria-label="Findings pages" className={css.pages}>
+          {page > 1 && <Link href={pageUrl(page - 1)}>Previous page</Link>}
+          <Text as="span" variant="label" aria-current="page">
+            Page {page}
+          </Text>
           {listing?.hasMore && <Link href={pageUrl(page + 1)}>Next page</Link>}
         </nav>
       )}
+      {project && <BridgeContribution kind="project" />}
     </div>
   )
 }

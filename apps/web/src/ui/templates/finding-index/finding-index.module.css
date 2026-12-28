@@ -13,6 +13,18 @@
   max-width: 52rem;
   width: 100%;
 }
+.project {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-3);
+}
+.pages {
+  display: flex;
+  justify-content: end;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
 .finding {
   border-top: 1px solid var(--line);
   padding-top: var(--space-4);

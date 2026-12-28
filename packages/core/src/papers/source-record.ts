@@ -1,4 +1,4 @@
-import { reference } from '@papersnitch/contracts'
+import { reference, type paperSourceId } from '@papersnitch/contracts'
 
 export function normalizeDoi(value: string) {
   const result = reference.safeParse(value)
@@ -26,7 +26,7 @@ export type CitationV1 = {
   sourcePage?: number
 }
 export type RecordV1 = {
-  source: 'pmc' | 'crossref'
+  source: ReturnType<typeof paperSourceId.parse>
   recordId: string
   issue?: 'missing-evidence' | 'unclear-version' | 'conflicting-identifiers'
   sourceUrl: string

@@ -27,6 +27,34 @@ const meta = {
 } satisfies Meta<typeof Library>
 export default meta
 type Story = StoryObj<typeof meta>
+const source = {
+  name: 'PubMed Central',
+  url: 'https://pmc.ncbi.nlm.nih.gov/',
+  description: 'Search papers indexed from the PubMed Central archive.',
+}
+export const Source: Story = {
+  args: { source },
+  play: async ({ canvas }) => {
+    await expect(
+      canvas.getByRole('heading', { name: 'PubMed Central' }),
+    ).toBeVisible()
+    await expect(
+      canvas.getByRole('link', { name: 'Paper sources' }),
+    ).toHaveAttribute('href', '/sources')
+    await expect(
+      canvas.getByRole('heading', { name: 'Want to add a paper source?' }),
+    ).toBeVisible()
+  },
+}
+export const EmptySource: Story = {
+  args: { source, results: { data: { papers: [], total: 0 } } },
+  play: async ({ canvas }) => {
+    await expect(
+      canvas.getByRole('heading', { name: 'No papers from this source yet' }),
+    ).toBeVisible()
+    await expect(canvas.getByRole('searchbox')).toBeVisible()
+  },
+}
 export const Results: Story = {
   play: async ({ canvas, args, userEvent }) => {
     await expect(canvas.getByText('3 papers')).toBeVisible()

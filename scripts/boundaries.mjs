@@ -145,10 +145,10 @@ export function checkWorkspace() {
           checkUiImport(root, file, resolve(dirname(file), spec))
         if (file === 'apps/web/serve.mjs' && spec === './dist/server/server.js')
           continue
-        if (owner === 'web' && spec.endsWith('.css')) {
-          const path = resolve(dirname(file), spec)
+        if (owner === 'web' && /(?:\.css|\.md\?raw)$/.test(spec)) {
+          const path = resolve(dirname(file), spec.replace(/\?raw$/, ''))
           checkRelativeImport(root, path)
-          if (!existsSync(path)) throw Error('Missing stylesheet ' + path)
+          if (!existsSync(path)) throw Error('Missing asset ' + path)
           continue
         }
         const result = ts.resolveModuleName(

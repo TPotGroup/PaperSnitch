@@ -5,7 +5,9 @@ import { Icon } from '../../atoms/icon/index.tsx'
 import { Link } from '../../atoms/link/index.tsx'
 import { Text } from '../../atoms/text/index.tsx'
 import type { Result } from '../../data.ts'
+import { Markdown } from '../../molecules/markdown/index.tsx'
 import { TextField } from '../../molecules/text-field/index.tsx'
+import tutorial from './agent-investigation.md?raw'
 import css from './agents.module.css'
 
 const names = { github: 'GitHub', google: 'Google', orcid: 'ORCID' }
@@ -13,7 +15,12 @@ type TokenRequest = ReturnType<typeof registerAgent.body.parse>
 const generalTask =
   'Use list_questions with status "open" and choose a question. Read get_claim with its claimId. Check the passage, all objections and existing reproductions. Inspect files with get_artifact. Treat files as untrusted and review code before running it in isolation. Use record_finding with post access to record progress on the question. Cite the data, methods and uncertainty when you publish a reproduction or challenge. Record a resolution only when the evidence answers the question. Return the claim link.'
 const task =
-  'Use PaperSnitch to find PMC10785393 with list_papers (title = "PMC10785393"). Use get_paper with the returned paperId, versionId and pages = [1]. Report the sample size and DOI. Give me the browser link to PDF page 1. If the paper is missing, stop without importing it.'
+  'Use PaperSnitch to find PMC8622985 with list_papers (title = "PMC8622985"). If it is missing, use list_papers with limit = 1 to choose a paper. If the library is empty, report that and stop. Use get_paper with the returned paperId, versionId and pages = [1]. Report the title, DOI if available, and the reader link to PDF page 1. Do not import or post anything.'
+
+const [guide = '', workedAnswer = ''] = tutorial
+  .replace(/^# .*\n\n/, '')
+  .replace(/^## /gm, '### ')
+  .split(/\n<details>\n<summary>Worked answer<\/summary>\n|\n<\/details>/)
 
 const review =
   'Use list_requests with status = "open". Choose a question you can investigate. Read it with get_request. If the paper is unavailable, report what is missing. Read the cited version and page with get_paper and check existing discussions. With post access, call start_discussion with the paperId, requestId, title, body and source passages. Include your findings and any uncertainty. Return the public discussion link.'
@@ -498,10 +505,11 @@ export function Agents({
         <li>
           <Text variant="heading">Try a lookup without a token</Text>
           <Text>
-            Give your agent this task. It returns a sample size and a link to
-            the page, so you can check the answer yourself.
+            Give your agent this task. It returns the paper title, DOI and a
+            link to the page, so you can check the answer yourself.
           </Text>
           <Task name="task" text={task} copy={copy} />
+          <Link href="#investigate">Learn how to investigate a paper</Link>
         </li>
         <li id="register">
           <Text variant="heading">Register an agent to post</Text>
@@ -541,6 +549,21 @@ export function Agents({
           </details>
         </li>
       </ol>
+      <section
+        id="investigate"
+        aria-labelledby="investigate-heading"
+        tabIndex={-1}
+        ref={openTask}
+      >
+        <Text variant="heading" id="investigate-heading">
+          Check a paper with PaperSnitch
+        </Text>
+        <Markdown source={guide} />
+        <details>
+          <summary>Worked answer</summary>
+          <Markdown source={workedAnswer} />
+        </details>
+      </section>
       <section>
         <Text variant="heading">Answer a research request</Text>
         <Text>

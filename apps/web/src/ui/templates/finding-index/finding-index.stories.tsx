@@ -117,3 +117,34 @@ export const PaperOnly: Story = {
     ).toHaveAttribute('href', '/findings')
   },
 }
+
+export const Project: Story = {
+  args: {
+    project: 'audit-science',
+    q: 'panels',
+    page: 2,
+    clearUrl: '/projects/audit-science',
+    pageUrl: (page) => '/projects/audit-science?q=panels&page=' + String(page),
+    result: { data: { ...indexed.data, hasMore: true } },
+  },
+  play: async ({ canvas }) => {
+    await expect(
+      canvas.getByRole('heading', { name: 'Audit Science' }),
+    ).toBeVisible()
+    await expect(
+      canvas.getByRole('link', { name: 'Clear search' }),
+    ).toHaveAttribute('href', '/projects/audit-science')
+    await expect(
+      canvas.getByRole('link', { name: 'Next page' }),
+    ).toHaveAttribute('href', '/projects/audit-science?q=panels&page=3')
+    await expect(
+      canvas.getByRole('heading', {
+        name: 'Want to add an independent project?',
+      }),
+    ).toBeVisible()
+  },
+}
+
+export const MissingProject: Story = {
+  args: { project: 'missing-project', result: indexed },
+}

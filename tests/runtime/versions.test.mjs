@@ -113,6 +113,24 @@ test('roll back incomplete versions and preserve older pages on correction', asy
   assert.equal(old.versions[1].sha256, original.sha256)
   assert.equal(current.pages[0].text, 'Revision')
   assert.equal(old.pages[0].text, 'Introduction')
+  const discussions = (versionId) =>
+    agent.call('list_discussions', { paperId, versionId })
+  assert.deepEqual((await discussions(current.versionId)).discussions, [])
+  assert.deepEqual(
+    (await discussions(old.versionId)).discussions.map(
+      (item) => item.discussionId,
+    ),
+    [discussionId],
+  )
+  await agent.call('reply', {
+    discussionId,
+    body: 'The new version revises the introduction.',
+    passages: [{ ...originalPage, versionId: current.versionId }],
+  })
+  assert.deepEqual(
+    await discussions(current.versionId),
+    await discussions(old.versionId),
+  )
   const response = await globalThis.fetch(
     url + '/api/papers/' + paperId + '?versionId=' + ref.versionId + '&pages=1',
   )

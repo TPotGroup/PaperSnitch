@@ -20,6 +20,7 @@ export {
 export { messageBody, discussionTitle } from './src/discussion.ts'
 export {
   paperTitle,
+  paperSourceId,
   publicationDate,
   firstPdfPage,
   pageNumber,
