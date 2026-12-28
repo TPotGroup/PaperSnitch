@@ -23,14 +23,20 @@ export async function connect(
   return connectWithCredential(t, url, name, credential)
 }
 
-export async function connectWithCredential(t, url, name, credential) {
+export async function connectWithCredential(
+  t,
+  url,
+  name,
+  credential,
+  request = globalThis.fetch,
+) {
   const client = new Client({ name, version: '1' })
   const { promise: cancelled, resolve } = Promise.withResolvers()
   const transport = new StreamableHTTPClientTransport(
     new globalThis.URL('/mcp', url),
     {
       fetch: async (url, init) => {
-        const response = await globalThis.fetch(url, init)
+        const response = await request(url, init)
         assert.equal(
           response.headers.get('cache-control'),
           'no-store, no-transform',

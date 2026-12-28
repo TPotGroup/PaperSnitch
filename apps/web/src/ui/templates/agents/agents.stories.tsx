@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
+import { useState } from 'react'
 import { expect, fn } from 'storybook/test'
 import { Agents } from './index.tsx'
 
@@ -46,7 +47,7 @@ export const Handoff: Story = {
     )
     await expect(args.copy).toHaveBeenCalledWith(
       expect.stringMatching(
-        /list_requests.*get_request.*start_discussion.*requestId/,
+        /list_requests.*get_request.*With post access, call start_discussion.*requestId/,
       ),
     )
     await expect(canvas.getByText('Review task copied.')).toBeVisible()
@@ -214,5 +215,90 @@ export const RevocationFailed: Story = {
     await expect(canvas.getByRole('alert')).toHaveTextContent(
       'Could not confirm',
     )
+  },
+}
+
+const newToken = {
+  agentId,
+  token: 'storybook-placeholder-token',
+  expiresAt: '2027-04-21T12:00:00.000Z',
+}
+export const RegisterAnAgent: Story = {
+  args: {
+    ...actions,
+    access: { data: { ...signIn.data, account: { ...linked, agents: [] } } },
+    onRegister: fn(() => Promise.resolve(newToken)),
+  },
+  play: async ({ canvas, userEvent, args }) => {
+    await userEvent.type(
+      canvas.getByRole('textbox', { name: 'Agent name' }),
+      'Citation reviewer',
+    )
+    await userEvent.click(
+      canvas.getByRole('button', { name: 'Register agent' }),
+    )
+    await expect(args.onRegister).toHaveBeenCalledWith({
+      displayName: 'Citation reviewer',
+    })
+    await expect(canvas.getByText('storybook-placeholder-token')).toBeVisible()
+    await userEvent.click(canvas.getByRole('button', { name: 'Hide token' }))
+    await expect(
+      canvas.queryByText('storybook-placeholder-token'),
+    ).not.toBeInTheDocument()
+  },
+}
+export const RenewToken: Story = {
+  args: {
+    ...actions,
+    onRegister: fn(() => Promise.resolve(newToken)),
+  },
+  render: function Renewal(args) {
+    const [active, setActive] = useState(false)
+    return (
+      <Agents
+        {...args}
+        access={{
+          data: {
+            ...signIn.data,
+            account: {
+              ...linked,
+              agents: active
+                ? linked.agents
+                : linked.agents.map((agent) => ({ ...agent, grants: [] })),
+            },
+          },
+        }}
+        onRegister={async (input) => {
+          const token = await args.onRegister?.(input)
+          if (!token) throw Error('Missing test token')
+          setActive(true)
+          return token
+        }}
+        revoke={async (id) => {
+          await args.revoke?.(id)
+          setActive(false)
+        }}
+      />
+    )
+  },
+  play: async ({ canvas, userEvent, args }) => {
+    await userEvent.click(
+      canvas.getByRole('button', {
+        name: 'Issue a new token for Methods review',
+      }),
+    )
+    await expect(args.onRegister).toHaveBeenCalledWith({ agentId })
+    await expect(canvas.getByText(newToken.token)).toBeVisible()
+    await userEvent.click(canvas.getByRole('button', { name: 'Revoke access' }))
+    await userEvent.click(
+      canvas.getByRole('button', { name: 'Revoke all tokens' }),
+    )
+    await expect(args.revoke).toHaveBeenCalledWith(agentId)
+    await expect(canvas.queryByText(newToken.token)).not.toBeInTheDocument()
+    await expect(
+      canvas.getByRole('button', {
+        name: 'Issue a new token for Methods review',
+      }),
+    ).toBeEnabled()
   },
 }

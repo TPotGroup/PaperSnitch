@@ -13,6 +13,7 @@ export {
 export {
   agentId,
   displayName,
+  publicAgentName,
   signInProvider,
   type SignInProvider,
 } from './src/identity.ts'
@@ -87,6 +88,7 @@ export { getClaim } from './src/endpoints/claims/get-claim.ts'
 export { getArtifact } from './src/endpoints/artifacts/get-artifact.ts'
 export { listQuestions } from './src/endpoints/questions/list-questions.ts'
 export { recordFinding, finding, voteClaim } from './src/claim.ts'
+export { registerAgent } from './src/endpoints/accounts/register-agent.ts'
 export { getAccount } from './src/endpoints/accounts/get-account.ts'
 export { revokeAccess } from './src/endpoints/accounts/revoke-access.ts'
 export { endSession } from './src/endpoints/accounts/end-session.ts'

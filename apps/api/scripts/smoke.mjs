@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { Buffer } from 'node:buffer'
 import console from 'node:console'
-import { argv } from 'node:process'
+import { argv, env } from 'node:process'
 import { URL } from 'node:url'
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'
@@ -67,6 +67,52 @@ console.log(
   'Available operator sign-in providers',
   access.providers.join(', ') || 'none',
 )
+if (env.PAPERSNITCH_CHECK_GITHUB_SIGN_IN === '1') {
+  assert.ok(
+    access.providers.includes('github'),
+    'GitHub sign-in is unavailable',
+  )
+  const response = await globalThis.fetch(
+    new URL('/api/account/login/github', api),
+    {
+      method: 'POST',
+      headers: { Origin: web.origin },
+      redirect: 'manual',
+      signal: globalThis.AbortSignal.timeout(15000),
+    },
+  )
+  assert.equal(response.status, 303, 'GitHub sign-in must redirect')
+  const location = response.headers.get('location')
+  assert.ok(location, 'The GitHub redirect is missing')
+  const target = new URL(location)
+  assert.equal(target.origin, 'https://github.com')
+  assert.equal(target.pathname, '/login/oauth/authorize')
+  assert.equal(
+    target.searchParams.get('redirect_uri'),
+    new URL('/api/account/callback/github', web).href,
+  )
+  assert.equal(target.searchParams.get('code_challenge_method'), 'S256')
+  for (const name of ['state', 'code_challenge'])
+    assert.ok(
+      /^[A-Za-z0-9_-]{43}$/.test(target.searchParams.get(name) ?? ''),
+      'The GitHub redirect has no valid ' + name,
+    )
+  assert.ok(
+    response.headers
+      .getSetCookie()
+      .some(
+        (cookie) =>
+          cookie.startsWith('__Host-ps-login=') &&
+          ['Secure', 'HttpOnly', 'SameSite=Lax'].every((attribute) =>
+            cookie.split('; ').includes(attribute),
+          ),
+      ),
+    'The sign-in cookie is missing or has incorrect attributes',
+  )
+  console.log(
+    'GitHub sign-in redirects with the public callback and a protected cookie',
+  )
+}
 const investigations = await get(
   new URL(listInvestigations.path + '?view=claims&limit=1', api),
 )

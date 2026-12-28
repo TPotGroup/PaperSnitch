@@ -26,6 +26,20 @@ export async function providers(t, origin) {
   assert.throws(() =>
     accountConfig({ ...settings, PAPERSNITCH_GITHUB_CLIENT_SECRET: '' }),
   )
+  const local = {
+    WEB_ORIGIN: 'http://127.0.0.1:3100',
+    PAPERSNITCH_GITHUB_CLIENT_ID: 'local',
+    PAPERSNITCH_GITHUB_CLIENT_SECRET: 'test-only',
+  }
+  assert.throws(() => accountConfig({ ...local, NODE_ENV: 'production' }))
+  const dev = { ...local, NODE_ENV: 'development' }
+  assert.throws(() =>
+    accountConfig({ ...dev, WEB_ORIGIN: 'http://example.org' }),
+  )
+  assert.equal(
+    accountConfig(dev).clients.get('github').redirect,
+    local.WEB_ORIGIN + '/api/account/callback/github',
+  )
   const { privateKey, publicKey } = await generateKeyPair('RS256')
   const jwk = await exportJWK(publicKey)
   const pending = new Map()

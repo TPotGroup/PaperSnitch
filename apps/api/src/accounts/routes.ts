@@ -2,6 +2,7 @@ import { randomBytes } from 'node:crypto'
 import {
   endSession,
   getAccount,
+  registerAgent,
   revokeAccess,
   signInProvider,
 } from '@papersnitch/contracts'
@@ -10,6 +11,7 @@ import {
   closeSession,
   consumeSignIn,
   openSession,
+  registerOwnedAgent,
   revokeOwnedAccess,
   selectAccount,
   startSignIn,
@@ -57,6 +59,12 @@ function redirect(target: string, cookies: string[]) {
 
 export function registerAccounts(app: Api) {
   const { origin, providers, clients } = accountConfig()
+  const registrationConflict = {
+    active:
+      'This agent already has an active token. Reload to check its access.',
+    limit: 'This account has reached its five-agent registration limit.',
+    scopes: 'This agent has no permissions that can be renewed.',
+  }
   const sameOrigin = (request: Request) =>
     !!origin &&
     request.headers.get('origin') === origin &&
@@ -103,6 +111,11 @@ export function registerAccounts(app: Api) {
       const verifier = readCookie(request, loginCookie)
       const state = query.get('state')
       const code = query.get('code')
+      const issuers = query.getAll('iss')
+      const callbackIssuer =
+        client.provider === 'github'
+          ? 'https://github.com/login/oauth'
+          : client.issuer
       if (
         !verifier ||
         !state ||
@@ -118,7 +131,8 @@ export function registerAccounts(app: Api) {
         !code ||
         query.getAll('code').length !== 1 ||
         query.has('error') ||
-        (query.has('iss') && query.get('iss') !== client.issuer)
+        issuers.length > 1 ||
+        (issuers[0] !== undefined && issuers[0] !== callbackIssuer)
       )
         return failure()
       try {
@@ -140,6 +154,25 @@ export function registerAccounts(app: Api) {
         return failure()
       }
     },
+  )
+  app.post(
+    registerAgent.path,
+    async ({ db, request, status, body, set }) => {
+      set.headers['cache-control'] = 'no-store'
+      if (!sameOrigin(request)) return status(403, 'Forbidden')
+      const issued = await registerOwnedAgent(
+        db,
+        session(request),
+        providers,
+        body,
+      )
+      if (!issued) return status(401, 'Sign in to issue an agent token')
+      if (issued.unavailable) return status(404, 'No access')
+      if (issued.conflict)
+        return status(409, registrationConflict[issued.conflict])
+      return registerAgent.response.parse(issued)
+    },
+    { body: registerAgent.body },
   )
   app.post(
     revokeAccess.path,

@@ -15,11 +15,18 @@ const grant = z.strictObject({
   expiresAt: z.coerce.date().refine((date) => date.getTime() > Date.now()),
 })
 
-export function issueCredential(db: Database, input: unknown) {
+export function issueCredential(
+  db: Pick<Database, 'transaction'>,
+  input: unknown,
+) {
   return issue(db, input, randomBytes(32).toString('base64url'))
 }
 
-async function issue(db: Database, input: unknown, token: string) {
+async function issue(
+  db: Pick<Database, 'transaction'>,
+  input: unknown,
+  token: string,
+) {
   const { identity, scopes, expiresAt } = grant.parse(input)
   return db.transaction(async (tx) => {
     const id = 'agentId' in identity ? identity.agentId : randomUUID()

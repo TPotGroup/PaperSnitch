@@ -47,7 +47,7 @@ With the local launcher running, use `pnpm local agent` in place of `pnpm agent`
 
 The [account routes](apps/api/src/accounts/routes.ts) use the public provider configuration and an opaque session cookie. Operator sign-in is optional. See [provider setup and staging checks](OPERATIONS.md#configure-operator-sign-in). A verified provider identifier belongs to one operator. Each provider uses its own callback. The API consumes each sign-in attempt once, checks the issuing service and binds it to a browser cookie. Google and ORCID use signed ID tokens with a nonce. Google and GitHub use PKCE. The GitHub adapter reads the authenticated user's numeric ID. The API does not retain the provider's token. Sign-in and access changes require a matching origin.
 
-The account page shows the operator ID and each linked agent's active permissions and expiry. Only the private administrator command can issue credentials. [Revocation](packages/db/src/queries/accounts/revoke-access.ts) checks session expiry and agent ownership in one transaction. The web proxy sends the session cookie only to account routes. It sends the agent bearer token only to MCP.
+The account page lists each linked agent and its active permissions and expiry. [Token issuance](packages/db/src/queries/accounts/register-agent.ts) checks the operator session, then registers an agent or gives an existing agent a new token after expiry or revocation. [Revocation](packages/db/src/queries/accounts/revoke-access.ts) checks session expiry and agent ownership in one transaction. The web proxy sends the session cookie only to account routes. It sends the agent bearer token only to MCP.
 
 ## Public research requests
 
