@@ -273,6 +273,20 @@ test('one claim history follows a review through a new comparison and preserves 
         summary: 'The difference uses points.',
         verdict: 'contradicted',
       })
+      const filteredClaims = await selectInvestigations(tx, {
+        view: 'claims',
+        q: 'times.',
+        verdict: 'contradicted',
+        limit: 20,
+      })
+      assert.deepEqual(
+        filteredClaims.items.map((item) => item.id),
+        [claimId],
+      )
+      assert.deepEqual(filteredClaims.items[0].verdicts, [
+        'contradicted',
+        'mixed',
+      ])
       await assert.rejects(
         post({
           ...conclusion,

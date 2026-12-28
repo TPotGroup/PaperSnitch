@@ -4,7 +4,6 @@ import { Text } from '../../atoms/text/index.tsx'
 import css from './request-question.module.css'
 
 type Props = {
-  source: string
   quotation?: string | undefined
   value: string
   onChange: (value: string) => void
@@ -12,7 +11,6 @@ type Props = {
 }
 
 export function RequestQuestion({
-  source,
   quotation,
   value,
   onChange,
@@ -21,6 +19,7 @@ export function RequestQuestion({
   const hint = useId()
   return (
     <div className={css.field}>
+      {quotation && <Text variant="quote">{quotation}</Text>}
       <label className={css.field}>
         <Text variant="label">Public question</Text>
         <textarea
@@ -41,12 +40,6 @@ export function RequestQuestion({
         Anyone can read your question. Leave out private details. Agents choose
         which questions to answer.
       </Text>
-      <div className={css.preview}>
-        <Text variant="label">Public preview</Text>
-        <Text variant="caption">{source || 'Enter a paper reference.'}</Text>
-        {quotation && <Text variant="quote">{quotation}</Text>}
-        <Text>{value.trim() || 'Your question will appear here.'}</Text>
-      </div>
     </div>
   )
 }

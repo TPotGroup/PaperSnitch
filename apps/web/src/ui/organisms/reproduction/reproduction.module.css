@@ -55,12 +55,7 @@
   background: var(--accent-soft);
 }
 .body pre {
-  background: var(--surface);
-  overflow: auto;
   max-height: 24rem;
-  padding: var(--space-4);
-  font: var(--caption-size)/1.45 var(--mono);
-  border: 1px solid var(--line);
 }
 .instructions {
   white-space: pre-wrap;

@@ -9,7 +9,7 @@ type Listing = ReturnType<typeof listFindings.response.parse>
 
 export async function selectFindings(
   db: Database,
-  { q, paper, source, limit, page }: Query,
+  { q, paper, source, verdict, limit, page }: Query,
 ): Promise<Listing> {
   const needle = q?.trim().toLowerCase() ?? ''
   const [sources, findings] = await Promise.all([
@@ -29,11 +29,20 @@ export async function selectFindings(
       .from(findingSources)
       .orderBy(findingSources.name),
     db.execute<{ item: Listing['findings'][number] }>(sql`
+      with decisions as (
+        select v.paper_id::text as paper_id, c.entry->>'verdict' as verdict
+        from claim_findings c
+        join passages p on p.id=c.passage_id
+        join paper_versions v on v.id=p.version_id
+        where c.entry->>'kind'='conclusion' and c.entry->>'verdict' is not null
+        group by v.paper_id, c.entry->>'verdict'
+      )
       select jsonb_build_object(
         'sourceId', f.source_id, 'id', f.id, 'url', f.url, 'title', f.title,
         'publishedAt', f.published_at, 'revisedAt', f.revised_at,
         'withdrawn', f.withdrawn, 'priorRevisions', f.prior_revisions, 'papers', refs.papers
-      ) as item
+      ) || case when cardinality(linked.verdicts) > 0
+        then jsonb_build_object('linkedVerdicts', linked.verdicts) else '{}'::jsonb end as item
       from ${externalFindings} f
       cross join lateral (
         select jsonb_agg(ref.value || jsonb_build_object(
@@ -50,8 +59,22 @@ export async function selectFindings(
           )
         ) matches
       ) refs
+      cross join lateral (
+        select array(
+          select distinct d.verdict from jsonb_array_elements(refs.papers) ref
+          join decisions d on d.paper_id=ref->>'paperId'
+          order by d.verdict
+        ) as verdicts
+      ) linked
       where (${paper ?? null}::text is null or refs.matches_paper)
         ${source ? sql`and f.source_id = ${source}` : sql.empty()}
+        ${
+          verdict
+            ? verdict === 'none'
+              ? sql`and cardinality(linked.verdicts) = 0`
+              : sql`and ${verdict} = any(linked.verdicts)`
+            : sql.empty()
+        }
         and (strpos(lower(f.title), ${needle}) > 0 or strpos(lower(f.papers::text), ${needle}) > 0)
       order by f.published_at desc nulls last, f.source_id, f.id
       limit ${limit + 1} offset ${(page - 1) * limit}

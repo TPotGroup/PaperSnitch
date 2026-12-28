@@ -24,6 +24,7 @@ export const work = z
             name: text.optional(),
             given: text.optional(),
             family: text.optional(),
+            ORCID: z.string().nullish().catch(undefined),
           }),
         )
         .optional(),

@@ -13,7 +13,6 @@
 }
 .layout {
   max-width: 76rem;
-  margin: auto;
   gap: var(--space-5);
 }
 .tabs,
@@ -45,6 +44,21 @@
 .feed {
   max-width: 52rem;
   width: 100%;
+}
+.search,
+.empty {
+  display: grid;
+  gap: var(--space-3);
+  justify-items: start;
+}
+.search > :first-child {
+  width: 100%;
+}
+.empty {
+  padding: var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--panel-radius);
+  background: var(--surface);
 }
 .option {
   gap: var(--space-1);

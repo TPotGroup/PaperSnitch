@@ -1,6 +1,5 @@
 .library {
   max-width: 56rem;
-  margin: auto;
 }
 .intro {
   display: grid;
@@ -61,7 +60,8 @@
   margin-top: var(--space-3);
 }
 .entry .actions {
-  margin: var(--space-2) 0 0 calc(-1 * var(--space-2));
+  justify-content: end;
+  margin: var(--space-2) 0 0;
 }
 .empty > p {
   max-width: var(--measure);

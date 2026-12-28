@@ -10,6 +10,7 @@ export {
 } from './src/operations/imports/get-import-status.ts'
 export {
   normalizeDoi,
+  normalizeOrcid,
   type RecordV1,
   type CitationV1,
   type SourceLocation,

@@ -79,6 +79,28 @@ for (const reference of ['PMC123', '10.1234/study']) {
   })
 }
 
+test('keep publisher ORCID identifiers in the order of the chosen byline', async (t) => {
+  const licensed = new Response(bytes)
+  const crossref = JSON.parse(work)
+  crossref.message.author = [
+    {
+      given: 'Alex',
+      family: 'Smith',
+      ORCID: 'https://orcid.org/0000-0002-4011-3590',
+    },
+    {
+      given: 'Dana',
+      family: 'West',
+      ORCID: 'https://example.org/0000-0002-4011-3590',
+    },
+  ]
+  sources(t, { pdf: licensed, crossrefWork: JSON.stringify(crossref) })
+  const result = await preparePaper('PMC123')
+  assert.equal(result.status, 'ready')
+  assert.deepEqual(result.paper.authors, ['Alex Smith', 'Dana West'])
+  assert.deepEqual(result.paper.authorOrcids, ['0000-0002-4011-3590', null])
+})
+
 const creditLineArticle = xml
   .replace(
     'This article and all third-party material are licensed under CC BY 4.0.',

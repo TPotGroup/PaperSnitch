@@ -1,15 +1,33 @@
 ---
 name: papersnitch-add-project
-description: Add or extend a PaperSnitch bridge for a named independent research project that publishes findings, audits, or formal notices. Use for requests like "Add Retraction Watch as an independent project."
+description: Add a named or linked independent investigation hub to PaperSnitch. Use for collections of published findings, audits, or formal notices from a feed or export.
 ---
 
-# Add an independent project
+## Inspect before editing
 
-Make the integration in the checkout and verify it locally. First choose between a bounded feed adapter and a reviewed manifest. For either path, get one verifiable public record and put it in a local test or manifest before attempting a bulk import.
+Work from the assigned PaperSnitch root. Start from the project name or URL. Find the official data download or API, its reuse terms and one real finding with its published evidence URL. If there is no feed on the home page, follow official downloads and publishing partners. The feed host and the project name can differ. Use a partner record when its metadata attributes the finding to the requested project. Keep the project as the source and the original finding as evidence. A published finding with verified metadata is enough for a reviewed manifest.
 
-If the front page has no feed, search for the project name with “data download”, “API”, or “CSV”. Check named publishing partners, official documentation, and linked data repositories. For example, Crossref hosts the [Retraction Watch data guide](https://www.crossref.org/documentation/retrieve-metadata/retraction-watch/) and the [official export](https://gitlab.com/crossref/retraction-watch-data). Its [single notice record](https://api.crossref.org/v1/works/10.1538/expanim.54.1.r1) is enough to verify a small manifest. Use the stable record ID from the update metadata and the original paper DOI from the same update.
+Check the export size before downloading it. If it is too large, use an official example, a bounded endpoint, or one record from a streamed export. For example, [Crossref hosts the Retraction Watch export](https://www.crossref.org/documentation/retrieve-metadata/retraction-watch/) and [an attributed notice record](https://api.crossref.org/v1/works/10.1538/expanim.54.1.r1). Read `message["update-to"]` and select the entry with `source: "retraction-watch"`. For this record use `record-id` as the finding ID, `updated["date-time"]` as its date, and the entry's `DOI` in `papers[0].doi`. Look up that DOI for the original paper title. Use the outer `message.DOI` only for the evidence URL.
 
-1. Read [Add an independent research source](../../../OPERATIONS.md#add-an-independent-research-source). Use `packages/db/scripts/finding-sources/audit-science.mjs` for pages or `duped.mjs` for a snapshot. Map a real public example to the shared finding contract. Keep stable record IDs, original evidence URLs, dates and identifiers. Attribute the result to the project and preserve its stated status. A notice does not establish why a paper was retracted.
-2. Register the adapter in `packages/db/scripts/finding-sources/sources.mjs`. The importer registers the slug for `/projects/<id>`. Use the shared import path for matching, queueing, refresh and persistence. Ignore absent records during refresh unless the source explicitly signals withdrawal.
-3. Check the feed size and record count. The snapshot reader accepts 8 MiB and 10,000 findings. For a supplied sample export or a feed outside either limit without a bounded endpoint, write a reviewed manifest first. Set `id`, `name`, `methodology`, and `findings`. For each finding copy its stable record ID, title, source URL and optional publication date. Put the original paper title and identifiers in `papers`. See the full example in `OPERATIONS.md`.
-4. Run `bash scripts/test-db.sh findings-manifest path/to/manifest.json`. This command creates and removes its own database. No existing database configuration is needed. For an automated adapter, verify a bounded local import and test statuses and missing identifiers. Use the existing project route and keep oversized exports out of the scheduled registry.
+```sh
+cat packages/contracts/src/findings.ts packages/db/scripts/finding-sources/sources.mjs
+sed -n '/^### Add an independent research source/,$p' OPERATIONS.md
+```
+
+## Compose
+
+- **Paged API.** Add `packages/db/scripts/finding-sources/<id>.mjs`. Copy the shape of `audit-science.mjs` in that folder. Set `id`, `name`, `methodology` and fixed HTTPS `origin`. Use the importer's `read` for relative paths. Return up to `limit` stable IDs from `list(page, limit, read)` and the matching record from `get(id, read)`.
+- **Small snapshot.** In the same folder, follow `duped.mjs`. Use `path` and `parse(text)` to validate and map the export. The importer caps snapshots at 8 MiB and 10,000 findings. Register a paged or snapshot adapter in that folder's `sources.mjs`.
+- **Reviewed manifest.** For a sample export, a feed over either limit with no suitable bounded endpoint, or a project with no stable API, write `packages/db/scripts/finding-sources/manifests/<id>.json`. Start with one verified finding. Use the `id`, `name`, `methodology`, `findings` format shown in `OPERATIONS.md`. Leave manifests out of `sources.mjs`. A maintainer can import the reviewed file with the existing CLI.
+
+Use the source's stable finding ID, title, evidence URL and known dates. Use the original paper's title and DOI, PMC ID or PMID when known. In a notice, the notice URL is evidence and the affected paper DOI identifies the paper. Keep the project's stated status. An absent record is not a withdrawal. Follow `incomingFinding` or `findingSnapshot` in `packages/contracts/src/findings.ts`. The importer registers `/projects/<id>`, matches papers, and handles revisions and missing paper imports. Keep the existing route and importer.
+
+## Verify before returning
+
+For a reviewed manifest, compare the saved ID, evidence URL, date and paper identifiers with the official sample before import. When the finding reports on a separate original paper, check that `papers[0]` identifies the original and that a notice DOI has not been used as the finding ID when a stable upstream ID exists. Then run this in the workspace root. The command creates and removes its own PostgreSQL database.
+
+```sh
+bash scripts/test-db.sh findings-manifest packages/db/scripts/finding-sources/manifests/<id>.json
+```
+
+For an adapter, keep a small sample of the upstream format in the test or fixture. Run `bash scripts/test-db.sh findings-source <id>` to check one batch in a disposable database. Check that a missing detail preserves any prior finding. Report the public sample, the files changed, and the checks that ran. Leave the implementation in the checkout for review.

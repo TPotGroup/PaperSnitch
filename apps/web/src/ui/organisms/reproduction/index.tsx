@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Button } from '../../atoms/button/index.tsx'
+import { CodeBlock } from '../../atoms/code-block/index.tsx'
 import { Link } from '../../atoms/link/index.tsx'
 import { Text } from '../../atoms/text/index.tsx'
 import type { Reproduction as Record } from '../../data.ts'
@@ -115,7 +116,7 @@ export function Reproduction({ entry, findingId, onRead, onDownload }: Props) {
                   <Text as="p" variant="caption">
                     SHA-256 · {reading.file.sha256}
                   </Text>
-                  <pre>{reading.text}</pre>
+                  <CodeBlock source={reading.text} lineNumbers={false} />
                 </>
               ) : (
                 <Text>Reading file…</Text>

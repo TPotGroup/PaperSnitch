@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import {
   documentHash,
+  orcidId,
   pageNumber,
   paperId,
   paperTitle,
@@ -40,6 +41,7 @@ export const getPaper = define.get('/api/papers/:paperId', {
     tagIds: z.array(tagId),
     pdfUrl: z.httpUrl(),
     authors: z.array(z.string()),
+    authorOrcids: z.array(orcidId.nullable()).optional(),
     journal: z.string().nullable(),
     published: z.string().nullable(),
     abstract: z.string().nullable(),

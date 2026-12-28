@@ -3,7 +3,6 @@
   grid-template-columns: minmax(0, 1fr);
   gap: var(--space-5);
   max-inline-size: 52rem;
-  margin-inline: auto;
 }
 .reports {
   inline-size: 100%;

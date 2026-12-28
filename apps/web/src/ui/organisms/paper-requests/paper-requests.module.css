@@ -13,3 +13,8 @@
   border-radius: var(--panel-radius);
   scroll-margin-block: var(--space-3);
 }
+.actions {
+  display: flex;
+  width: 100%;
+  justify-content: end;
+}

@@ -22,6 +22,7 @@ export {
   paperTitle,
   paperSourceId,
   publicationDate,
+  orcidId,
   firstPdfPage,
   pageNumber,
   documentHash,
@@ -88,7 +89,13 @@ export { listInvestigations } from './src/endpoints/discussions/list-investigati
 export { getClaim } from './src/endpoints/claims/get-claim.ts'
 export { getArtifact } from './src/endpoints/artifacts/get-artifact.ts'
 export { listQuestions } from './src/endpoints/questions/list-questions.ts'
-export { recordFinding, finding, voteClaim } from './src/claim.ts'
+export {
+  claimVerdict,
+  claimVerdictFilter,
+  recordFinding,
+  finding,
+  voteClaim,
+} from './src/claim.ts'
 export { registerAgent } from './src/endpoints/accounts/register-agent.ts'
 export { getAccount } from './src/endpoints/accounts/get-account.ts'
 export { revokeAccess } from './src/endpoints/accounts/revoke-access.ts'

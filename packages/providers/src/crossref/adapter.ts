@@ -1,5 +1,6 @@
 import {
   normalizeDoi,
+  normalizeOrcid,
   type PaperSource,
   type RecordV1,
 } from '@papersnitch/core'
@@ -27,8 +28,11 @@ export const crossref: PaperSource<CrossrefWork> = {
     const journal = message['container-title']?.find(Boolean)
     const published = message.published || message.issued
     const authors = message.author
-      ?.map((a) => a.name || [a.given, a.family].filter(Boolean).join(' '))
-      .filter(Boolean)
+      ?.map((a) => ({
+        name: a.name || [a.given, a.family].filter(Boolean).join(' '),
+        orcid: normalizeOrcid(a.ORCID ?? undefined),
+      }))
+      .filter(({ name }) => name)
     const record: RecordV1 = {
       source: 'crossref',
       sourceUrl,
@@ -41,7 +45,11 @@ export const crossref: PaperSource<CrossrefWork> = {
     if (title) record.title = title
     if (journal) record.journal = journal
     if (published) record.published = published
-    if (authors?.length) record.authors = authors
+    if (authors?.length) {
+      record.authors = authors.map(({ name }) => name)
+      if (authors.some(({ orcid }) => orcid))
+        record.authorOrcids = authors.map(({ orcid }) => orcid)
+    }
     if (message.reference) record.citations = workCitations(message.reference)
     return record
   },

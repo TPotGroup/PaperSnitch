@@ -47,6 +47,14 @@
   background: var(--ink);
   box-shadow: var(--shadow);
 }
+.root[data-action='true'] > .tooltip {
+  width: max-content;
+  max-width: min(20rem, 90vw);
+  padding: var(--space-2);
+}
+.root[data-action='true'] > .tooltip > span {
+  padding: var(--space-2) var(--space-3);
+}
 @supports (position-area: top) {
   .tooltip {
     inset: auto;

@@ -1,7 +1,6 @@
 import {
   proposePaper,
   question,
-  reference,
   type PaperProposal,
 } from '@papersnitch/contracts'
 import { useState } from 'react'
@@ -29,7 +28,6 @@ export function ImportForm({
 }: ImportFormProps) {
   const [asking, setAsking] = useState(known || ask)
   const [value, setValue] = useState('')
-  const [source, setSource] = useState(initialRef ?? '')
   const [invalid, setInvalid] = useState(false)
   return (
     <form
@@ -56,56 +54,56 @@ export function ImportForm({
       }}
     >
       {!known && (
-        <>
-          <TextField
-            name="ref"
-            clearable
-            autoComplete="off"
-            label="DOI, PMC ID or link"
-            placeholder="For example, PMC9481799"
-            defaultValue={initialRef}
-            feedback={{
-              state: pending ? 'loading' : invalid ? 'error' : 'hint',
-              messages: {
-                hint: 'Use links from doi.org or PubMed Central.',
-                error:
-                  'Enter a complete DOI, PMC ID or link from doi.org or PubMed Central.',
-                loading: 'the paper record…',
-              },
-            }}
-            readOnly={pending}
-            onChange={(event) => {
-              setSource(event.currentTarget.value)
-              setInvalid(false)
-            }}
-          />
-          <Button
-            variant="secondary"
-            aria-expanded={asking}
-            disabled={pending}
-            onClick={() => {
-              setAsking(!asking)
-              if (asking) setValue('')
-            }}
-          >
-            {asking ? 'Remove question' : 'Add a public question'}
-          </Button>
-        </>
+        <TextField
+          name="ref"
+          clearable
+          autoComplete="off"
+          label="DOI, PMC ID or link"
+          placeholder="For example, PMC9481799"
+          defaultValue={initialRef}
+          feedback={{
+            state: pending ? 'loading' : invalid ? 'error' : 'hint',
+            messages: {
+              hint: 'Use links from doi.org or PubMed Central.',
+              error:
+                'Enter a complete DOI, PMC ID or link from doi.org or PubMed Central.',
+              loading: 'the paper record…',
+            },
+          }}
+          readOnly={pending}
+          onChange={() => {
+            setInvalid(false)
+          }}
+        />
       )}
       {asking && (
-        <RequestQuestion
-          source={reference.safeParse(source).data ?? source}
-          value={value}
-          onChange={setValue}
-          pending={pending}
-        />
+        <RequestQuestion value={value} onChange={setValue} pending={pending} />
+      )}
+      {!known && (
+        <Text variant="caption">
+          We check the library first. Anyone can see a submitted reference and
+          its import status.
+        </Text>
       )}
       <div className={styles.action}>
         {!known && (
-          <Text variant="caption">
-            We check the library first. Anyone can see a submitted reference and
-            its import status.
-          </Text>
+          <label className={styles.toggle}>
+            <input
+              type="checkbox"
+              role="switch"
+              checked={asking}
+              disabled={pending}
+              onChange={(event) => {
+                const { checked, form } = event.currentTarget
+                setAsking(checked)
+                if (checked)
+                  requestAnimationFrame(() => {
+                    form?.querySelector('textarea')?.focus()
+                  })
+              }}
+            />
+            Add a public question
+          </label>
         )}
         <Button
           type="submit"

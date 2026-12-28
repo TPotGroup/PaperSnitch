@@ -9,8 +9,48 @@
 }
 .action {
   display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-3);
+  gap: var(--space-2);
   align-items: center;
-  justify-content: space-between;
+  justify-content: end;
+}
+.action > button {
+  flex: none;
+}
+.toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  min-height: var(--control-height);
+  font: 550 var(--label-size)/1.4 var(--sans);
+}
+.toggle input {
+  appearance: none;
+  flex: none;
+  display: inline-grid;
+  align-items: center;
+  margin: 0;
+  inline-size: 2.5rem;
+  block-size: 1.5rem;
+  padding: var(--space-half);
+  border: 1px solid var(--outline);
+  border-radius: var(--pill);
+  background: var(--surface);
+}
+.toggle input::before {
+  content: '';
+  inline-size: 1rem;
+  block-size: 1rem;
+  border-radius: var(--pill);
+  background: var(--muted);
+}
+.toggle input:checked {
+  justify-items: end;
+  background: var(--accent);
+}
+.toggle input:checked::before {
+  background: var(--on-accent);
+}
+.toggle input:disabled {
+  opacity: 0.6;
 }

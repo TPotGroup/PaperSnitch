@@ -7,7 +7,6 @@
 }
 .page {
   max-width: 76rem;
-  margin: auto;
 }
 .page > :not(header) {
   max-width: 52rem;

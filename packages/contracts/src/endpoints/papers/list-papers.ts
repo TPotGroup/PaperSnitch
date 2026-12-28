@@ -1,5 +1,11 @@
 import { z } from 'zod'
-import { paperId, paperSourceId, paperTitle, versionId } from '../../paper.ts'
+import {
+  orcidId,
+  paperId,
+  paperSourceId,
+  paperTitle,
+  versionId,
+} from '../../paper.ts'
 import { define } from '../../shared/endpoint.ts'
 import { nextCursor, pagination } from '../../shared/pagination.ts'
 import { commaSeparated, positiveDecimal } from '../../shared/query.ts'
@@ -16,6 +22,7 @@ export const listPapers = define.get('/api/papers', {
     ...pagination,
     cursor: paperId.optional(),
     source: paperSourceId.optional(),
+    needs: z.literal('classification').optional(),
     title: paperTitle.optional(),
     broaden: z.literal('abstract').optional(),
     categoryId: z
@@ -41,6 +48,7 @@ export const listPapers = define.get('/api/papers', {
         abstractPreview: z.string().nullable().optional(),
         title: paperTitle,
         authors: z.array(z.string()),
+        authorOrcids: z.array(orcidId.nullable()).optional(),
         year: z.int().nullable(),
         tagIds: z.array(tagId),
       }),

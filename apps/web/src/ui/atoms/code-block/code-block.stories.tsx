@@ -20,6 +20,8 @@ export const Python: Story = {
     const view = first.ownerDocument.defaultView
     if (!view) throw new Error('Story has no browser window')
     const previousUrl = view.location.href
+    const copy = canvas.getByRole('button', { name: 'Copy code' })
+    const header = copy.closest('figcaption')?.getBoundingClientRect()
     try {
       await userEvent.click(first)
       await expect(
@@ -31,6 +33,12 @@ export const Python: Story = {
       await expect(await canvas.findByText('Lines 1–2')).toBeVisible()
       await expect(view.location.hash).toBe('#completion-rate-python-L1-L2')
       await expect(last).toHaveAttribute('data-selected', 'true')
+      await expect(
+        copy.closest('figcaption')?.getBoundingClientRect().height,
+      ).toBe(header?.height)
+      await expect(
+        canvas.getByRole('button', { name: 'Copy line link' }),
+      ).toBeVisible()
     } finally {
       view.history.replaceState(null, '', previousUrl)
       view.dispatchEvent(new HashChangeEvent('hashchange'))
@@ -40,6 +48,11 @@ export const Python: Story = {
 
 export const PlainText: Story = {
   args: { source: 'completed = 94\ntotal = 100' },
+  play: async ({ canvas }) => {
+    await expect(
+      canvas.getByRole('button', { name: 'Copy code' }),
+    ).toBeVisible()
+  },
 }
 
 export const UnknownLanguage: Story = {

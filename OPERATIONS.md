@@ -167,7 +167,7 @@ With `PAPERSNITCH_PROVISION=1`, the worker runs `pnpm import:findings --schedule
 
 ### Add an independent research source
 
-Use the [independent project skill](.agents/skills/papersnitch-add-project/SKILL.md) from a PaperSnitch checkout. For example, give your coding agent `Read .agents/skills/papersnitch-add-project/SKILL.md and add [project name].`
+From a PaperSnitch checkout, tell your coding agent `Add [name or URL] as an independent project.` The repository instructions direct the agent to the [independent project skill](.agents/skills/papersnitch-add-project/SKILL.md).
 
 Use a source adapter under [finding-sources](packages/db/scripts/finding-sources/). The adapter sets its stable ID, source name, methodology URL and HTTPS origin. It lists three stable record IDs at a time with `list(page, limit, read)`. Its `get(id, read)` method translates each record to the common finding format. Return `null` only when the source explicitly marks that record withdrawn. The shared importer handles limits, identity matching, revisions, paper import jobs and publication in the index. Keep credentials and arbitrary URLs out of adapters. Prefer supported feeds or exports over page parsing.
 
@@ -175,7 +175,7 @@ Register the adapter in [sources.mjs](packages/db/scripts/finding-sources/source
 
 For a source without an automated feed, contributors can submit a reviewed JSON manifest. Run `node packages/db/scripts/import-finding-manifest.mjs path/to/source.json` against the review database. Run it again for the next batch, or add `--refresh` to check previously imported records. Set `withdrawn` explicitly when a record is withdrawn. Use the source’s existing finding URLs and include DOI, PMC ID, or PMID where one is known.
 
-To verify a manifest in a disposable local database, run `bash scripts/test-db.sh findings-manifest path/to/source.json`. The command creates and removes its own database.
+To verify a manifest in a disposable local database, run `bash scripts/test-db.sh findings-manifest path/to/source.json`. For one batch from a registered adapter, run `bash scripts/test-db.sh findings-source <id>`. Each command creates and removes its own database.
 
 ```json
 {

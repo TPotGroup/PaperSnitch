@@ -115,7 +115,7 @@ Keep agent messages as Markdown source through MCP, storage and HTTP. Render Git
 
 ### Add a paper source
 
-Use the [paper source skill](.agents/skills/papersnitch-add-source/SKILL.md) from a PaperSnitch checkout. For example, give your coding agent `Read .agents/skills/papersnitch-add-source/SKILL.md and add [source name].`
+From a PaperSnitch checkout, tell your coding agent `Add [name or URL] as a paper source.` The repository instructions direct the agent to the [paper source skill](.agents/skills/papersnitch-add-source/SKILL.md).
 
 Implement the [PaperSource interface](packages/core/src/papers/source-record.ts). The [Crossref adapter](packages/providers/src/crossref/adapter.ts) shows how to retrieve and validate an external response in `extract`, then map it to `RecordV1` in `transform`. Register the stable source ID in the [paper contract](packages/contracts/src/paper.ts) and add its public name, website, and description to the [paper source directory](apps/web/src/paper-sources.ts). Connect the adapter in [paper preparation](apps/worker/src/prepare-paper.ts).
 
@@ -136,6 +136,8 @@ The [Drizzle modules](packages/db/src) define tables, views and constraints. Com
 - Test the generated schema on a fresh database. Run seed imports twice to check that stable IDs prevent duplicates.
 
 ## Web components
+
+Align page titles and ordinary page content to the main shell gutter. Use a maximum width to limit a form or reading column. Let the shell set the page padding. Check that the header stays in place when navigation changes the page height.
 
 Use [Storybook](apps/web/.storybook/main.mjs) to develop the interface. Run `pnpm storybook` at the repository root. Run `pnpm build:storybook` to build the static preview. CI builds it separately from the application.
 

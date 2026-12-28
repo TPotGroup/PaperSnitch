@@ -1,8 +1,8 @@
 import { useId, useState, type ComponentProps } from 'react'
 import { Button } from '../../atoms/button/index.tsx'
 import { Icon } from '../../atoms/icon/index.tsx'
+import { InstantTooltip } from '../../atoms/instant-tooltip/index.tsx'
 import { Feedback, type FeedbackProps } from '../feedback/index.tsx'
-import { InstantTooltip } from '../instant-tooltip/index.tsx'
 import styles from './text-field.module.css'
 
 type TextFieldProps = ComponentProps<'input'> & {

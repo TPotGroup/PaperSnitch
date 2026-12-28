@@ -20,7 +20,16 @@ function search({ title, broaden }: Input) {
 }
 
 export async function selectPapers(db: Database, input: Input) {
-  const { cursor, limit, tagIds = [], categoryId, year, yearTo, source } = input
+  const {
+    cursor,
+    limit,
+    tagIds = [],
+    categoryId,
+    year,
+    yearTo,
+    source,
+    needs,
+  } = input
   const selected = sql`${sql.param(tagIds)}::text[]`
   const category = categoryId ? sql`${categoryId} = any(categories)` : sql`true`
   const from = year
@@ -56,6 +65,11 @@ export async function selectPapers(db: Database, input: Input) {
       ) t
       where true ${search(input)} ${from}
       ${yearTo ? sql`and p.year <= ${yearTo}` : sql.empty()}
+      ${
+        needs
+          ? sql`and (cardinality(t.tags) = 0 or t.categories is null)`
+          : sql.empty()
+      }
     ), tagged as (
       select * from candidates where tags @> ${selected}
     ), matches as (
@@ -63,6 +77,7 @@ export async function selectPapers(db: Database, input: Input) {
     ), page as (
       select m.id as "paperId", m.version as "versionId", m.title, m.year,
         coalesce(v.evidence #> '{paper,authors}', '[]') as authors, m.tags as "tagIds",
+        v.evidence #> '{paper,authorOrcids}' as "authorOrcids",
         case when length(v.evidence #>> '{paper,abstract}') > 360
              then left(v.evidence #>> '{paper,abstract}', 360) || '…'
              else v.evidence #>> '{paper,abstract}' end as "abstractPreview"
@@ -70,7 +85,9 @@ export async function selectPapers(db: Database, input: Input) {
       ${cursor ? sql`where m.id > ${cursor}` : sql.empty()}
       order by m.id limit ${limit + 1}
     )
-    select coalesce((select jsonb_agg(page order by "paperId") from page), '[]') as papers,
+    select coalesce((select jsonb_agg(
+        case when "authorOrcids" is null then to_jsonb(page) - 'authorOrcids' else to_jsonb(page) end
+        order by "paperId") from page), '[]') as papers,
       (select count(*)::int from matches) as total,
       array(select distinct year from publications where year between 1 and 9999 order by year desc) as years,
       coalesce((select jsonb_object_agg(tag, n) from (

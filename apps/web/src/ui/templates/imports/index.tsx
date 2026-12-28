@@ -110,7 +110,10 @@ function Available({
       <Text variant="title">{details?.title ?? receipt.ref}</Text>
       {details ? (
         <>
-          <AuthorList authors={details.authors} />
+          <AuthorList
+            authors={details.authors}
+            authorOrcids={details.authorOrcids}
+          />
           <Text variant="caption">
             {[
               details.journal,
@@ -215,7 +218,7 @@ export function Imports({
           <Icon name="check" /> Already in the library
         </div>
         <Text variant="title">{known.title}</Text>
-        <AuthorList authors={known.authors} />
+        <AuthorList authors={known.authors} authorOrcids={known.authorOrcids} />
         <Text variant="caption">
           {[known.year, initialRef].filter(Boolean).join(' · ')}
         </Text>

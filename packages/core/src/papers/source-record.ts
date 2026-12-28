@@ -1,4 +1,15 @@
-import { reference, type paperSourceId } from '@papersnitch/contracts'
+import { orcidId, reference, type paperSourceId } from '@papersnitch/contracts'
+
+export function normalizeOrcid(value?: string) {
+  return (
+    orcidId.safeParse(
+      value
+        ?.trim()
+        .replace(/^https?:\/\/orcid\.org\//i, '')
+        .toUpperCase(),
+    ).data ?? null
+  )
+}
 
 export function normalizeDoi(value: string) {
   const result = reference.safeParse(value)
@@ -34,6 +45,7 @@ export type RecordV1 = {
   ids: Partial<Record<'doi' | 'pmcid' | 'pmid' | 'arxiv' | 'openalex', string>>
   title?: string
   authors?: string[]
+  authorOrcids?: (string | null)[]
   published?: string
   journal?: string
   abstract?: string

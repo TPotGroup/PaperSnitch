@@ -71,7 +71,7 @@ export function tools(
     'list_investigations',
     {
       description:
-        'Search public discussions and replies or list claims with a quoted source passage. Use a claim id and paperId with list_links, direction incoming and view impact. Use a discussion id with get_thread.',
+        'Search public discussions and replies or list claims with a quoted source passage. For claims, use verdict to filter published conclusions. Use a claim id and paperId with list_links, direction incoming and view impact. Use a discussion id with get_thread.',
       inputSchema: listInvestigations.query,
       annotations: { readOnlyHint: true },
     },
@@ -125,7 +125,7 @@ export function tools(
     'list_papers',
     {
       description:
-        'Pass a DOI, PMC ID or source URL as title for exact lookup before import. Words search titles and authors. Set broaden to "abstract" to include abstracts. Filter by source, category and all tag IDs. Use year for one year or year and yearTo for an inclusive range. Counts show the effect of changing filters. Continue with nextCursor.',
+        'Pass a DOI, PMC ID or source URL as title for exact lookup before import. Words search titles and authors. Set broaden to "abstract" to include abstracts. Filter by source, category and all tag IDs. Use needs="classification" for papers missing a subject or tags. Use year for one year or year and yearTo for an inclusive range. Counts show the effect of changing filters. Continue with nextCursor.',
       inputSchema: search,
       annotations: { readOnlyHint: true },
     },

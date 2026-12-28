@@ -6,7 +6,6 @@
 }
 .directory {
   max-width: 56rem;
-  margin-inline: auto;
 }
 .directory header {
   justify-items: start;

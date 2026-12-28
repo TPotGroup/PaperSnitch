@@ -74,13 +74,12 @@ export function usePaperRequests(
   )
   if (selection && selection.key !== key) setSelection(undefined)
   if (!paper || page > paper.pageCount) return undefined
-  const { versionId, title } = paper
+  const { versionId } = paper
   const range = selection?.range ?? excerpt
   const text = paper.pages.find((item) => item.page === page)?.text
   const quotation =
     range && text && range[1] <= text.length ? text.slice(...range) : undefined
   return {
-    title,
     passage: quotation?.trim()
       ? { versionId, page, excerpt: range, quotation }
       : { versionId, page },

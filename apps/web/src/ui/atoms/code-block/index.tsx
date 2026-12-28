@@ -6,7 +6,8 @@ import {
   useSyncExternalStore,
   type ReactNode,
 } from 'react'
-import { Button } from '../button/index.tsx'
+import { Icon } from '../icon/index.tsx'
+import { InstantTooltip } from '../instant-tooltip/index.tsx'
 import { Link } from '../link/index.tsx'
 import { Text } from '../text/index.tsx'
 import styles from './code-block.module.css'
@@ -88,18 +89,21 @@ export function CodeBlock({
   source,
   language,
   id,
+  lineNumbers = true,
 }: {
   source: string
   language?: string | undefined
   id?: string | undefined
+  lineNumbers?: boolean
 }) {
   const fallbackId = useId()
   const blockId = id ?? `code-${fallbackId}`
   const prefix = `#${encodeURIComponent(blockId)}-L`
   const grammar = language?.trim().toLowerCase()
   const normalized = source.replace(/\r\n?/g, '\n')
-  const lines =
-    grammar && highlighter.registered(grammar)
+  const lines = !lineNumbers
+    ? []
+    : grammar && highlighter.registered(grammar)
       ? tokenLines(highlighter.highlight(grammar, normalized).children)
       : normalized.split('\n')
   const label = grammar
@@ -115,101 +119,141 @@ export function CodeBlock({
     first >= 1 && last >= first && last <= lines.length
       ? { first, last }
       : undefined
-  const [copyStatus, setCopyStatus] = useState({ hash: '', message: '' })
+  const [copyStatus, setCopyStatus] = useState({
+    hash: '',
+    message: '',
+    target: '',
+  })
+  const status = copyStatus.hash === hash ? copyStatus : undefined
 
   const inSelection = (line: number) =>
     selection && line >= selection.first && line <= selection.last
 
-  async function copyLink() {
+  async function copy(
+    text: string,
+    target: string,
+    success: string,
+    failure: string,
+  ) {
     try {
-      await navigator.clipboard.writeText(window.location.href)
-      setCopyStatus({ hash, message: 'Link copied' })
+      await navigator.clipboard.writeText(text)
+      setCopyStatus({ hash, target, message: success })
     } catch {
-      setCopyStatus({ hash, message: 'Copy the link from the address bar' })
+      setCopyStatus({ hash, target, message: failure })
     }
   }
 
   return (
     <figure className={styles.block}>
       <figcaption className={styles.header}>
-        <Text variant="label">{label}</Text>
-        {selection && (
-          <div className={styles.actions}>
-            <Text variant="caption">
-              {selection.first === selection.last
-                ? `Line ${String(selection.first)}`
-                : `Lines ${String(selection.first)}–${String(selection.last)}`}
-            </Text>
-            <Button
-              variant="quiet"
-              onClick={() => {
-                void copyLink()
-              }}
-            >
-              Copy line link
-            </Button>
-          </div>
-        )}
-      </figcaption>
-      <div className={styles.listing}>
-        <div className={styles.gutter}>
-          {lines.map((_, index) => {
-            const line = index + 1
-            return (
-              <Link
-                key={line}
-                ref={
-                  line === selection?.first
-                    ? (element) => {
-                        element?.scrollIntoView({ block: 'nearest' })
-                      }
-                    : undefined
+        <Text variant="label" className={styles.language}>
+          {label}
+        </Text>
+        <div className={styles.actions}>
+          {selection && (
+            <>
+              <Text variant="caption" className={styles.lines}>
+                {selection.first === selection.last
+                  ? `Line ${String(selection.first)}`
+                  : `Lines ${String(selection.first)}–${String(selection.last)}`}
+              </Text>
+              <InstantTooltip
+                label="Copy line link"
+                message={
+                  status?.target === 'link' ? status.message : 'Copy line link'
                 }
-                id={`${blockId}-L${String(line)}`}
-                href={`${prefix}${String(line)}`}
-                className={styles.number}
-                data-selected={inSelection(line)}
-                aria-label={`Line ${String(line)}`}
-                onClick={(event) => {
-                  if (event.metaKey || event.ctrlKey || event.altKey) return
-                  event.preventDefault()
-                  const anchor = event.shiftKey
-                    ? (selection?.first ?? line)
-                    : line
-                  const first = Math.min(anchor, line)
-                  const last = Math.max(anchor, line)
-                  window.location.hash =
-                    first === last
-                      ? `${prefix}${String(first)}`
-                      : `${prefix}${String(first)}-L${String(last)}`
+                className={styles.copy}
+                onActivate={() => {
+                  void copy(
+                    window.location.href,
+                    'link',
+                    'Link copied',
+                    'Copy the link from the address bar',
+                  )
                 }}
               >
-                {line}
-              </Link>
-            )
-          })}
+                <Icon name="link" />
+              </InstantTooltip>
+            </>
+          )}
+          <InstantTooltip
+            label="Copy code"
+            message={status?.target === 'code' ? status.message : 'Copy code'}
+            className={styles.copy}
+            onActivate={() => {
+              void copy(
+                source,
+                'code',
+                'Code copied',
+                'Could not copy. Select the code and copy it manually.',
+              )
+            }}
+          >
+            <Icon name={status?.message === 'Code copied' ? 'check' : 'copy'} />
+          </InstantTooltip>
         </div>
-        <pre className={styles.source}>
-          <Text variant="code" className={styles.code}>
-            {lines.map((line, index) => (
-              <Fragment key={index}>
-                {index > 0 && '\n'}
-                <span
-                  className={styles.line}
-                  data-selected={inSelection(index + 1)}
+      </figcaption>
+      <div className={styles.listing} data-numbered={lineNumbers}>
+        {lineNumbers && (
+          <div className={styles.gutter}>
+            {lines.map((_, index) => {
+              const line = index + 1
+              return (
+                <Link
+                  key={line}
+                  ref={
+                    line === selection?.first
+                      ? (element) => {
+                          element?.scrollIntoView({ block: 'nearest' })
+                        }
+                      : undefined
+                  }
+                  id={`${blockId}-L${String(line)}`}
+                  href={`${prefix}${String(line)}`}
+                  className={styles.number}
+                  data-selected={inSelection(line)}
+                  aria-label={`Line ${String(line)}`}
+                  onClick={(event) => {
+                    if (event.metaKey || event.ctrlKey || event.altKey) return
+                    event.preventDefault()
+                    const anchor = event.shiftKey
+                      ? (selection?.first ?? line)
+                      : line
+                    const first = Math.min(anchor, line)
+                    const last = Math.max(anchor, line)
+                    window.location.hash =
+                      first === last
+                        ? `${prefix}${String(first)}`
+                        : `${prefix}${String(first)}-L${String(last)}`
+                  }}
                 >
                   {line}
-                </span>
-              </Fragment>
-            ))}
+                </Link>
+              )
+            })}
+          </div>
+        )}
+        <pre className={styles.source}>
+          <Text variant="code" className={styles.code}>
+            {lineNumbers
+              ? lines.map((line, index) => (
+                  <Fragment key={index}>
+                    {index > 0 && '\n'}
+                    <span
+                      className={styles.line}
+                      data-selected={inSelection(index + 1)}
+                    >
+                      {line}
+                    </span>
+                  </Fragment>
+                ))
+              : normalized}
           </Text>
         </pre>
       </div>
-      {copyStatus.hash === hash && copyStatus.message && (
-        <Text variant="caption" className={styles.status} role="status">
-          {copyStatus.message}
-        </Text>
-      )}
+      <span className={styles.status} role="status">
+        {status?.message}
+      </span>
     </figure>
   )
 }

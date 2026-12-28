@@ -13,6 +13,7 @@ export function validateFindings(raw: Record<string, unknown>) {
     ).data,
     page: page === 1 ? undefined : page,
     paper: listFindings.query.shape.paper.safeParse(raw.paper).data,
+    verdict: listFindings.query.shape.verdict.safeParse(raw.verdict).data,
   }
 }
 
@@ -27,7 +28,7 @@ export function FindingSearch({
   project?: string
   onSearch: (filters: Filters) => void
 }) {
-  const { q, paper, page = 1 } = filters
+  const { q, paper, verdict, page = 1 } = filters
   const search = { ...filters, page, source: project }
   const listing = useQuery({
     queryKey: ['external-findings', search],
@@ -40,18 +41,23 @@ export function FindingSearch({
       paper={paper}
       result={result(listing)}
       page={page}
-      clearUrl={path + defaultStringifySearch({ paper })}
+      verdict={verdict}
+      clearUrl={path + defaultStringifySearch({ paper, verdict })}
       pageUrl={(next) =>
         path +
         defaultStringifySearch({
           paper,
           q,
+          verdict,
           page: next === 1 ? undefined : next,
         })
       }
       q={q ?? ''}
       onSearch={(value) => {
-        onSearch({ q: value || undefined, paper, page: undefined })
+        onSearch({ q: value || undefined, paper, verdict, page: undefined })
+      }}
+      onVerdict={(next) => {
+        onSearch({ ...filters, verdict: next, page: undefined })
       }}
     />
   )

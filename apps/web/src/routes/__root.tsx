@@ -39,7 +39,7 @@ export const Route = createRootRoute({
 
 function Document({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html className={styles.document} lang="en" suppressHydrationWarning>
       <head>
         <HeadContent />
         <script>{`try{document.documentElement.dataset.theme=localStorage.getItem('theme')==='FolioDark'?'FolioDark':'Folio'}catch{}`}</script>

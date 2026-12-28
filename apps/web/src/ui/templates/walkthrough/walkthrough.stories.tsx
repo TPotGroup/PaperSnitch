@@ -12,8 +12,11 @@ import { Navigation } from '../../organisms/navigation/index.tsx'
 import type { Shortlist } from '../../organisms/shortlist/index.tsx'
 import { ReaderPreview } from '../../previews/reader.preview.tsx'
 import { Agents } from '../agents/index.tsx'
+import { Explore } from '../explore/index.tsx'
+import { Following } from '../following/index.tsx'
 import { Home } from '../home/index.tsx'
 import { Imports } from '../imports/index.tsx'
+import { Investigations } from '../investigations/index.tsx'
 import { Library } from '../library/index.tsx'
 import { Requests } from '../requests/index.tsx'
 
@@ -83,6 +86,9 @@ function results(filters: Filters) {
 
 type Start =
   | 'home'
+  | 'explore'
+  | 'investigations'
+  | 'following'
   | 'requests'
   | 'landing'
   | 'search'
@@ -119,6 +125,31 @@ function Walkthrough({ start, dark }: { start: Start; dark: boolean }) {
       : undefined
   function render() {
     switch (view) {
+      case 'explore':
+        return (
+          <Explore subjects={{ data: { neuroscience: 2, nutrition: 1 } }} />
+        )
+      case 'investigations':
+        return (
+          <Investigations
+            view="claims"
+            results={{ data: { items: [], total: 0 } }}
+            onPage={fn()}
+            onSearch={fn()}
+            onVerdict={fn()}
+          />
+        )
+      case 'following':
+        return (
+          <Following
+            items={[]}
+            stored
+            refreshing={false}
+            onRead={fn()}
+            onRemove={fn()}
+            onRefresh={fn()}
+          />
+        )
       case 'requests':
         return (
           <Requests
@@ -248,6 +279,7 @@ function Walkthrough({ start, dark }: { start: Start; dark: boolean }) {
           return
         event.preventDefault()
         const path = anchor.pathname
+        const destination = path.slice(1)
         if (path === '/imports') {
           setRef(
             reference.safeParse(new URL(anchor.href).searchParams.get('ref'))
@@ -257,17 +289,19 @@ function Walkthrough({ start, dark }: { start: Start; dark: boolean }) {
         }
         select(path.split('/')[2])
         open(
-          path === '/requests'
-            ? 'requests'
+          destination === 'following' ||
+            destination === 'investigations' ||
+            destination === 'requests' ||
+            destination === 'agents' ||
+            destination === 'explore'
+            ? destination
             : path === '/'
               ? 'home'
               : path === '/library'
                 ? 'landing'
                 : path === '/imports'
                   ? 'import'
-                  : path === '/agents'
-                    ? 'agents'
-                    : 'paper',
+                  : 'paper',
         )
         if (anchor.hash === '#paper-title')
           requestAnimationFrame(() => {
@@ -279,19 +313,21 @@ function Walkthrough({ start, dark }: { start: Start; dark: boolean }) {
       <Navigation
         online
         path={
-          view === 'requests'
-            ? '/requests'
+          view === 'following' ||
+          view === 'investigations' ||
+          view === 'requests' ||
+          view === 'agents' ||
+          view === 'explore'
+            ? '/' + view
             : view === 'home'
               ? '/'
-              : view === 'agents'
-                ? '/agents'
-                : ['import', 'published', 'held', 'rejected'].includes(view)
-                  ? '/imports'
-                  : ['landing', 'search', 'none', 'failed', 'loading'].includes(
-                        view,
-                      )
-                    ? '/library'
-                    : '/papers'
+              : ['import', 'published', 'held', 'rejected'].includes(view)
+                ? '/imports'
+                : ['landing', 'search', 'none', 'failed', 'loading'].includes(
+                      view,
+                    )
+                  ? '/library'
+                  : '/papers'
         }
         dark={night}
         onTheme={() => {
@@ -313,16 +349,48 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 export const Landing: Story = { args: { start: 'home' } }
+export const PageAlignment: Story = {
+  args: { start: 'investigations' },
+  play: async ({ canvas, userEvent }) => {
+    const title = canvas.getByRole('heading', { level: 1 })
+    await title.ownerDocument.fonts.ready
+    const { left, top } = title.getBoundingClientRect()
+    const following = canvas.getByRole('link', {
+      name: 'Following',
+    })
+    const followingLeft = following.getBoundingClientRect().left
+
+    for (const [link, heading] of [
+      ['Following', 'Following'],
+      ['Imports', 'Import a paper'],
+      ['My requests', 'My requests'],
+      ['Agents', 'Connect an agent'],
+      ['Investigations', 'Investigations'],
+    ] as const) {
+      const target = canvas.getByRole('link', { name: link })
+      await userEvent.click(target)
+      await expect(target).toHaveAttribute('aria-current', 'page')
+      const box = canvas
+        .getByRole('heading', { level: 1, name: heading })
+        .getBoundingClientRect()
+      await expect(box.left).toBeCloseTo(left)
+      await expect(box.top).toBeCloseTo(top)
+      await expect(following.getBoundingClientRect().left).toBeCloseTo(
+        followingLeft,
+      )
+    }
+  },
+}
 export const BrowsePapers: Story = {
   args: { start: 'home' },
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole('link', { name: 'Browse papers' }))
     await expect(
-      canvas.getByRole('heading', { name: 'Paper library' }),
+      canvas.getByRole('heading', { name: 'Search papers' }),
     ).toBeVisible()
   },
 }
-export const Search: Story = { name: 'Library', args: { start: 'search' } }
+export const Search: Story = { args: { start: 'search' } }
 export const NoResults: Story = { args: { start: 'none' } }
 export const Loading: Story = { args: { start: 'loading' } }
 export const Failed: Story = { args: { start: 'failed' } }

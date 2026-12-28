@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { expect, fn } from 'storybook/test'
+import { expect, fn, waitFor } from 'storybook/test'
 import { ImportForm } from './index.tsx'
 
 const meta = {
@@ -55,18 +55,29 @@ export const Submitting: Story = { args: { pending: true } }
 export const Ask: Story = {
   args: { initialRef: 'https://doi.org/10.1234/recall.1998' },
   play: async ({ canvas, userEvent, args }) => {
-    await userEvent.click(
-      canvas.getByRole('button', { name: 'Add a public question' }),
-    )
+    const toggle = canvas.getByRole('switch', { name: 'Add a public question' })
+    await userEvent.click(toggle)
     await expect(
       canvas.getByRole('button', { name: 'Request a check' }),
     ).toBeDisabled()
+    await waitFor(() =>
+      expect(
+        canvas.getByRole('textbox', { name: 'Public question' }),
+      ).toHaveFocus(),
+    )
     await userEvent.type(
       canvas.getByRole('textbox', { name: 'Public question' }),
       'Who left?',
     )
-    await expect(canvas.getByText('10.1234/recall.1998')).toBeVisible()
-    await expect(canvas.getByText('Who left?', { selector: 'p' })).toBeVisible()
+    await expect(canvas.queryByText('Public preview')).not.toBeInTheDocument()
+    await userEvent.click(toggle)
+    await expect(
+      canvas.queryByRole('textbox', { name: 'Public question' }),
+    ).not.toBeInTheDocument()
+    await userEvent.click(toggle)
+    await expect(
+      canvas.getByRole('textbox', { name: 'Public question' }),
+    ).toHaveValue('Who left?')
     await expect(args.onSubmit).not.toHaveBeenCalled()
     await userEvent.click(
       canvas.getByRole('button', { name: 'Request a check' }),

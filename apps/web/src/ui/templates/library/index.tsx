@@ -22,6 +22,7 @@ import {
   type FilterProps,
 } from '../../organisms/library-filters/index.tsx'
 import { Shortlist } from '../../organisms/shortlist/index.tsx'
+import { repository } from '../../repository.ts'
 import css from './library.module.css'
 
 type Props = Omit<FilterProps, 'catalogue'> & {
@@ -89,7 +90,8 @@ export function Library({
     filters.year ||
     filters.yearTo ||
     filters.categoryId ||
-    filters.tagIds?.length
+    filters.tagIds?.length ||
+    filters.needs
   const filtered = filters.title || limited
   const bare =
     !source &&
@@ -139,7 +141,7 @@ export function Library({
     <div className={css.library}>
       <div className={css.intro}>
         {source && <Link href="/sources">Paper sources</Link>}
-        <Text variant="title">{source?.name ?? 'Paper library'}</Text>
+        <Text variant="title">{source?.name ?? 'Search papers'}</Text>
         {source ? (
           <>
             <Text>{source.description}</Text>
@@ -155,6 +157,7 @@ export function Library({
             <LibraryFilters
               catalogue={catalogue.data}
               filters={filters}
+              source={source?.name}
               onChange={onChange}
               onSearch={showResults}
               counts={
@@ -168,6 +171,12 @@ export function Library({
             />
           )}
         </div>
+      )}
+      {filters.needs && (
+        <Text className={css.outside}>
+          These papers have no subject or no tags. Open a paper, then use the
+          link in its result to suggest a subject or tags on GitHub.
+        </Text>
       )}
       {shortlist && shortlist.entries.length > 0 && (
         <Shortlist {...shortlist} ref={panel} />
@@ -304,7 +313,10 @@ export function Library({
                   <Text variant="heading" as="h3">
                     <Link href={'/papers/' + paper.paperId}>{paper.title}</Link>
                   </Text>
-                  <AuthorList authors={paper.authors} />
+                  <AuthorList
+                    authors={paper.authors}
+                    authorOrcids={paper.authorOrcids}
+                  />
                   {paper.abstractPreview && paper.versionId && (
                     <div className={css.preview}>
                       <AbstractBox abstract={paper.abstractPreview} collapsible>
@@ -340,6 +352,23 @@ export function Library({
                       }}
                     />
                     {selection(paper)}
+                    {filters.needs && (
+                      <Link
+                        href={
+                          repository +
+                          '/issues/new?' +
+                          new URLSearchParams({
+                            title: 'Classification for ' + paper.title,
+                            body:
+                              'PaperSnitch paper: /papers/' +
+                              paper.paperId +
+                              '\n\nSuggested subject:\n\nSuggested tags:\n\nEvidence from the paper:\n',
+                          }).toString()
+                        }
+                      >
+                        Suggest a subject or tags
+                      </Link>
+                    )}
                   </div>
                 </div>
               </article>

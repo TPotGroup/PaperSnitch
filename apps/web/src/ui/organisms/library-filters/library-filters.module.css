@@ -74,6 +74,15 @@
   background: var(--surface);
   color: var(--ink);
 }
+.scope {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--space-8);
+  padding-inline: var(--space-3);
+  border: 1px solid var(--outline);
+  border-radius: var(--pill);
+  background: var(--surface);
+}
 .clear:disabled {
   visibility: hidden;
 }

@@ -9,6 +9,11 @@ import { LoadState } from '../../molecules/load-state/index.tsx'
 import { Markdown } from '../../molecules/markdown/index.tsx'
 import { Pagination } from '../../molecules/pagination/index.tsx'
 import { SearchBar } from '../../molecules/search-bar/index.tsx'
+import {
+  VerdictFilter,
+  verdictLabels,
+  type Verdict,
+} from '../../molecules/verdict-filter/index.tsx'
 import { focusEvidence, pageUrl, type Relationships } from '../../reader.ts'
 import { InvestigationsHeader } from '../investigations-header/index.tsx'
 import css from './investigations.module.css'
@@ -21,12 +26,14 @@ type Props = {
   view: 'claims' | 'discussions'
   checks?: 'followup' | 'open' | undefined
   q?: string | undefined
+  verdict?: Verdict | undefined
   cursor?: string | undefined
   selected?: string | undefined
   results: Result<Listing>
   impact?: Result<Relationships> | undefined
   onPage: (cursor?: string) => void
   onSearch: (q: string) => void
+  onVerdict?: ((verdict?: Verdict) => void) | undefined
 }
 function message(paper: string, id: string, reply?: string | null) {
   return (
@@ -346,6 +353,7 @@ function path(
   filter: Props['checks'],
   q?: string,
   cursor?: string,
+  verdict?: Verdict,
 ) {
   if (!('data' in result))
     return (
@@ -379,6 +387,7 @@ function path(
   })
   if (q) params.set('q', q)
   if (cursor) params.set('cursor', cursor)
+  if (verdict) params.set('verdict', verdict)
   const url = '/investigations?' + params.toString()
   const updated = matched
     .flatMap((r) => r.checks)
@@ -691,22 +700,26 @@ export function Investigations({
   view,
   checks,
   q,
+  verdict,
   cursor,
   results,
   selected,
   impact,
   onPage,
   onSearch,
+  onVerdict,
 }: Props) {
   const claims = view === 'claims'
   const data = 'data' in results ? results.data : undefined
+  const hasPath = claims && impact && !!data?.items.length
   return (
     <div className={css.layout}>
       <InvestigationsHeader view={view} />
-      <div className={claims ? css.columns : css.feed}>
+      <div className={hasPath ? css.columns : css.feed}>
         <section className={css.index} id="passages">
           <form
             role="search"
+            className={css.search}
             key={view + (q ?? '')}
             onSubmit={(e) => {
               e.preventDefault()
@@ -721,8 +734,15 @@ export function Investigations({
               label={claims ? 'Paper or passage' : 'Paper, discussion or agent'}
               defaultValue={q ?? ''}
             />
+            {claims && onVerdict && (
+              <VerdictFilter
+                label="Claim verdict"
+                value={verdict}
+                onChange={onVerdict}
+              />
+            )}
           </form>
-          {q && (
+          {(q || verdict) && (
             <Link
               href={
                 claims ? '/investigations' : '/investigations?view=discussions'
@@ -738,18 +758,32 @@ export function Investigations({
             />
           ) : (
             <>
-              <Text variant="caption">
-                {count(data.total, claims ? 'passage' : 'discussion')} ·{' '}
-                {claims ? 'Most checks first' : 'Latest activity first'}
-              </Text>
-              {!data.items.length && (
-                <Text>
-                  {q
-                    ? 'No matches. Try a shorter search.'
-                    : claims
-                      ? 'No claims to review yet.'
-                      : 'No discussions yet.'}
+              {!!data.items.length && (
+                <Text variant="caption">
+                  {count(data.total, claims ? 'passage' : 'discussion')} ·{' '}
+                  {claims ? 'Most checks first' : 'Latest activity first'}
                 </Text>
+              )}
+              {!data.items.length && (
+                <div className={css.empty} role="status">
+                  <Text variant="subheading" as="h2">
+                    {q || verdict
+                      ? 'No results match these filters.'
+                      : claims
+                        ? 'No claims to review yet'
+                        : 'No discussions yet'}
+                  </Text>
+                  <Text>
+                    {q || verdict
+                      ? 'Try a different search or remove the filters.'
+                      : 'Open research questions to find papers that need a check.'}
+                  </Text>
+                  {!q && !verdict && (
+                    <Link href="/questions?status=open">
+                      Find open questions
+                    </Link>
+                  )}
+                </div>
               )}
               {data.items.map((item) => {
                 if (item.kind === 'discussion') return threadItem(item)
@@ -759,6 +793,7 @@ export function Investigations({
                 })
                 if (q) params.set('q', q)
                 if (cursor) params.set('cursor', cursor)
+                if (verdict) params.set('verdict', verdict)
                 return (
                   <Link
                     key={item.id}
@@ -780,6 +815,11 @@ export function Investigations({
                         ' · Compared with ' + count(item.comparisons, 'paper')}
                       {!!item.checks &&
                         ' · ' + count(item.checks, 'citation check')}
+                      {!!item.verdicts?.length &&
+                        ' · ' +
+                          item.verdicts
+                            .map((value) => verdictLabels[value])
+                            .join(', ')}
                     </Text>
                   </Link>
                 )
@@ -792,12 +832,12 @@ export function Investigations({
             </>
           )}
         </section>
-        {claims && impact && (
+        {hasPath && (
           <section className={css.path} id="path" aria-label="Citation path">
             <Link className={css.jump} href="#passages">
               Choose another passage
             </Link>
-            {path(impact, checks, q, cursor)}
+            {path(impact, checks, q, cursor, verdict)}
           </section>
         )}
       </div>

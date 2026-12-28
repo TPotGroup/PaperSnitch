@@ -3,6 +3,7 @@ import { LibrarySearch, librarySearch } from '../library-search.tsx'
 
 export const Route = createFileRoute('/library')({
   ssr: false,
+  head: () => ({ meta: [{ title: 'Search papers · PaperSnitch' }] }),
   validateSearch: (raw) => librarySearch.parse(raw),
   component: LibraryPage,
 })

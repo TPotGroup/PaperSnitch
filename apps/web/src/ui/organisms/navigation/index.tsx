@@ -13,8 +13,8 @@ type Props = {
   onTheme: () => void
 }
 const sections = [
-  ['/library', 'Library', 'library'],
-  ['/library#paper-title', 'Search', 'search'],
+  ['/explore', 'Explore', 'library'],
+  ['/library', 'Search', 'search'],
   ['/investigations', 'Investigations', 'discussion'],
   ['/following', 'Following', 'save'],
   ['/imports', 'Imports', 'imports'],

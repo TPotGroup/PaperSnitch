@@ -28,7 +28,9 @@ export function LibraryFilters({
   onChange,
   onSearch,
   counts,
+  source,
 }: FilterProps & {
+  source?: string | undefined
   onSearch: () => void
   counts?:
     | Pick<LibraryResults, 'total' | 'tagCounts' | 'categoryCounts' | 'years'>
@@ -112,6 +114,12 @@ export function LibraryFilters({
       label: 'Abstracts included',
       without: { broaden: undefined },
     })
+  if (filters.needs)
+    active.push({
+      key: 'classification',
+      label: 'Needs classification',
+      without: { needs: undefined },
+    })
   return (
     <form
       role="search"
@@ -174,8 +182,13 @@ export function LibraryFilters({
           Clear filters
         </Button>
       </div>
-      {active.length > 0 && (
+      {(source || active.length > 0) && (
         <div className={css.selected}>
+          {source && (
+            <Text variant="label" className={css.scope}>
+              Source: {source}
+            </Text>
+          )}
           {active.map(({ key, emoji, label, without }) => (
             <Button
               key={key}

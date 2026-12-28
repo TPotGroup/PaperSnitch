@@ -1,4 +1,9 @@
-import { normalizeDoi, normalizeTerm, type RecordV1 } from '@papersnitch/core'
+import {
+  normalizeDoi,
+  normalizeOrcid,
+  normalizeTerm,
+  type RecordV1,
+} from '@papersnitch/core'
 import { abstractText } from './abstract-text.ts'
 import { articleCitations } from './citations.ts'
 import { all, first, text, type JatsNode } from './jats.ts'
@@ -73,18 +78,29 @@ export function transformArticle(raw: PmcArticle | PartialArticle): RecordV1 {
   const citations = articleCitations(root)
   const authors = all(meta, 'contrib')
     .filter((n) => n.attributes['contrib-type'] === 'author')
-    .map(
-      (n) =>
+    .map((n) => ({
+      name:
         text(n, 'collab') ||
         [text(n, 'given-names'), text(n, 'surname')].filter(Boolean).join(' '),
-    )
-    .filter(Boolean)
+      orcid: normalizeOrcid(
+        n.children.find(
+          (id) =>
+            id.name === 'contrib-id' &&
+            id.attributes['contrib-id-type'] === 'orcid',
+        )?.text,
+      ),
+    }))
+    .filter(({ name }) => name)
   if (title) record.title = title
   if (journal) record.journal = journal
   if (abstract) record.abstract = abstract
   if (published) record.published = published
   if (citations) record.citations = citations
-  if (authors.length) record.authors = authors
+  if (authors.length) {
+    record.authors = authors.map(({ name }) => name)
+    if (authors.some(({ orcid }) => orcid))
+      record.authorOrcids = authors.map(({ orcid }) => orcid)
+  }
   const keywordKeys = new Set<string>()
   for (const { text: originalLabel } of all(meta, 'kwd')) {
     const key = normalizeTerm(originalLabel)

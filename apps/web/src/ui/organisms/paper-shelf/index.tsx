@@ -80,7 +80,7 @@ export function PaperShelf({
     <div className={css.shelf}>
       <div className={css.details}>
         <Text variant="title">{paper.title}</Text>
-        <AuthorList authors={paper.authors} />
+        <AuthorList authors={paper.authors} authorOrcids={paper.authorOrcids} />
         <Text variant="caption">
           {[paper.journal, paper.published?.slice(0, 4)]
             .filter(Boolean)

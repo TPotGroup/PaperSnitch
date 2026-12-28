@@ -6,6 +6,11 @@ import type { Result } from '../../data.ts'
 import { BridgeContribution } from '../../molecules/bridge-contribution/index.tsx'
 import { LoadState } from '../../molecules/load-state/index.tsx'
 import { SearchBar } from '../../molecules/search-bar/index.tsx'
+import {
+  VerdictFilter,
+  verdictLabels,
+  type Verdict,
+} from '../../molecules/verdict-filter/index.tsx'
 import { InvestigationsHeader } from '../investigations-header/index.tsx'
 import css from './finding-index.module.css'
 
@@ -17,6 +22,8 @@ export function FindingIndex({
   result,
   q,
   onSearch,
+  verdict,
+  onVerdict,
   page,
   pageUrl,
 }: {
@@ -28,6 +35,8 @@ export function FindingIndex({
   page: number
   pageUrl: (page: number) => string
   onSearch: (value: string) => void
+  verdict?: Verdict | undefined
+  onVerdict: (value?: Verdict) => void
 }) {
   const listing = 'data' in result ? result.data : undefined
   const query = q.trim()
@@ -86,6 +95,7 @@ export function FindingIndex({
         </Text>
       )}
       <form
+        className={css.search}
         key={q}
         role="search"
         onSubmit={(event) => {
@@ -102,6 +112,18 @@ export function FindingIndex({
           maxLength={250}
           defaultValue={q}
         />
+        <div className={css.filters}>
+          <VerdictFilter
+            label="Linked claim verdict"
+            value={verdict}
+            onChange={onVerdict}
+          />
+          {project && (
+            <Text variant="label" className={css.scope}>
+              Source: {publisher?.name ?? project}
+            </Text>
+          )}
+        </div>
       </form>
       {query && (
         <Link
@@ -124,7 +146,7 @@ export function FindingIndex({
       {listing?.findings.length === 0 && (
         <div className={css.finding}>
           <Text role="status">
-            {query
+            {query || verdict
               ? 'No project findings match this search.'
               : paper
                 ? 'No project findings link to this paper yet.'
@@ -161,6 +183,14 @@ export function FindingIndex({
             {finding.revisedAt &&
               ' · Source update ' + finding.revisedAt.slice(0, 10)}
           </Text>
+          {finding.linkedVerdicts && finding.linkedVerdicts.length > 0 && (
+            <Text variant="caption" as="p">
+              Linked claim verdicts:{' '}
+              {finding.linkedVerdicts
+                .map((value) => verdictLabels[value])
+                .join(', ')}
+            </Text>
+          )}
           <ul>
             {finding.papers.map((paper) => (
               <li key={paper.doi ?? paper.pmcid ?? paper.pmid ?? paper.title}>

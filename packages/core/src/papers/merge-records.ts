@@ -2,7 +2,7 @@ import type { RecordV1 } from './source-record.ts'
 
 const fields = ['title', 'authors', 'published', 'journal', 'abstract'] as const
 type Field = (typeof fields)[number]
-export type ResolvedPaper = Pick<RecordV1, Field | 'ids'> & {
+export type ResolvedPaper = Pick<RecordV1, Field | 'ids' | 'authorOrcids'> & {
   records: RecordV1[]
   provenance: Partial<Record<Field, Pick<RecordV1, 'source' | 'recordId'>>>
 }
@@ -30,6 +30,8 @@ export function mergeRecords(
       records.find((r) => r[field])
     if (!record) continue
     Object.assign(paper, { [field]: record[field] })
+    if (field === 'authors' && record.authorOrcids)
+      paper.authorOrcids = record.authorOrcids
     paper.provenance[field] = {
       source: record.source,
       recordId: record.recordId,

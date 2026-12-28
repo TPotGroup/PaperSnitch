@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { claimVerdictFilter } from '../../claim.ts'
 import { externalFinding, findingSource } from '../../findings.ts'
 import { paperId } from '../../paper.ts'
 import { define } from '../../shared/endpoint.ts'
@@ -10,6 +11,7 @@ export const listFindings = define.get('/api/findings', {
     q: z.string().max(250).optional(),
     paper: paperId.optional(),
     source: findingSource.shape.id.optional(),
+    verdict: claimVerdictFilter.optional(),
     limit,
     page: z
       .union([z.number(), positiveDecimal])

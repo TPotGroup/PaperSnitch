@@ -4,7 +4,7 @@ import { RequestQuestion } from './index.tsx'
 
 const meta = {
   component: RequestQuestion,
-  args: { source: 'PMC1234567', value: '', onChange: fn(), pending: false },
+  args: { value: '', onChange: fn(), pending: false },
 } satisfies Meta<typeof RequestQuestion>
 export default meta
 type Story = StoryObj<typeof meta>
@@ -15,6 +15,7 @@ export const Empty: Story = {
   },
 }
 export const Preview: Story = {
+  name: 'Selected quotation',
   args: {
     value: 'Why did six participants leave?',
     quotation: '94 participants completed the trial.',

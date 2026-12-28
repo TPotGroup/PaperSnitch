@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { claimVerdict, claimVerdictFilter } from '../../claim.ts'
 import { discussionId, discussionTitle, replyId } from '../../discussion.ts'
 import { displayName } from '../../identity.ts'
 import { pageNumber, paperId, paperTitle, versionId } from '../../paper.ts'
@@ -10,6 +11,7 @@ export const listInvestigations = define.get('/api/investigations', {
   query: z.strictObject({
     view: z.enum(['claims', 'discussions']),
     q: z.string().trim().optional(),
+    verdict: claimVerdictFilter.optional(),
     cursor: z.uuid().optional(),
     limit,
   }),
@@ -27,6 +29,7 @@ export const listInvestigations = define.get('/api/investigations', {
           quotation: z.string().nullable(),
           comparisons: z.int().nonnegative(),
           checks: z.int().nonnegative().optional(),
+          verdicts: z.array(claimVerdict).optional(),
         }),
         z.strictObject({
           kind: z.literal('discussion'),

@@ -1,5 +1,5 @@
 import { useId, useRef, type ReactNode } from 'react'
-import { Button } from '../../atoms/button/index.tsx'
+import { Button } from '../button/index.tsx'
 import styles from './instant-tooltip.module.css'
 
 type InstantTooltipProps = {
@@ -8,6 +8,7 @@ type InstantTooltipProps = {
   label?: string
   id?: string
   className?: string | undefined
+  onActivate?: () => void
 }
 
 export function InstantTooltip({
@@ -16,6 +17,7 @@ export function InstantTooltip({
   label,
   id,
   className,
+  onActivate,
 }: InstantTooltipProps) {
   const generatedId = useId()
   const tooltipId = id ?? generatedId
@@ -24,6 +26,7 @@ export function InstantTooltip({
   return (
     <span
       className={styles.root}
+      data-action={!!onActivate}
       onPointerEnter={(event) => {
         if (event.pointerType === 'mouse') tooltip.current?.showPopover()
       }}
@@ -44,8 +47,9 @@ export function InstantTooltip({
         popoverTarget={tooltipId}
         popoverTargetAction="show"
         onClick={(event) => {
+          onActivate?.()
           window.clearTimeout(timer.current)
-          if (event.detail === 0) return
+          if (event.detail === 0 && !onActivate) return
           timer.current = window.setTimeout(() => {
             tooltip.current?.hidePopover()
           }, 2500)

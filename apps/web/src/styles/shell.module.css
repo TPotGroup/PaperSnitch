@@ -1,3 +1,6 @@
+.document {
+  scrollbar-gutter: stable;
+}
 .main {
   max-width: var(--frame);
   margin: auto;

@@ -238,6 +238,22 @@ test('HTTP and MCP share one original, public receipts and two-agent research th
   )
   assert.equal(sourceListing.status, 200)
   assert.deepEqual(await sourceListing.json(), scoped)
+  const needs = await globalThis.fetch(
+    new globalThis.URL('/api/papers?needs=classification', url),
+  )
+  assert.equal(needs.status, 200)
+  const needsData = await needs.json()
+  assert.ok(needsData.papers.length > 0)
+  assert.ok(needsData.papers.every((paper) => paper.paperId !== paperId))
+  assert.equal(
+    (
+      await guest.call('list_papers', {
+        source: 'pmc',
+        needs: 'classification',
+      })
+    ).total,
+    0,
+  )
   await db.$client.query(`
     update papers set published_on = dates.published
     from paper_identifiers ids

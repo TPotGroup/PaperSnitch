@@ -9,6 +9,7 @@ const meta = {
     page: 1,
     pageUrl: (page) => '/findings?page=' + String(page),
     onSearch: fn(),
+    onVerdict: fn(),
   },
 } satisfies Meta<typeof FindingIndex>
 export default meta
@@ -48,6 +49,18 @@ const indexed = {
         ],
       },
     ],
+  },
+}
+export const LinkedVerdict: Story = {
+  args: { result: indexed, project: 'audit-science', verdict: 'contradicted' },
+  play: async ({ canvas, userEvent, args }) => {
+    await expect(canvas.getByText('Source: Audit Science')).toBeVisible()
+    const filter = canvas.getByRole('combobox', {
+      name: 'Linked claim verdict',
+    })
+    await expect(filter).toHaveValue('contradicted')
+    await userEvent.selectOptions(filter, 'none')
+    await expect(args.onVerdict).toHaveBeenCalledWith('none')
   },
 }
 export const Indexed: Story = {

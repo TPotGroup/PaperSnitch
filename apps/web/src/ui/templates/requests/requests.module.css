@@ -8,7 +8,6 @@
 }
 .layout {
   max-width: var(--measure);
-  margin: auto;
   gap: var(--space-5);
 }
 .header,

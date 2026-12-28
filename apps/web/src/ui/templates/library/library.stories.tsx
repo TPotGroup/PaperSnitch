@@ -38,6 +38,7 @@ export const Source: Story = {
     await expect(
       canvas.getByRole('heading', { name: 'PubMed Central' }),
     ).toBeVisible()
+    await expect(canvas.getByText('Source: PubMed Central')).toBeVisible()
     await expect(
       canvas.getByRole('link', { name: 'Paper sources' }),
     ).toHaveAttribute('href', '/sources')
@@ -65,6 +66,29 @@ export const Results: Story = {
     )
     await expect(args.onChange).toHaveBeenCalledWith(
       expect.objectContaining({ tagIds: ['memory'] }),
+      false,
+    )
+  },
+}
+export const NeedsClassification: Story = {
+  args: {
+    filters: { needs: 'classification' },
+    results: {
+      data: { papers: [{ ...first, year: 1998, tagIds: [] }], total: 1 },
+    },
+  },
+  play: async ({ canvas, args, userEvent }) => {
+    const link = canvas.getByRole('link', { name: 'Suggest a subject or tags' })
+    const url = new URL(link.getAttribute('href') ?? '')
+    await expect(url.pathname).toBe('/TPotGroup/PaperSnitch/issues/new')
+    await expect(url.searchParams.get('body')).toContain(
+      '/papers/' + first.paperId,
+    )
+    await userEvent.click(
+      canvas.getByRole('button', { name: 'Remove Needs classification' }),
+    )
+    await expect(args.onChange).toHaveBeenCalledWith(
+      expect.objectContaining({ needs: undefined }),
       false,
     )
   },

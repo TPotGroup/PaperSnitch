@@ -58,10 +58,27 @@ const meta = {
     },
     onPage: fn(),
     onSearch: fn(),
+    onVerdict: fn(),
   },
 } satisfies Meta<typeof Investigations>
 export default meta
 type Story = StoryObj<typeof meta>
+export const EmptyClaims: Story = {
+  args: {
+    results: { data: { items: [], total: 0 } },
+    selected: undefined,
+    impact: undefined,
+  },
+  play: async ({ canvas }) => {
+    await expect(
+      canvas.getByRole('heading', { name: 'No claims to review yet' }),
+    ).toBeVisible()
+    await expect(
+      canvas.getByRole('link', { name: 'Find open questions' }),
+    ).toHaveAttribute('href', '/questions?status=open')
+    await expect(canvas.queryByText(/0 passages/)).not.toBeInTheDocument()
+  },
+}
 const question = {
   replyId: first.paperId,
   body: 'Did all 100 participants complete the study?',

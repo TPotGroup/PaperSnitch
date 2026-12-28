@@ -21,6 +21,14 @@ if [[ "${1:-}" == findings-manifest ]]; then
   node packages/db/scripts/import-finding-manifest.mjs "$2"
   exit
 fi
+if [[ "${1:-}" == findings-source ]]; then
+  if [[ $# != 2 || -z "$2" ]]; then
+    echo "Supply one findings source ID." >&2
+    exit 2
+  fi
+  node packages/db/scripts/import-findings.mjs -- "$2"
+  exit
+fi
 if [[ "${1:-}" == browser ]]; then
   node_modules/.bin/bun --no-env-file test --timeout 90000 tests/browser/application.test.mjs
   exit

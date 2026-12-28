@@ -43,6 +43,9 @@ export const Inspect: Story = {
     await userEvent.click(canvas.getByText(/Inspect files/))
     await userEvent.click(canvas.getByRole('button', { name: file.path }))
     await expect(await canvas.findByText('94,120')).toBeVisible()
+    await expect(
+      canvas.getByRole('button', { name: 'Copy code' }),
+    ).toBeVisible()
     await expect(args.onRead).toHaveBeenCalledWith(file, first.paperId)
     await userEvent.click(canvas.getByRole('button', { name: /Download ZIP/ }))
     await expect(args.onDownload).toHaveBeenCalledWith([file], first.paperId)

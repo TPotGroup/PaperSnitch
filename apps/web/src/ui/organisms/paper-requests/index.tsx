@@ -12,7 +12,6 @@ import css from './paper-requests.module.css'
 
 type Passage = NonNullable<ResearchRequest['passage']>
 export type PaperRequestsProps = {
-  title: string
   passage: Passage
   open: OpenRequestsProps
   submission: 'pending' | 'failed' | 'idle'
@@ -20,7 +19,6 @@ export type PaperRequestsProps = {
   onSelection: (range: Passage['excerpt']) => void
 }
 export function PaperRequests({
-  title,
   passage,
   open,
   submission,
@@ -28,7 +26,7 @@ export function PaperRequests({
 }: PaperRequestsProps) {
   const [value, setValue] = useState('')
   const pending = submission === 'pending'
-  const { versionId, page, quotation } = passage
+  const { quotation } = passage
   const parsed = question.safeParse(value)
   return (
     <div className={css.layout}>
@@ -53,14 +51,13 @@ export function PaperRequests({
           value={value}
           onChange={setValue}
           pending={pending}
-          source={[title, 'Page ' + String(page), 'Version ' + versionId].join(
-            ' · ',
-          )}
           quotation={quotation}
         />
-        <Button type="submit" disabled={!parsed.success || pending}>
-          {pending ? 'Submitting…' : 'Request a check'}
-        </Button>
+        <div className={css.actions}>
+          <Button type="submit" disabled={!parsed.success || pending}>
+            {pending ? 'Submitting…' : 'Request a check'}
+          </Button>
+        </div>
         {submission === 'failed' && (
           <Feedback
             state="error"

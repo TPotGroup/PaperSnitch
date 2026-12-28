@@ -10,15 +10,33 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 export const Library: Story = {
+  name: 'Search',
   play: async ({ canvas, args, userEvent }) => {
-    await expect(canvas.getByRole('link', { name: 'Library' })).toHaveAttribute(
+    await expect(canvas.getByRole('link', { name: 'Search' })).toHaveAttribute(
       'aria-current',
       'page',
+    )
+    await expect(canvas.getByRole('link', { name: 'Explore' })).toHaveAttribute(
+      'href',
+      '/explore',
     )
     await userEvent.click(
       canvas.getByRole('button', { name: 'Use Folio Dark' }),
     )
     await expect(args.onTheme).toHaveBeenCalledOnce()
+  },
+}
+export const Explore: Story = {
+  args: { path: '/explore' },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole('link', { name: 'Explore' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    )
+    await expect(canvas.getByRole('link', { name: 'Search' })).toHaveAttribute(
+      'href',
+      '/library',
+    )
   },
 }
 export const Contribute: Story = {

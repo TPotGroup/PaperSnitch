@@ -47,10 +47,10 @@
 .bar nav a:focus-visible {
   outline-offset: calc(-1 * var(--focus-offset));
 }
-@media (max-width: 86rem) {
+@container (width <= 86rem) {
   .bar,
   .bar nav {
-    column-gap: var(--space-4);
+    column-gap: var(--space-3);
   }
 }
 @media (max-width: 78rem) {

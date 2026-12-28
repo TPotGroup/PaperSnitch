@@ -139,9 +139,9 @@ export default {
 } satisfies Meta<typeof Overview>
 export const Index: StoryObj<typeof Overview> = {
   play: async ({ canvas }) => {
-    await expect(canvas.getAllByRole('button')).toHaveLength(
-      buttonVariants.length * 4,
-    )
+    await expect(
+      canvas.getAllByRole('button', { name: 'Search library' }),
+    ).toHaveLength(buttonVariants.length * 4)
     await expect(canvas.getByText('Back to top')).toHaveAttribute(
       'href',
       '#atoms',

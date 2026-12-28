@@ -6,7 +6,6 @@ import { PaperRequests } from './index.tsx'
 const meta = {
   component: PaperRequests,
   args: {
-    title: first.title,
     passage: { page: 1, versionId: first.versionId },
     open: { requests: { data: [] }, loadingMore: false },
     onAsk: fn(),

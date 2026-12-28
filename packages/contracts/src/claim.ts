@@ -47,10 +47,17 @@ const evidence = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('finding'), label: explanation, findingId }),
 ])
 const common = { summary: explanation, evidence: z.array(evidence).optional() }
+export const claimVerdict = z.enum([
+  'unresolved',
+  'supported',
+  'contradicted',
+  'mixed',
+])
+export const claimVerdictFilter = claimVerdict.or(z.literal('none'))
 const conclusion = z.strictObject({
   ...common,
   kind: z.literal('conclusion'),
-  verdict: z.enum(['unresolved', 'supported', 'contradicted', 'mixed']),
+  verdict: claimVerdict,
   title: question,
   published: explanation,
   reproduced: explanation.optional(),

@@ -7,7 +7,6 @@
 }
 .layout {
   max-width: 44rem;
-  margin: auto;
 }
 .panel {
   display: grid;
@@ -17,7 +16,7 @@
   background: var(--panel);
   border-radius: var(--panel-radius);
 }
-.layout h1 {
+.result h1 {
   font-size: min(var(--title-size), calc(1.5 * var(--heading-size)));
   text-wrap: pretty;
 }

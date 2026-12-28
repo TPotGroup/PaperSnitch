@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { claimVerdict } from './claim.ts'
 import { reference } from './import.ts'
 import { paperId, paperTitle } from './paper.ts'
 import { citationCheck, explanation } from './reference.ts'
@@ -51,6 +52,7 @@ export const externalFinding = sourceFinding.extend({
   sourceId: findingSource.shape.id,
   priorRevisions: z.array(revision),
   papers: papers(linkedPaper),
+  linkedVerdicts: z.array(claimVerdict).optional(),
 })
 
 export type SourcePaper = z.infer<typeof sourcePaper>

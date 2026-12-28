@@ -21,6 +21,7 @@ export async function selectPaper(
       versionId: versions.id,
       title: sql`coalesce(${versions.evidence} #>> '{paper,title}',${papers.title})`,
       authors: sql`coalesce(${versions.evidence} #> '{paper,authors}','[]')`,
+      authorOrcids: sql`${versions.evidence} #> '{paper,authorOrcids}'`,
       journal: sql`${versions.evidence} #>> '{paper,journal}'`,
       published: sql`${versions.evidence} #>> '{paper,published}'`,
       abstract: sql`${versions.evidence} #>> '{paper,abstract}'`,
@@ -80,8 +81,10 @@ export async function selectPaper(
     new Set(requested).size !== selected.length
   )
     return null
+  const { authorOrcids, ...details } = version
   return getPaper.response.parse({
-    ...version,
+    ...details,
+    ...(authorOrcids ? { authorOrcids } : {}),
     versions: history,
     identifiers,
     tagIds: rows.map((row) => row.id),

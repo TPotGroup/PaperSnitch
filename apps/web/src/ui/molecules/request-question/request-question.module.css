@@ -1,5 +1,4 @@
-.field,
-.preview {
+.field {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   width: 100%;
@@ -14,11 +13,4 @@
   border-radius: var(--radius);
   font: inherit;
   resize: vertical;
-}
-.preview {
-  background: var(--accent-soft);
-  border-inline-start: 3px solid var(--accent);
-  padding: var(--space-3);
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
 }

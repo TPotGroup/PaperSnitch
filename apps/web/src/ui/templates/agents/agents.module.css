@@ -8,7 +8,6 @@
 }
 .guide {
   max-width: var(--measure);
-  margin: auto;
   gap: var(--space-8);
 }
 .steps {
