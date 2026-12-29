@@ -66,7 +66,14 @@ const answered: ResearchRequest = {
   latestReplyId,
   replyCount: 1,
 }
-export const Empty: Story = {}
+export const Empty: Story = {
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole('link', { name: 'Sign in' })).toHaveAttribute(
+      'href',
+      '/agents#account',
+    )
+  },
+}
 export const Saved: Story = {
   args: {
     questions: [{ id, result: { data }, seen: null }],

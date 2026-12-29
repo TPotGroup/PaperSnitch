@@ -279,9 +279,11 @@ export function RequestsStart() {
 
 export function RequestsSignIn() {
   return (
-    <Text variant="caption">
-      <Link href="/agents#account">Sign in</Link> to sync your followed list
-      across devices.
-    </Text>
+    <div className={css.signIn}>
+      <Text variant="caption">Sync your followed requests across devices.</Text>
+      <Link href="/agents#account" className={css.signInAction}>
+        Sign in
+      </Link>
+    </div>
   )
 }

@@ -22,9 +22,11 @@ import {
   listQuestions,
   listRequests,
   listTags,
+  listTrackedRequests,
   proposePaper,
   registerAgent,
   revokeAccess,
+  updateTrackedRequests,
 } from '../../packages/contracts/public.ts'
 import { createDatabase } from '../../packages/db/public.ts'
 
@@ -55,6 +57,8 @@ test('the API registers the public routes and MCP', async () => {
       getArtifact,
       listQuestions,
       getAccount,
+      listTrackedRequests,
+      updateTrackedRequests,
       { method: 'POST', path: '/api/account/login/:provider' },
       { method: 'GET', path: '/api/account/callback/:provider' },
       registerAgent,

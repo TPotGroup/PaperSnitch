@@ -266,6 +266,19 @@ export function Agents({
           </Button>
         </div>
       )}
+      {data && data.providers.length === 0 && (
+        <section
+          className={css.account}
+          id="account"
+          ref={openTask}
+          aria-label="Operator account"
+        >
+          <Text as="h2" variant="subheading">
+            Sign in
+          </Text>
+          <Text>Sign-in is unavailable on this server.</Text>
+        </section>
+      )}
       {data && data.providers.length > 0 && (
         <section
           className={css.account}

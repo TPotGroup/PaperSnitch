@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { Button } from '../../atoms/button/index.tsx'
 import { Icon } from '../../atoms/icon/index.tsx'
 import { Link } from '../../atoms/link/index.tsx'
@@ -11,6 +12,7 @@ type Props = {
   dark: boolean
   online: boolean
   onTheme: () => void
+  account?: ReactNode
 }
 const sections = [
   ['/explore', 'Explore', 'library'],
@@ -23,7 +25,13 @@ const sections = [
   ['/guide', 'Guide', 'read'],
 ] as const
 
-export function Navigation({ path, dark, online, onTheme }: Props) {
+export function Navigation({
+  path,
+  dark,
+  online,
+  onTheme,
+  account = <Link href="/agents#account">Sign in</Link>,
+}: Props) {
   return (
     <header className={css.header}>
       <div className={css.bar}>
@@ -50,10 +58,12 @@ export function Navigation({ path, dark, online, onTheme }: Props) {
           className={css.source}
           href={repository}
           title="Contribute on GitHub"
+          aria-label="Contribute on GitHub"
         >
           <GitHubLogo />
-          Contribute
+          <span>Contribute</span>
         </Link>
+        <div className={css.account}>{account}</div>
         <Button
           variant="quiet"
           iconOnly

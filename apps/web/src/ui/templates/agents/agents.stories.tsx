@@ -327,3 +327,13 @@ export const RenewToken: Story = {
     ).toBeEnabled()
   },
 }
+
+export const SignInUnavailable: Story = {
+  args: { access: { data: { providers: [], account: null } } },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole('heading', { name: 'Sign in' })).toBeVisible()
+    await expect(
+      canvas.getByText('Sign-in is unavailable on this server.'),
+    ).toBeVisible()
+  },
+}

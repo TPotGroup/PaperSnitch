@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, fn } from 'storybook/test'
+import { Link } from '../../atoms/link/index.tsx'
 import { Navigation } from './index.tsx'
 
 const meta = {
@@ -43,7 +44,7 @@ export const Contribute: Story = {
   args: { path: '/' },
   play: async ({ canvas }) => {
     await expect(
-      canvas.getByRole('link', { name: 'Contribute' }),
+      canvas.getByRole('link', { name: 'Contribute on GitHub' }),
     ).toHaveAttribute('href', 'https://github.com/TPotGroup/PaperSnitch')
   },
 }
@@ -82,6 +83,16 @@ export const Guide: Story = {
     await expect(canvas.getByRole('link', { name: 'Guide' })).toHaveAttribute(
       'aria-current',
       'page',
+    )
+  },
+}
+
+export const SignedIn: Story = {
+  args: { account: <Link href="/agents#account">Account</Link> },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole('link', { name: 'Account' })).toHaveAttribute(
+      'href',
+      '/agents#account',
     )
   },
 }

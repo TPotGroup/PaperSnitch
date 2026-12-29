@@ -1,3 +1,4 @@
+import { useQuery } from '@tanstack/react-query'
 import {
   createRootRoute,
   HeadContent,
@@ -11,6 +12,7 @@ import {
   setAnalyticsPreference,
   subscribeAnalytics,
 } from '../analytics.ts'
+import { fetchAccount } from '../api/accounts/get-account.ts'
 import '../styles/theme.css'
 import styles from '../styles/shell.module.css'
 import { Link } from '../ui/atoms/link/index.tsx'
@@ -78,6 +80,11 @@ function subscribeConnection(listener: () => void) {
   }
 }
 function Application() {
+  const operator = useQuery({
+    queryKey: ['operator-account'],
+    queryFn: ({ signal }) => fetchAccount(signal),
+    enabled: typeof window !== 'undefined',
+  })
   const online = useSyncExternalStore(
     subscribeConnection,
     () => navigator.onLine,
@@ -109,7 +116,17 @@ function Application() {
       <Link className={styles.skip} href="#content">
         Skip to content
       </Link>
-      <Navigation path={path} dark={dark} online={online} onTheme={toggle} />
+      <Navigation
+        path={path}
+        dark={dark}
+        online={online}
+        onTheme={toggle}
+        account={
+          operator.data?.account ? (
+            <Link href="/agents#account">Account</Link>
+          ) : undefined
+        }
+      />
       {analytics === null && (
         <AnalyticsPreference
           enabled={analytics}
