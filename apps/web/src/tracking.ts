@@ -15,6 +15,25 @@ const { useList, change } = storedList(
 const queryKey = ['tracked-requests'] as const
 type Edit = z.infer<typeof updateTrackedRequests.body>
 
+export function editBrowserTracking(input: Exclude<Edit, { action: 'merge' }>) {
+  return change((items) => {
+    switch (input.action) {
+      case 'follow':
+        return items.some((item) => item.id === input.item.id)
+          ? items
+          : [input.item, ...items]
+      case 'unfollow':
+        return items.filter((item) => item.id !== input.id)
+      case 'read':
+        return items.map((item) =>
+          item.kind === 'question' && item.id === input.id
+            ? { ...item, seen: input.seen }
+            : item,
+        )
+    }
+  })
+}
+
 export function useTracking() {
   const local = useList()
   const cache = useQueryClient()
@@ -34,22 +53,7 @@ export function useTracking() {
       })
       if (account.items === null) {
         if (input.action === 'merge') throw Error('Sign in to save this list')
-        await change((items) => {
-          switch (input.action) {
-            case 'follow':
-              return items.some((item) => item.id === input.item.id)
-                ? items
-                : [input.item, ...items]
-            case 'unfollow':
-              return items.filter((item) => item.id !== input.id)
-            case 'read':
-              return items.map((item) =>
-                item.kind === 'question' && item.id === input.id
-                  ? { ...item, seen: input.seen }
-                  : item,
-              )
-          }
-        })
+        await editBrowserTracking(input)
         return
       }
       const response = await fetch(updateTrackedRequests.path, {

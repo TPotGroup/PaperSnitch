@@ -1,11 +1,16 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { follow, markRead, remove } from '../apps/web/src/following.ts'
-import {
-  followImport,
-  followRequest,
-  unfollow,
-} from '../apps/web/src/tracking.ts'
+import { editBrowserTracking } from '../apps/web/src/tracking.ts'
+
+const followImport = (id) =>
+  editBrowserTracking({ action: 'follow', item: { kind: 'import', id } })
+const followRequest = (id) =>
+  editBrowserTracking({
+    action: 'follow',
+    item: { kind: 'question', id, seen: null },
+  })
+const unfollow = (id) => editBrowserTracking({ action: 'unfollow', id })
 
 const tracking = 'papersnitch:following'
 const research = 'papersnitch:research-follows'
