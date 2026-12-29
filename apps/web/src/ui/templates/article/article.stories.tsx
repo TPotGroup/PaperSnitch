@@ -29,6 +29,9 @@ export const WithImages: Story = {
   args: { article: article('liver-cancer-images') },
   play: async ({ canvas }) => {
     await expect(canvas.getAllByAltText(/purple|bands/)).toHaveLength(6)
+    await expect(
+      canvas.getByRole('link', { name: /LINC01138 drives malignancies/ }),
+    ).toHaveAttribute('href', '/paper-records/liver-cancer-linc01138')
   },
 }
 export const WithShare: Story = {

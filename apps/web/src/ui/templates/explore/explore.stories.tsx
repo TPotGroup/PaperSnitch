@@ -13,9 +13,9 @@ export const Sections: Story = {
   play: async ({ canvas }) => {
     await expect(
       canvas.getByRole('link', {
-        name: /Image problems in a liver cancer paper/,
+        name: /Nine image problems in one liver cancer paper/,
       }),
-    ).toHaveAttribute('href', 'https://doi.org/10.1038/s41467-026-76482-8')
+    ).toHaveAttribute('href', '/blog/liver-cancer-images')
     await expect(canvas.getByRole('heading', { name: 'Explore' })).toBeVisible()
     await expect(
       canvas.getByRole('link', { name: 'Nutrition' }),

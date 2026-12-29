@@ -195,3 +195,7 @@ To verify a manifest in a disposable local database, run `bash scripts/test-db.s
 ```
 
 An arXiv preprint or a Science article can be a paper cited by a finding. Add a feed adapter when the source supplies a collection of independent checks that the index can reuse and attribute.
+
+## Audit paper links in Explore
+
+Run `node scripts/audit-paper-links.mjs` to check the publisher links in the paper records. Save each dated JSON result to compare checks. To publish a new result, review it and update `apps/web/src/paper-link-audit.json`. An HTTP response describes access from the audit machine. A missing response or blocked request cannot establish withdrawal. Use the journal notice for that decision.

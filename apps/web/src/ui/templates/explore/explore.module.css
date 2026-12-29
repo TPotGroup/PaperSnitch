@@ -1,8 +1,6 @@
 .explore,
 .intro,
-.section,
-.retractions,
-.retractions li {
+.section {
   display: grid;
   gap: var(--space-3);
 }
@@ -26,16 +24,11 @@
   border: 1px solid var(--line);
   border-radius: var(--panel-radius);
 }
-.retractions,
 .topics {
   list-style: none;
   margin: 0;
   padding: 0;
 }
-.retractions li {
-  gap: var(--space-1);
-}
-.notice,
 .topics,
 .links {
   display: flex;

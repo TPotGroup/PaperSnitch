@@ -1,26 +1,10 @@
+import { articles } from '../../../articles.ts'
 import { Link } from '../../atoms/link/index.tsx'
 import { Text } from '../../atoms/text/index.tsx'
 import type { Result } from '../../data.ts'
 import { LoadState } from '../../molecules/load-state/index.tsx'
+import { ArticleList } from '../../organisms/article-list/index.tsx'
 import css from './explore.module.css'
-
-const retractions = [
-  {
-    title: 'Image problems in a liver cancer paper',
-    date: 'August 2026',
-    notice: '10.1038/s41467-026-76482-8',
-  },
-  {
-    title: 'An Alzheimer’s paper withdrawn after 18 years',
-    date: '2024',
-    notice: '10.1038/s41586-024-07691-8',
-  },
-  {
-    title: 'The SCIPIO trial of cardiac stem cells',
-    date: '2019',
-    notice: '10.1016/S0140-6736(11)61590-0',
-  },
-] as const
 
 const medical = [
   ['cardiology', 'Cardiology'],
@@ -46,30 +30,16 @@ export function Explore({
       <header className={css.intro}>
         <Text variant="title">Explore</Text>
         <Text>
-          Browse the paper catalogue, see what researchers found, or pick a task
-          to help.
+          Read a post to see the papers behind it, or browse the library.
         </Text>
       </header>
+      <section aria-labelledby="explore-posts">
+        <Text variant="heading" id="explore-posts">
+          PaperSnitch posts
+        </Text>
+        <ArticleList articles={articles.filter((article) => !article.guide)} />
+      </section>
       <div className={css.sections}>
-        <section className={css.section} aria-labelledby="explore-retractions">
-          <Text variant="heading" id="explore-retractions">
-            Documented retractions
-          </Text>
-          <Text>See why journals withdrew these papers.</Text>
-          <ul className={css.retractions}>
-            {retractions.map(({ title, date, notice }) => (
-              <li key={notice}>
-                <Link href={'https://doi.org/' + notice} newTab>
-                  {title}
-                </Link>
-                <Text variant="caption" className={css.notice}>
-                  {date} · Journal notice
-                </Text>
-              </li>
-            ))}
-          </ul>
-          <Link href="/findings">See the latest independent findings</Link>
-        </section>
         <section className={css.section} aria-labelledby="explore-medicine">
           <Text variant="heading" id="explore-medicine">
             Medical papers
@@ -95,7 +65,10 @@ export function Explore({
               onRetry={'retry' in subjects ? subjects.retry : undefined}
             />
           )}
-          <Link href="/library">Search all papers</Link>
+          <div className={css.links}>
+            <Link href="/library">Search all papers</Link>
+            <Link href="/findings">Independent findings</Link>
+          </div>
         </section>
         <section className={css.section} aria-labelledby="explore-questions">
           <Text variant="heading" id="explore-questions">

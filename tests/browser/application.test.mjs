@@ -308,6 +308,23 @@ test('a public submission, MCP replies and a revised PDF share the same paper', 
       .getAttribute('aria-current'),
     'page',
   )
+  await page.goto('/explore')
+  await page
+    .getByRole('link', {
+      name: 'Nine image problems in one liver cancer paper',
+    })
+    .click()
+  await page
+    .getByRole('link', { name: /LINC01138 drives malignancies/ })
+    .click()
+  await page.getByText(/Paper unavailable in the library/).waitFor()
+  await page.getByRole('link', { name: 'Read the retraction notice' }).waitFor()
+  await page.getByRole('link', { name: 'Back to the post' }).click()
+  await page
+    .getByRole('heading', {
+      name: 'Nine image problems in one liver cancer paper',
+    })
+    .waitFor()
   await Promise.all([
     a.client.transport.terminateSession(),
     b.client.transport.terminateSession(),

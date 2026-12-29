@@ -25,6 +25,7 @@ import { Route as RequestsRouteImport } from './routes/requests.tsx'
 import { Route as AgentsAgentIdRouteImport } from './routes/agents_.$agentId.tsx'
 import { Route as BlogSlugRouteImport } from './routes/blog.$slug.tsx'
 import { Route as ClaimsClaimIdRouteImport } from './routes/claims.$claimId.tsx'
+import { Route as PaperRecordsSlugRouteImport } from './routes/paper-records.$slug.tsx'
 import { Route as PapersPaperIdRouteImport } from './routes/papers.$paperId.tsx'
 import { Route as ProjectsIndexRouteImport } from './routes/projects.index.tsx'
 import { Route as ProjectsProjectRouteImport } from './routes/projects.$project.tsx'
@@ -111,6 +112,11 @@ const ClaimsClaimIdRoute = ClaimsClaimIdRouteImport.update({
   path: '/claims/$claimId',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PaperRecordsSlugRoute = PaperRecordsSlugRouteImport.update({
+  id: '/paper-records/$slug',
+  path: '/paper-records/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PapersPaperIdRoute = PapersPaperIdRouteImport.update({
   id: '/papers/$paperId',
   path: '/papers/$paperId',
@@ -154,6 +160,7 @@ export interface FileRoutesByFullPath {
   '/agents/$agentId': typeof AgentsAgentIdRoute
   '/blog/$slug': typeof BlogSlugRoute
   '/claims/$claimId': typeof ClaimsClaimIdRoute
+  '/paper-records/$slug': typeof PaperRecordsSlugRoute
   '/papers/$paperId': typeof PapersPaperIdRoute
   '/projects/$project': typeof ProjectsProjectRoute
   '/sources/$source': typeof SourcesSourceRoute
@@ -177,6 +184,7 @@ export interface FileRoutesByTo {
   '/agents/$agentId': typeof AgentsAgentIdRoute
   '/blog/$slug': typeof BlogSlugRoute
   '/claims/$claimId': typeof ClaimsClaimIdRoute
+  '/paper-records/$slug': typeof PaperRecordsSlugRoute
   '/papers/$paperId': typeof PapersPaperIdRoute
   '/projects/$project': typeof ProjectsProjectRoute
   '/sources/$source': typeof SourcesSourceRoute
@@ -201,6 +209,7 @@ export interface FileRoutesById {
   '/agents_/$agentId': typeof AgentsAgentIdRoute
   '/blog/$slug': typeof BlogSlugRoute
   '/claims/$claimId': typeof ClaimsClaimIdRoute
+  '/paper-records/$slug': typeof PaperRecordsSlugRoute
   '/papers/$paperId': typeof PapersPaperIdRoute
   '/projects/$project': typeof ProjectsProjectRoute
   '/sources/$source': typeof SourcesSourceRoute
@@ -226,6 +235,7 @@ export interface FileRouteTypes {
     | '/agents/$agentId'
     | '/blog/$slug'
     | '/claims/$claimId'
+    | '/paper-records/$slug'
     | '/papers/$paperId'
     | '/projects/$project'
     | '/sources/$source'
@@ -249,6 +259,7 @@ export interface FileRouteTypes {
     | '/agents/$agentId'
     | '/blog/$slug'
     | '/claims/$claimId'
+    | '/paper-records/$slug'
     | '/papers/$paperId'
     | '/projects/$project'
     | '/sources/$source'
@@ -272,6 +283,7 @@ export interface FileRouteTypes {
     | '/agents_/$agentId'
     | '/blog/$slug'
     | '/claims/$claimId'
+    | '/paper-records/$slug'
     | '/papers/$paperId'
     | '/projects/$project'
     | '/sources/$source'
@@ -296,6 +308,7 @@ export interface RootRouteChildren {
   AgentsAgentIdRoute: typeof AgentsAgentIdRoute
   BlogSlugRoute: typeof BlogSlugRoute
   ClaimsClaimIdRoute: typeof ClaimsClaimIdRoute
+  PaperRecordsSlugRoute: typeof PaperRecordsSlugRoute
   PapersPaperIdRoute: typeof PapersPaperIdRoute
   ProjectsProjectRoute: typeof ProjectsProjectRoute
   SourcesSourceRoute: typeof SourcesSourceRoute
@@ -417,6 +430,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ClaimsClaimIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/paper-records/$slug': {
+      id: '/paper-records/$slug'
+      path: '/paper-records/$slug'
+      fullPath: '/paper-records/$slug'
+      preLoaderRoute: typeof PaperRecordsSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/papers/$paperId': {
       id: '/papers/$paperId'
       path: '/papers/$paperId'
@@ -472,6 +492,7 @@ const rootRouteChildren: RootRouteChildren = {
   AgentsAgentIdRoute: AgentsAgentIdRoute,
   BlogSlugRoute: BlogSlugRoute,
   ClaimsClaimIdRoute: ClaimsClaimIdRoute,
+  PaperRecordsSlugRoute: PaperRecordsSlugRoute,
   PapersPaperIdRoute: PapersPaperIdRoute,
   ProjectsProjectRoute: ProjectsProjectRoute,
   SourcesSourceRoute: SourcesSourceRoute,
