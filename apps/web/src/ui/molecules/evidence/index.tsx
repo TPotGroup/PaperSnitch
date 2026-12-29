@@ -5,6 +5,7 @@ import { Text } from '../../atoms/text/index.tsx'
 import type { Passage, Thread } from '../../data.ts'
 import { pageUrl } from '../../reader.ts'
 import { Markdown } from '../markdown/index.tsx'
+import { Overlay } from '../overlay/index.tsx'
 import css from './evidence.module.css'
 
 type Props = {
@@ -27,6 +28,20 @@ export function Evidence({ evidence, titles, onOpen, unavailable }: Props) {
     if (!groups.has(key)) groups.set(key, p)
   }
   const reviewed = new Set(groups.values())
+  function layer(p: Passage, source = p.source) {
+    const page =
+      source && source.status !== 'unavailable' ? source.page : p.firstPage
+    return {
+      src: documentUrl(p.paperId, p.versionId),
+      page,
+      label:
+        (titles[p.paperId] ?? 'Paper ' + p.paperId.slice(0, 8)) +
+        ' · page ' +
+        String(page) +
+        ' · version ' +
+        p.versionId.slice(0, 8),
+    }
+  }
   function trace(paperId: string, claim: string) {
     return (
       <Link
@@ -146,6 +161,7 @@ export function Evidence({ evidence, titles, onOpen, unavailable }: Props) {
     )
   }
   if (!evidence.passages.length && !evidence.analyses.length) return null
+  const [first, second] = evidence.passages
   return (
     <div className={css.evidence}>
       {evidence.passages.map(
@@ -153,6 +169,13 @@ export function Evidence({ evidence, titles, onOpen, unavailable }: Props) {
           (!passage.review || reviewed.has(passage)) &&
           reference(passage, index),
       )}
+      {first &&
+        second &&
+        evidence.passages.length === 2 &&
+        !unavailable?.(first.paperId) &&
+        !unavailable?.(second.paperId) && (
+          <Overlay layers={[layer(first), layer(second)]} />
+        )}
       {evidence.analyses.map(
         ({ from, to, sources, relation, explanation, claim }, index) => (
           <div key={index} className={css.analysis}>
@@ -161,6 +184,11 @@ export function Evidence({ evidence, titles, onOpen, unavailable }: Props) {
               {reference(from, 0, sources.from)}
               {reference(to, 1, sources.to)}
             </div>
+            {!unavailable?.(from.paperId) && !unavailable?.(to.paperId) && (
+              <Overlay
+                layers={[layer(from, sources.from), layer(to, sources.to)]}
+              />
+            )}
             <div className={css.interpretation}>
               <Text as="h4" variant="label">
                 Agent interpretation

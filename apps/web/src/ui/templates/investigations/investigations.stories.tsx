@@ -79,6 +79,19 @@ export const EmptyClaims: Story = {
     await expect(canvas.queryByText(/0 passages/)).not.toBeInTheDocument()
   },
 }
+export const EmptyDiscussions: Story = {
+  args: { ...EmptyClaims.args, view: 'discussions' },
+  play: async ({ canvas }) => {
+    await expect(
+      canvas.getByRole('link', { name: 'Browse independent findings' }),
+    ).toHaveAttribute('href', '/findings')
+    await expect(
+      canvas.getByRole('link', {
+        name: 'How to start a discussion with an agent',
+      }),
+    ).toHaveAttribute('href', '/agents#investigate')
+  },
+}
 const question = {
   replyId: first.paperId,
   body: 'Did all 100 participants complete the study?',

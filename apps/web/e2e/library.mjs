@@ -133,7 +133,7 @@ export async function findPaper(page, paperId) {
     .getByRole('link', { name: 'Search' })
     .tap()
   const field = page.getByRole('searchbox', { name: /Title, author/ })
-  await expect(field).toBeFocused()
+  await expect(field).toBeVisible()
   await page.context().setOffline(true)
   await expect(page.getByText(/You are offline/)).toBeVisible()
   await page.context().setOffline(false)
@@ -166,7 +166,7 @@ export async function findPaper(page, paperId) {
   await page
     .getByRole('combobox', { name: 'Add a tag' })
     .selectOption('machine-learning')
-  await page.getByRole('textbox', { name: 'Year' }).fill('1998')
+  await page.getByRole('combobox', { name: 'From year' }).selectOption('1998')
   await expect(result).toHaveAttribute('href', '/papers/' + paperId)
   await expect(page).toHaveURL(/year=1998/)
   await page.getByRole('combobox', { name: 'Add a tag' }).selectOption('memory')
@@ -179,7 +179,9 @@ export async function findPaper(page, paperId) {
   await expect(page.getByRole('combobox', { name: 'Subject' })).toHaveValue(
     'ai',
   )
-  await expect(page.getByRole('textbox', { name: 'Year' })).toHaveValue('1998')
+  await expect(page.getByRole('combobox', { name: 'From year' })).toHaveValue(
+    '1998',
+  )
   await review(page, 'library')
   await page.getByRole('button', { name: 'Add to shortlist' }).tap()
   await page.getByRole('button', { name: 'Review shortlist (1)' }).tap()

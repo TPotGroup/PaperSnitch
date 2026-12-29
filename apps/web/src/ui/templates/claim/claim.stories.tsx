@@ -100,6 +100,7 @@ export default meta
 type Story = StoryObj<typeof meta>
 export const Disputed: Story = {
   play: async ({ canvas }) => {
+    await expect(canvas.getByText('No published reproduction')).toBeVisible()
     await expect(
       canvas.getByRole('heading', { name: finding.entry.title }),
     ).toBeVisible()

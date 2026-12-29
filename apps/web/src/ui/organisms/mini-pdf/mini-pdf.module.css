@@ -44,26 +44,11 @@
   width: auto;
   padding-inline-start: var(--space-2);
 }
-.frame,
 .extract {
   background: var(--surface);
   box-shadow: var(--shadow);
   width: 100%;
   box-sizing: border-box;
-}
-.frame {
-  overflow-x: auto;
-}
-.frame:has(canvas[hidden]),
-.frame:not(:has(canvas)) {
-  aspect-ratio: 360/460;
-  display: grid;
-  place-items: center;
-}
-.frame canvas:not([hidden]) {
-  display: block;
-}
-.extract {
   padding: var(--space-4);
   display: grid;
   grid-template-columns: minmax(0, 1fr);

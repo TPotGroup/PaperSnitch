@@ -7,10 +7,10 @@ import { Text } from '../../atoms/text/index.tsx'
 import type { Paper } from '../../data.ts'
 import { AuthorList } from '../../molecules/author-list/index.tsx'
 import { Feedback } from '../../molecules/feedback/index.tsx'
+import { Pdf } from '../../molecules/pdf/index.tsx'
 import type { ReaderLocation } from '../../reader.ts'
 import { Extract } from './extract.tsx'
 import css from './mini-pdf.module.css'
-import { Pdf } from './pdf.tsx'
 import { Share, type SavePassage } from './share.tsx'
 
 type Props = {

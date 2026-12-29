@@ -34,6 +34,13 @@ const checked = {
     ],
   },
 }
+export const TwoPages: Story = {
+  play: async ({ canvas }) => {
+    await expect(
+      canvas.getByRole('button', { name: 'Overlay images' }),
+    ).toHaveAttribute('aria-expanded', 'false')
+  },
+}
 export const CitationTrail: Story = {
   args: {
     evidence: {

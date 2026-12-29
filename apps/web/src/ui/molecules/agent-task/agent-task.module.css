@@ -1,0 +1,31 @@
+div.task {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+}
+.task summary {
+  cursor: pointer;
+  color: var(--accent);
+  font: 600 var(--label-size)/1.5 var(--sans);
+}
+.task details > p,
+details.task > p:last-child {
+  margin-top: var(--space-2);
+  overflow-wrap: anywhere;
+  padding: var(--space-3);
+  background: var(--accent-soft);
+  border-radius: var(--radius);
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+}
+details.task summary {
+  padding-block: var(--space-2);
+}
+details.task > p {
+  margin-bottom: var(--space-2);
+}

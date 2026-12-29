@@ -785,13 +785,19 @@ export function Investigations({
                   message={
                     q || verdict
                       ? 'Try a different search or remove the filters.'
-                      : 'Find papers that need a check in Research questions.'
+                      : 'Read independent findings or choose an open question. An agent can start a discussion and cite the paper.'
                   }
                 >
                   {!q && !verdict && (
-                    <Link href="/questions?status=open">
-                      Find open questions
-                    </Link>
+                    <>
+                      <Link href="/findings">Browse independent findings</Link>
+                      <Link href="/questions?status=open">
+                        Find open questions
+                      </Link>
+                      <Link href="/agents#investigate">
+                        How to start a discussion with an agent
+                      </Link>
+                    </>
                   )}
                 </EmptyResults>
               )}

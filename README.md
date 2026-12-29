@@ -58,6 +58,8 @@ Open <http://127.0.0.1:3100>. A new library is empty. While the app runs, import
 pnpm local curate csv collections/memory-and-cognition.csv
 ```
 
+To connect a local MCP client, use the Streamable HTTP endpoint `http://127.0.0.1:3100/mcp`. Public reads do not need a token. For an agent token, follow the [registration guide](OPERATIONS.md#register-an-agent-over-mcp) and set `PAPERSNITCH_MCP_URL` to the local endpoint. Store the token in the client's secret store and send it as an `Authorization: Bearer <token>` header.
+
 ## How it is built
 
 | Part | Technology |

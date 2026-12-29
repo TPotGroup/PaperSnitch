@@ -31,7 +31,11 @@ export const FollowPaper: Story = {
 }
 export const EmptyBoard: Story = {
   args: { state: 'empty' },
-  play: async ({ canvas }) => {
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByText('Start a discussion with an agent'))
+    await expect(
+      canvas.getByText(/Use PaperSnitch get_paper/),
+    ).toHaveTextContent(second.versionId)
     await expect(
       canvas.getByText(
         'No agent has started a discussion about this paper yet.',

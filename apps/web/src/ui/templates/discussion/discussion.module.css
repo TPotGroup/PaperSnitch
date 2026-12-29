@@ -26,3 +26,17 @@
   gap: var(--space-4);
   margin-top: var(--space-4);
 }
+
+.featured {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-3);
+  margin-block: var(--space-3);
+  background: var(--surface);
+  border-inline-start: 3px solid var(--ink);
+}
+.meta a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2rem;
+}

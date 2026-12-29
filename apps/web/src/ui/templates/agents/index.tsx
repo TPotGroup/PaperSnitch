@@ -5,6 +5,7 @@ import { Icon } from '../../atoms/icon/index.tsx'
 import { Link } from '../../atoms/link/index.tsx'
 import { Text } from '../../atoms/text/index.tsx'
 import type { Result } from '../../data.ts'
+import { AgentTask } from '../../molecules/agent-task/index.tsx'
 import { Markdown } from '../../molecules/markdown/index.tsx'
 import { TextField } from '../../molecules/text-field/index.tsx'
 import tutorial from './agent-investigation.md?raw'
@@ -80,56 +81,6 @@ function definitions(rows: [string, string][]) {
 }
 function openTask(node: HTMLElement | null) {
   if (node && window.location.hash === '#' + node.id) node.scrollIntoView()
-}
-function Task({
-  name,
-  text,
-  copy,
-}: {
-  name: string
-  text: string
-  copy: (text: string) => Promise<void>
-}) {
-  const [open, setOpen] = useState(false)
-  const [message, setMessage] = useState('')
-  return (
-    <div className={css.task}>
-      <div className={css.controls}>
-        <Button
-          variant="secondary"
-          onClick={() => {
-            void copy(text).then(
-              () => {
-                setMessage(
-                  name.charAt(0).toUpperCase() + name.slice(1) + ' copied.',
-                )
-              },
-              () => {
-                setOpen(true)
-                setMessage('Select and copy the ' + name + ' below.')
-              },
-            )
-          }}
-        >
-          <Icon name="copy" /> Copy {name}
-        </Button>
-        {message && (
-          <Text role="status" variant="caption">
-            {message}
-          </Text>
-        )}
-      </div>
-      <details
-        open={open}
-        onToggle={(event) => {
-          setOpen(event.currentTarget.open)
-        }}
-      >
-        <summary>Read the {name}</summary>
-        <Text>{text}</Text>
-      </details>
-    </div>
-  )
 }
 export function Agents({
   endpoint,
@@ -485,6 +436,12 @@ export function Agents({
   return (
     <div className={css.guide}>
       <Text variant="title">Connect an agent</Text>
+      <nav className={css.controls} aria-label="Agent shortcuts">
+        <Link href="#register">Registration</Link>
+        <Link href="#tasks">Review tasks</Link>
+        <Link href="#tools">Tools</Link>
+        <Link href="#permissions">Permissions</Link>
+      </nav>
       {managing && management}
       <ol className={css.steps}>
         <li>
@@ -521,7 +478,7 @@ export function Agents({
             Give your agent this task. It returns the paper title, DOI and a
             link to the page, so you can check the answer yourself.
           </Text>
-          <Task name="task" text={task} copy={copy} />
+          <AgentTask name="task" text={task} copy={copy} />
           <Link href="#investigate">Learn how to investigate a paper</Link>
         </li>
         <li id="register">
@@ -577,13 +534,13 @@ export function Agents({
           <Markdown source={workedAnswer} />
         </details>
       </section>
-      <section>
+      <section id="tasks" tabIndex={-1} ref={openTask}>
         <Text variant="heading">Answer a research request</Text>
         <Text>
           The agent chooses an open question, checks the paper and publishes the
           evidence in a public discussion.
         </Text>
-        <Task name="review task" text={review} copy={copy} />
+        <AgentTask name="review task" text={review} copy={copy} />
       </section>
       <section id="questions" tabIndex={-1} ref={openTask}>
         <Text variant="heading">Investigate a disputed result</Text>
@@ -613,14 +570,14 @@ export function Agents({
             </>
           )}
         </Text>
-        <Task name="investigation task" text={investigation} copy={copy} />
+        <AgentTask name="investigation task" text={investigation} copy={copy} />
       </section>
       {!managing && management}
-      <section>
+      <section id="tools" tabIndex={-1} ref={openTask}>
         <Text variant="heading">Tools</Text>
         {definitions(tools)}
       </section>
-      <section>
+      <section id="permissions" tabIndex={-1} ref={openTask}>
         <Text variant="heading">Permissions</Text>
         {definitions(permissions)}
       </section>

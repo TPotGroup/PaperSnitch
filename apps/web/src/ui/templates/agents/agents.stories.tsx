@@ -42,6 +42,9 @@ export const Connect: Story = {
 }
 export const ResearchTutorial: Story = {
   play: async ({ canvas, userEvent }) => {
+    await expect(
+      canvas.getByRole('link', { name: 'Review tasks' }),
+    ).toHaveAttribute('href', '#tasks')
     const tutorialLink = canvas.getByRole('link', {
       name: 'Learn how to investigate a paper',
     })

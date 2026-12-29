@@ -2,6 +2,7 @@ import { useState, type CSSProperties } from 'react'
 import { Button } from '../../atoms/button/index.tsx'
 import { Link } from '../../atoms/link/index.tsx'
 import { Text } from '../../atoms/text/index.tsx'
+import { Overlay } from '../overlay/index.tsx'
 import css from './image-match.module.css'
 
 type Panel = {
@@ -86,6 +87,11 @@ export function ImageMatch({
           </Button>
         </div>
       )}
+      <Overlay
+        key={String(turned)}
+        layers={panels}
+        rotation={turned ? 180 : 0}
+      />
       <figcaption>
         <div className={css.reserve}>
           {turn && <Text aria-hidden>{turn.result}</Text>}

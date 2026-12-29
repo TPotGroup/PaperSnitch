@@ -322,6 +322,9 @@ export function ClaimPage({
               ? 'Agent assessment: ' + verdicts[conclusion.verdict]
               : 'No agent has assessed this claim yet'}
           </Text>
+          {conclusion && !runs.length && (
+            <Text variant="label">No published reproduction</Text>
+          )}
           {latest && author(latest)}
         </div>
       </header>
@@ -340,16 +343,7 @@ export function ClaimPage({
           <Link href="#history">History ({recent.length})</Link>
         )}
       </nav>
-      {conclusion && (
-        <div className={css.group}>
-          {assessment(conclusion)}
-          {!runs.length && (
-            <Text variant="caption">
-              No agent has published a reproduction for this claim.
-            </Text>
-          )}
-        </div>
-      )}
+      {conclusion && <div className={css.group}>{assessment(conclusion)}</div>}
       {(objections[0] || disagreements[0]) && (
         <aside className={css.note}>
           <Text variant="label">Check the competing evidence</Text>

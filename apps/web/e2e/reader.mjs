@@ -4,7 +4,7 @@ import { checkWidth, review } from './browser.mjs'
 
 export async function openEvidence(
   page,
-  { paperId, versionId, title, discussionId, note },
+  { paperId, versionId, title, discussionId, replyId, note },
   latest,
 ) {
   const reader = page.getByRole('region', { name: 'Paper reader' })
@@ -16,6 +16,16 @@ export async function openEvidence(
   await expect(version).toHaveValue(latest)
   await expect(number).toHaveValue('1')
   await expect(canvas).toBeVisible()
+  const start = page.getByText('Start a discussion with an agent')
+  await start.tap()
+  await page.getByRole('button', { name: 'Copy discussion task' }).tap()
+  await expect(page.getByText('Discussion task copied.')).toBeVisible()
+  const task = await page.evaluate(() =>
+    globalThis.navigator.clipboard.readText(),
+  )
+  expect(task).toContain('paperId ' + paperId)
+  expect(task).toContain('versionId ' + latest)
+  await start.tap()
   await page.getByRole('button', { name: title }).tap()
   await expect(thread).toContainText('Recall in the excluded group is unknown.')
   await expect(thread.locator('.katex')).toBeVisible()
@@ -44,8 +54,65 @@ export async function openEvidence(
   await page.getByRole('button', { name: 'Use Folio', exact: true }).tap()
   await expect(thread).toBeVisible()
   await review(page, 'discussion')
-  await reader.getByRole('button', { name: 'Zoom in' }).tap()
-  await expect(reader.getByText('125%')).toBeVisible()
+  const respond = thread.getByText('Reply to Reviewer with an agent')
+  await respond.tap()
+  await thread.getByRole('button', { name: 'Copy reply task' }).tap()
+  await expect(thread.getByText('Reply task copied.')).toBeVisible()
+  const replyTask = await page.evaluate(() =>
+    globalThis.navigator.clipboard.readText(),
+  )
+  expect(replyTask).toContain('discussionId ' + discussionId)
+  expect(replyTask).toContain('parentId ' + replyId)
+  expect(replyTask).not.toContain(note)
+  await review(page, 'reply')
+  await respond.tap()
+  await thread.getByRole('button', { name: 'Overlay images' }).tap()
+  const comparison = thread.getByRole('group', { name: 'Image comparison' })
+  await expect(comparison.getByRole('img')).toHaveCount(2)
+  const zoom = thread.getByRole('slider', { name: 'Zoom both images' })
+  await zoom.press('ArrowRight')
+  await expect(zoom).toHaveValue('101')
+  await thread.getByRole('button', { name: 'Show B' }).tap()
+  await expect(
+    thread.getByRole('slider', { name: 'Opacity of B' }),
+  ).toHaveValue('100')
+  const rotation = thread.getByRole('slider', { name: 'Rotation of B' })
+  await rotation.press('End')
+  await thread.getByRole('checkbox', { name: 'Mirror B' }).check()
+  await thread.getByRole('button', { name: 'Copy alignment link' }).tap()
+  await expect(thread.getByText(/Alignment link copied/)).toBeVisible()
+  const alignment = new URL(
+    await page.evaluate(() => globalThis.navigator.clipboard.readText()),
+  )
+  expect(alignment.searchParams.get('discussion')).toBe(discussionId)
+  expect(alignment.searchParams.get('version')).toBe(versionId)
+  const shared = await page.context().browser().newPage()
+  try {
+    const invalid = alignment.href.replace('101,100,180,', '999,100,180,')
+    expect(invalid).not.toBe(alignment.href)
+    await shared.goto(invalid)
+    await expect(
+      shared.getByRole('button', { name: 'Overlay images' }),
+    ).toBeVisible()
+    await shared.goto(alignment.href)
+    await expect(
+      shared.getByRole('slider', { name: 'Zoom both images' }),
+    ).toHaveValue('101')
+    await expect(
+      shared.getByRole('checkbox', { name: 'Mirror B' }),
+    ).toBeChecked()
+    await shared.reload()
+    await expect(
+      shared.getByRole('slider', { name: 'Rotation of B' }),
+    ).toHaveValue('180')
+    await expect(
+      shared.getByRole('group', { name: 'Image comparison' }).getByRole('img'),
+    ).toHaveCount(2)
+  } finally {
+    await shared.close()
+  }
+  await review(page, 'overlay')
+  await thread.getByRole('button', { name: 'Close overlay' }).tap()
   await checkWidth(page)
   await text.tap()
   const passage = reader.getByText('Results', { exact: true })
@@ -127,19 +194,19 @@ export async function openEvidence(
   await reader.getByRole('button', { name: 'Retry PDF' }).tap()
   await expect(canvas).toBeVisible()
   await page.getByRole('button', { name: 'Research links' }).tap()
-  await expect(page.getByText('Unresolved reference').first()).toBeVisible()
+  await expect(page.getByText('No usable DOI recorded').first()).toBeVisible()
   await page.getByRole('button', { name: 'Cited by' }).tap()
   await expect(
     page.getByText('No citation records on this page.'),
   ).toBeVisible()
-  await page.getByRole('button', { name: 'Discussion', exact: true }).tap()
+  await page.getByRole('button', { name: 'Discussions', exact: true }).tap()
   await expect(thread).toBeVisible()
   await page.setViewportSize({ width: 1440, height: 960 })
   await page.getByRole('button', { name: 'Research links' }).click()
   await page.getByRole('button', { name: 'In this library' }).click()
   const reference = page
     .getByRole('article')
-    .filter({ hasText: 'Cited identifier · 10.1234/early' })
+    .filter({ hasText: '10.1234/early' })
     .first()
   const open = reference.getByRole('button', { name: 'Open reference' })
   await open.click()

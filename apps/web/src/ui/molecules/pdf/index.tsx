@@ -6,7 +6,7 @@ import type {
 import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
 import { useCallback, useState } from 'react'
 import { Feedback } from '../../molecules/feedback/index.tsx'
-import css from './mini-pdf.module.css'
+import css from './pdf.module.css'
 
 type Props = {
   url: string
@@ -91,7 +91,7 @@ export function Pdf({ url, onError, ...props }: Props) {
   return (
     <div
       className={css.frame}
-      role="region"
+      role="group"
       aria-label="PDF page"
       tabIndex={0}
       ref={load}
