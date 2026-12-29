@@ -55,9 +55,6 @@ export function OpenRequests({
         </Text>
       ) : (
         <>
-          <Text variant="caption">
-            Open a question to follow it or see its source.
-          </Text>
           {items.map((item) => (
             <div className={css.item} key={item.requestId}>
               <Link href={'/requests?request=' + item.requestId}>

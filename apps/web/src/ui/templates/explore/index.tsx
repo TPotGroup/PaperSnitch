@@ -8,19 +8,16 @@ const retractions = [
   {
     title: 'Image problems in a liver cancer paper',
     date: 'August 2026',
-    article: 'liver-cancer-images',
     notice: '10.1038/s41467-026-76482-8',
   },
   {
     title: 'An Alzheimer’s paper withdrawn after 18 years',
     date: '2024',
-    article: 'amyloid-beta-56',
     notice: '10.1038/s41586-024-07691-8',
   },
   {
     title: 'The SCIPIO trial of cardiac stem cells',
     date: '2019',
-    article: 'cardiac-stem-cells',
     notice: '10.1016/S0140-6736(11)61590-0',
   },
 ] as const
@@ -60,17 +57,13 @@ export function Explore({
           </Text>
           <Text>See why journals withdrew these papers.</Text>
           <ul className={css.retractions}>
-            {retractions.map(({ title, date, article, notice }) => (
-              <li key={article}>
-                <Link href={'/blog/' + article}>{title}</Link>
+            {retractions.map(({ title, date, notice }) => (
+              <li key={notice}>
+                <Link href={'https://doi.org/' + notice} newTab>
+                  {title}
+                </Link>
                 <Text variant="caption" className={css.notice}>
-                  {date}{' '}
-                  <Link
-                    href={'https://doi.org/' + notice}
-                    aria-label={'Journal notice for ' + title}
-                  >
-                    Journal notice
-                  </Link>
+                  {date} · Journal notice
                 </Text>
               </li>
             ))}

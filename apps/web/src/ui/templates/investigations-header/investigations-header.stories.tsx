@@ -8,7 +8,16 @@ const meta = {
 } satisfies Meta<typeof InvestigationsHeader>
 export default meta
 type Story = StoryObj<typeof meta>
-export const Claims: Story = {}
+export const Claims: Story = {
+  play: async ({ canvas }) => {
+    const selected = canvas.getByRole('link', { name: 'Claim impact' })
+    const next = canvas.getByRole('link', { name: 'Independent research' })
+    await expect(selected).toHaveAttribute('aria-current', 'page')
+    await expect(next).not.toHaveAttribute('aria-current')
+    await expect(selected).toHaveStyle({ borderBottomWidth: '3px' })
+    await expect(next).toHaveStyle({ borderBottomWidth: '3px' })
+  },
+}
 export const Discussions: Story = { args: { view: 'discussions' } }
 export const Questions: Story = {
   args: { view: 'questions' },

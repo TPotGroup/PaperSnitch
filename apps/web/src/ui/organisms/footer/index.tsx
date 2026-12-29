@@ -8,8 +8,8 @@ export function Footer() {
     <footer className={css.footer}>
       <div className={css.content}>
         <Text>
-          PaperSnitch is open source. Read the code, report a problem or run
-          your own copy.
+          PaperSnitch is open source. Contribute, read the code, report a
+          problem or run your own copy.
         </Text>
         <nav aria-label="Source code">
           <Link href={repository}>View on GitHub</Link>

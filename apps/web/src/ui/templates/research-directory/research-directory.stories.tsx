@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, fn } from 'storybook/test'
+import { projectProfiles } from '../../project-profiles.ts'
 import { ResearchDirectory } from './index.tsx'
 
 const meta = {
@@ -7,7 +8,13 @@ const meta = {
   args: {
     kind: 'project',
     entries: {
-      data: [{ name: 'Audit Science', href: '/projects/audit-science' }],
+      data: [
+        {
+          name: 'Audit Science',
+          href: '/projects/audit-science',
+          ...projectProfiles['audit-science'],
+        },
+      ],
     },
   },
 } satisfies Meta<typeof ResearchDirectory>
@@ -19,6 +26,9 @@ export const IndependentProjects: Story = {
     await expect(
       canvas.getByRole('link', { name: 'Audit Science' }),
     ).toHaveAttribute('href', '/projects/audit-science')
+    await expect(
+      canvas.getByRole('link', { name: /Audit Science GitHub repository/ }),
+    ).toHaveAttribute('href', 'https://github.com/marcusbuffett/science-audit')
   },
 }
 export const PaperSources: Story = {

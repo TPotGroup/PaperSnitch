@@ -1,0 +1,30 @@
+.strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 clamp(var(--space-3), 4vw, var(--space-6));
+  border-bottom: 1px solid var(--line);
+}
+.strip > :is(a, button),
+.strip > a:visited {
+  min-height: var(--control-height);
+  display: inline-flex;
+  align-items: center;
+  box-sizing: border-box;
+  padding: var(--space-2) 0;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  border-radius: 0;
+  color: var(--muted);
+  font: 600 var(--label-size)/1.5 var(--sans);
+  text-align: start;
+  text-decoration: none;
+}
+.strip > a:is(:hover, :focus-visible),
+.strip > button:is(:hover, :focus-visible):enabled {
+  background: transparent;
+  color: var(--accent);
+}
+.strip > :is(a, button):is([aria-current], [aria-pressed='true']) {
+  border-bottom-color: var(--accent);
+  color: var(--accent);
+}

@@ -2,19 +2,23 @@ import { randomBytes } from 'node:crypto'
 import {
   endSession,
   getAccount,
+  listTrackedRequests,
   registerAgent,
   revokeAccess,
   signInProvider,
+  updateTrackedRequests,
 } from '@papersnitch/contracts'
 import { credentialDigest } from '@papersnitch/core'
 import {
   closeSession,
   consumeSignIn,
   openSession,
+  listTrackedRequests as readTracking,
   registerOwnedAgent,
   revokeOwnedAccess,
   selectAccount,
   startSignIn,
+  updateTrackedRequests as writeTracking,
 } from '@papersnitch/db'
 import type { Api } from '../http.ts'
 import { accountConfig, authorizationUrl, identify } from './providers.ts'
@@ -83,6 +87,25 @@ export function registerAccounts(app: Api) {
       })
     },
     getAccount,
+  )
+  app.get(
+    listTrackedRequests.path,
+    async ({ request, db, set }) => {
+      set.headers['cache-control'] = 'no-store'
+      return { items: await readTracking(db, session(request), providers) }
+    },
+    listTrackedRequests,
+  )
+  app.post(
+    updateTrackedRequests.path,
+    async ({ request, db, set, status, body }) => {
+      set.headers['cache-control'] = 'no-store'
+      if (!sameOrigin(request)) return status(403, 'Forbidden')
+      const items = await writeTracking(db, session(request), providers, body)
+      if (items === 'full') return status(409, 'Your followed list is full')
+      return { items }
+    },
+    { body: updateTrackedRequests.body },
   )
   app.post(
     '/api/account/login/:provider',

@@ -18,7 +18,6 @@ export function ArticlePage({ article }: { article: Article }) {
   const { comparison, share, matches = [], guide } = article
   return (
     <article className={css.article}>
-      <Link href="/blog">All articles</Link>
       <header>
         <Text variant="title">{title}</Text>
         <Text variant="reading">{summary}</Text>
@@ -45,11 +44,7 @@ export function ArticlePage({ article }: { article: Article }) {
           If something is wrong or out of date,{' '}
           <Link href={repository + '/issues'}>report a problem</Link>.
         </Text>
-        {!guide && (
-          <Link href="/blog/how-to-check-a-paper">
-            How to check a scientific paper
-          </Link>
-        )}
+        {!guide && <Link href="/guide">How to check a scientific paper</Link>}
         <Link href="/imports#ask">Request a check of another paper</Link>
       </footer>
     </article>

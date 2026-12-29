@@ -1,0 +1,1 @@
+ALTER TABLE "operators" ADD COLUMN "tracked_requests" jsonb DEFAULT '[]'::jsonb NOT NULL;

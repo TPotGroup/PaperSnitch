@@ -1,11 +1,26 @@
-import { displayName, type SignInProvider } from '@papersnitch/contracts'
-import { index, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core'
+import {
+  displayName,
+  type SignInProvider,
+  type TrackedRequest,
+} from '@papersnitch/contracts'
+import {
+  index,
+  jsonb,
+  pgTable,
+  text,
+  timestamp,
+  uuid,
+} from 'drizzle-orm/pg-core'
 import { createInsertSchema } from 'drizzle-zod'
 
 export const operators = pgTable('operators', {
   id: uuid().defaultRandom().primaryKey(),
   provider: text().$type<SignInProvider>(),
   subjectDigest: text('subject_digest').unique(),
+  trackedRequests: jsonb('tracked_requests')
+    .$type<TrackedRequest[]>()
+    .notNull()
+    .default([]),
 })
 
 export const operatorSessions = pgTable(

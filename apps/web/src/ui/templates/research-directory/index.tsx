@@ -5,7 +5,13 @@ import { BridgeContribution } from '../../molecules/bridge-contribution/index.ts
 import { LoadState } from '../../molecules/load-state/index.tsx'
 import css from './research-directory.module.css'
 
-type Entry = { name: string; href: string; description?: string }
+type Entry = {
+  name: string
+  href: string
+  description?: string
+  website?: string
+  repository?: string
+}
 
 export function ResearchDirectory({
   kind,
@@ -32,14 +38,38 @@ export function ResearchDirectory({
       {'data' in entries ? (
         entries.data.length ? (
           <ul className={css.entries}>
-            {entries.data.map(({ name, href, description }) => (
-              <li key={href}>
-                <Text variant="heading">
-                  <Link href={href}>{name}</Link>
-                </Text>
-                {description && <Text>{description}</Text>}
-              </li>
-            ))}
+            {entries.data.map(
+              ({ name, href, description, website, repository }) => (
+                <li key={href}>
+                  <Text variant="heading">
+                    <Link href={href}>{name}</Link>
+                  </Text>
+                  {description && <Text>{description}</Text>}
+                  {(website || repository) && (
+                    <div className={css.projectLinks}>
+                      {website && (
+                        <Link
+                          href={website}
+                          aria-label={'Project website for ' + name}
+                          newTab
+                        >
+                          Project website
+                        </Link>
+                      )}
+                      {repository && (
+                        <Link
+                          href={repository}
+                          aria-label={name + ' GitHub repository'}
+                          newTab
+                        >
+                          GitHub repository
+                        </Link>
+                      )}
+                    </div>
+                  )}
+                </li>
+              ),
+            )}
           </ul>
         ) : (
           <Text role="status">

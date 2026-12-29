@@ -41,6 +41,8 @@ function Guide() {
       signOut={async () => {
         await signOut()
         await client.cancelQueries({ queryKey })
+        await client.cancelQueries({ queryKey: ['tracked-requests'] })
+        client.setQueryData(['tracked-requests'], { items: null })
         client.setQueryData(queryKey, {
           providers: account.data?.providers ?? [],
           account: null,

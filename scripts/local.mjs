@@ -193,11 +193,15 @@ async function start() {
       ['--no-env-file', 'apps/worker/src/main.ts'],
       backend,
     )
-    service('pnpm', ['dev', '--port', webPort], {
-      ...env,
-      API_ORIGIN: 'http://127.0.0.1:' + backend.PORT,
-      __VITE_ADDITIONAL_SERVER_ALLOWED_HOSTS: webHost,
-    })
+    service(
+      'pnpm',
+      ['--filter', '@papersnitch/web', 'dev', '--port', webPort],
+      {
+        ...env,
+        API_ORIGIN: 'http://127.0.0.1:' + backend.PORT,
+        __VITE_ADDITIONAL_SERVER_ALLOWED_HOSTS: webHost,
+      },
+    )
     console.log('Local data', home, 'and Docker volume', volume)
     await stop.promise
   } finally {

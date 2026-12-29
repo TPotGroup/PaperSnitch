@@ -8,6 +8,7 @@ import {
   type ReaderLocation,
   type Relationships,
 } from '../../reader.ts'
+import tabs from '../../tab-strip.module.css'
 import { Citations } from './citations.tsx'
 import { Impact, labels } from './impact.tsx'
 import css from './research-links.module.css'
@@ -121,10 +122,10 @@ export function ResearchLinks({
           </Button>
         </nav>
       )}
-      <div className={css.options}>
+      <nav className={tabs.strip} aria-label="Research link views">
         <Button
-          aria-pressed={!incoming}
-          variant={incoming ? 'secondary' : 'primary'}
+          aria-pressed={!incoming && !impact}
+          variant="quiet"
           onClick={() => {
             onNavigate(
               {
@@ -142,7 +143,7 @@ export function ResearchLinks({
         </Button>
         <Button
           aria-pressed={incoming && !impact}
-          variant={incoming && !impact ? 'primary' : 'secondary'}
+          variant="quiet"
           onClick={() => {
             onNavigate(
               {
@@ -161,7 +162,7 @@ export function ResearchLinks({
         </Button>
         <Button
           aria-pressed={!!impact}
-          variant={impact ? 'primary' : 'secondary'}
+          variant="quiet"
           onClick={() => {
             onNavigate(
               {
@@ -178,7 +179,7 @@ export function ResearchLinks({
         >
           Trace the claim
         </Button>
-      </div>
+      </nav>
       {impact ? (
         <Impact
           analyses={analyses}

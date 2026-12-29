@@ -38,7 +38,7 @@
     "test:storybook": "pnpm --filter @papersnitch/web exec vitest run",
     "test:storybook:visual": "pnpm build:storybook && bash scripts/storybook-visual.sh",
     "curate": "bun apps/worker/src/curate.ts",
-    "dev": "pnpm --filter @papersnitch/web dev",
+    "dev": "node scripts/local.mjs",
     "build:web": "pnpm --filter @papersnitch/web build",
     "start:web": "pnpm --filter @papersnitch/web start",
     "local": "node scripts/local.mjs",

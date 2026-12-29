@@ -20,7 +20,7 @@ const sections = [
   ['/imports', 'Imports', 'imports'],
   ['/requests', 'My requests', 'pin'],
   ['/agents', 'Agents', 'agents'],
-  ['/blog', 'Blog', 'read'],
+  ['/guide', 'Guide', 'read'],
 ] as const
 
 export function Navigation({ path, dark, online, onTheme }: Props) {

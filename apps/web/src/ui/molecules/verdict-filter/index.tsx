@@ -9,6 +9,13 @@ export const verdictLabels = {
   unresolved: 'Unresolved',
 }
 
+const outcomes = {
+  supported: 'Evidence supports the claim',
+  contradicted: 'Evidence contradicts the claim',
+  mixed: 'Evidence is mixed',
+  unresolved: 'Check was inconclusive',
+}
+
 export function VerdictFilter({
   label,
   value,
@@ -26,13 +33,13 @@ export function VerdictFilter({
         onChange(claimVerdictFilter.safeParse(event.currentTarget.value).data)
       }}
     >
-      <option value="">All verdicts</option>
+      <option value="">Any outcome</option>
       {claimVerdict.options.map((verdict) => (
         <option key={verdict} value={verdict}>
-          {verdictLabels[verdict]}
+          {outcomes[verdict]}
         </option>
       ))}
-      <option value="none">No published verdict</option>
+      <option value="none">No published conclusion</option>
     </Select>
   )
 }

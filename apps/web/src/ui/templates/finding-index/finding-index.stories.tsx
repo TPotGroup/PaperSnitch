@@ -34,7 +34,7 @@ const indexed = {
         title: 'Two panels show the same measurements',
         url: 'https://audit.science/finding/42',
         publishedAt: '2026-12-25T12:00:00Z',
-        revisedAt: null,
+        revisedAt: '2026-12-25T16:00:00Z',
         withdrawn: false,
         priorRevisions: [],
         papers: [
@@ -56,7 +56,7 @@ export const LinkedVerdict: Story = {
   play: async ({ canvas, userEvent, args }) => {
     await expect(canvas.getByText('Source: Audit Science')).toBeVisible()
     const filter = canvas.getByRole('combobox', {
-      name: 'Linked claim verdict',
+      name: 'Linked claim check outcome',
     })
     await expect(filter).toHaveValue('contradicted')
     await userEvent.selectOptions(filter, 'none')
@@ -77,7 +77,14 @@ export const Indexed: Story = {
     await expect(
       canvas.getByRole('link', { name: 'Open source paper' }),
     ).toHaveAttribute('href', 'https://doi.org/10.1234/recall.1998')
-    await userEvent.type(canvas.getByRole('searchbox'), 'recall')
+    const search = canvas.getByRole('searchbox')
+    const projects = canvas.getByRole('link', {
+      name: 'Browse independent projects',
+    })
+    await expect(search.getBoundingClientRect().bottom).toBeLessThan(
+      projects.getBoundingClientRect().top,
+    )
+    await userEvent.type(search, 'recall')
     await userEvent.click(canvas.getByRole('button', { name: 'Search' }))
     await expect(args.onSearch).toHaveBeenCalledWith('recall')
   },
@@ -141,6 +148,22 @@ export const Project: Story = {
     result: { data: { ...indexed.data, hasMore: true } },
   },
   play: async ({ canvas }) => {
+    await expect(
+      canvas.getByRole('navigation', { name: 'Breadcrumb' }),
+    ).toBeVisible()
+    await expect(
+      canvas.getByRole('link', { name: /GitHub repository/ }),
+    ).toHaveAttribute('href', 'https://github.com/marcusbuffett/science-audit')
+    await expect(
+      canvas.getByText('Published 2026-12-25', { exact: true }),
+    ).toBeVisible()
+    await expect(
+      canvas.queryByText(/Updated 2026-12-25/),
+    ).not.toBeInTheDocument()
+    await expect(
+      canvas.queryByRole('link', { name: 'Audit Science' }),
+    ).not.toBeInTheDocument()
+
     await expect(
       canvas.getByRole('heading', { name: 'Audit Science' }),
     ).toBeVisible()

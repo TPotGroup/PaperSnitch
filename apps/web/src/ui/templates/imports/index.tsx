@@ -381,8 +381,8 @@ export function Imports({
             {failure}
           </div>
           <Text variant="caption">
-            We can add original journal PDFs from PubMed Central when the CC BY
-            4.0 licence covers the whole paper.
+            Importing may be restricted by copyright laws, but we can still
+            reference the papers.
           </Text>
           {!receipt && lastJob && (
             <Link href={'/imports?job=' + lastJob}>

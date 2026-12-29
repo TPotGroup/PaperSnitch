@@ -28,13 +28,10 @@
   gap: var(--space-2);
   margin-top: var(--space-2);
 }
-.search,
-.actions {
+.search {
   display: grid;
   gap: var(--space-1);
   margin-inline: var(--edge);
-}
-.search {
   grid-area: 2/1;
   grid-template-columns: minmax(0, 1fr);
 }
@@ -67,76 +64,8 @@
 }
 .actions {
   grid-area: 3/1;
-  grid-template-columns: 1fr 1fr;
+  margin-inline: var(--edge);
   margin-bottom: var(--edge);
-}
-.actions button {
-  padding-inline: var(--space-2);
-}
-@supports (clip-path: shape(from 0 0, line to 100% 100%, close)) {
-  @container (width >= 19rem) {
-    .shelf::before {
-      clip-path: shape(
-        from 0 0,
-        hline to 100%,
-        vline to calc(100% - 5.25rem),
-        curve by -1.5rem 1.875rem with 0 1.5rem / -0.5rem 1.875rem,
-        hline to calc(100% - clamp(15rem, 71%, 24rem) + 2rem),
-        curve by -5.5rem 3.375rem with -4rem 0 / -1.5rem 3.375rem,
-        hline to 0,
-        close
-      );
-    }
-    .actions {
-      /* Chrome misreads the rules after a var() written directly inside shape(). */
-      --seam: curve by -2rem 100% with -1.6rem 0 / -0.4rem 100%;
-      --start: 2rem;
-      --left: shape(
-        from 100% 0,
-        var(--seam),
-        line to 0 100%,
-        line to 0 0,
-        close
-      );
-      --right: shape(
-        from var(--start) 0,
-        var(--seam),
-        line to 100% 100%,
-        line to 100% 0,
-        close
-      );
-      width: clamp(15rem, 71%, 24rem);
-      margin: 0 0 0 auto;
-      grid-template-columns: 1.25fr 1fr;
-    }
-    .actions button:first-child {
-      clip-path: var(--left);
-      border-radius: var(--control-height) 0 0 var(--panel-radius);
-      padding: var(--space-2) var(--start) var(--space-2) var(--space-4);
-    }
-    .actions button:last-child {
-      clip-path: var(--right);
-      margin-left: calc(-1 * var(--start));
-      padding-left: var(--start);
-      border-radius: 0 var(--radius) var(--panel-radius) 0;
-    }
-    .actions button:focus-visible {
-      outline: 3px solid currentColor;
-      outline-offset: -5px;
-    }
-    .actions button[aria-pressed='false'] {
-      border-color: transparent;
-      background: var(--action);
-    }
-    .actions button[aria-pressed='false']:hover {
-      background: var(--action-hover);
-    }
-  }
-  @container (width < 19rem) {
-    .actions {
-      grid-template-columns: repeat(auto-fit, minmax(min(6.75rem, 100%), 1fr));
-    }
-  }
 }
 @container (width < 17rem) {
   .search,

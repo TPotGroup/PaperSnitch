@@ -4,7 +4,7 @@ import { VerdictFilter } from './index.tsx'
 
 const meta = {
   component: VerdictFilter,
-  args: { label: 'Claim verdict', onChange: fn() },
+  args: { label: 'Claim check outcome', onChange: fn() },
 } satisfies Meta<typeof VerdictFilter>
 export default meta
 type Story = StoryObj<typeof meta>

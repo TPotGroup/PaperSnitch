@@ -15,12 +15,12 @@ import { Route as AnalyticsRouteImport } from './routes/analytics.tsx'
 import { Route as ExploreRouteImport } from './routes/explore.tsx'
 import { Route as FindingsRouteImport } from './routes/findings.tsx'
 import { Route as FollowingRouteImport } from './routes/following.tsx'
+import { Route as GuideRouteImport } from './routes/guide.tsx'
 import { Route as ImportsRouteImport } from './routes/imports.tsx'
 import { Route as InvestigationsRouteImport } from './routes/investigations.tsx'
 import { Route as LibraryRouteImport } from './routes/library.tsx'
 import { Route as QuestionsRouteImport } from './routes/questions.tsx'
 import { Route as RequestsRouteImport } from './routes/requests.tsx'
-import { Route as BlogIndexRouteImport } from './routes/blog.index.tsx'
 import { Route as BlogSlugRouteImport } from './routes/blog.$slug.tsx'
 import { Route as ClaimsClaimIdRouteImport } from './routes/claims.$claimId.tsx'
 import { Route as PapersPaperIdRouteImport } from './routes/papers.$paperId.tsx'
@@ -59,6 +59,11 @@ const FollowingRoute = FollowingRouteImport.update({
   path: '/following',
   getParentRoute: () => rootRouteImport,
 } as any)
+const GuideRoute = GuideRouteImport.update({
+  id: '/guide',
+  path: '/guide',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ImportsRoute = ImportsRouteImport.update({
   id: '/imports',
   path: '/imports',
@@ -82,11 +87,6 @@ const QuestionsRoute = QuestionsRouteImport.update({
 const RequestsRoute = RequestsRouteImport.update({
   id: '/requests',
   path: '/requests',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const BlogIndexRoute = BlogIndexRouteImport.update({
-  id: '/blog/',
-  path: '/blog/',
   getParentRoute: () => rootRouteImport,
 } as any)
 const BlogSlugRoute = BlogSlugRouteImport.update({
@@ -132,6 +132,7 @@ export interface FileRoutesByFullPath {
   '/explore': typeof ExploreRoute
   '/findings': typeof FindingsRoute
   '/following': typeof FollowingRoute
+  '/guide': typeof GuideRoute
   '/imports': typeof ImportsRoute
   '/investigations': typeof InvestigationsRoute
   '/library': typeof LibraryRoute
@@ -142,7 +143,6 @@ export interface FileRoutesByFullPath {
   '/papers/$paperId': typeof PapersPaperIdRoute
   '/projects/$project': typeof ProjectsProjectRoute
   '/sources/$source': typeof SourcesSourceRoute
-  '/blog/': typeof BlogIndexRoute
   '/projects/': typeof ProjectsIndexRoute
   '/sources/': typeof SourcesIndexRoute
 }
@@ -153,6 +153,7 @@ export interface FileRoutesByTo {
   '/explore': typeof ExploreRoute
   '/findings': typeof FindingsRoute
   '/following': typeof FollowingRoute
+  '/guide': typeof GuideRoute
   '/imports': typeof ImportsRoute
   '/investigations': typeof InvestigationsRoute
   '/library': typeof LibraryRoute
@@ -163,7 +164,6 @@ export interface FileRoutesByTo {
   '/papers/$paperId': typeof PapersPaperIdRoute
   '/projects/$project': typeof ProjectsProjectRoute
   '/sources/$source': typeof SourcesSourceRoute
-  '/blog': typeof BlogIndexRoute
   '/projects': typeof ProjectsIndexRoute
   '/sources': typeof SourcesIndexRoute
 }
@@ -175,6 +175,7 @@ export interface FileRoutesById {
   '/explore': typeof ExploreRoute
   '/findings': typeof FindingsRoute
   '/following': typeof FollowingRoute
+  '/guide': typeof GuideRoute
   '/imports': typeof ImportsRoute
   '/investigations': typeof InvestigationsRoute
   '/library': typeof LibraryRoute
@@ -185,7 +186,6 @@ export interface FileRoutesById {
   '/papers/$paperId': typeof PapersPaperIdRoute
   '/projects/$project': typeof ProjectsProjectRoute
   '/sources/$source': typeof SourcesSourceRoute
-  '/blog/': typeof BlogIndexRoute
   '/projects/': typeof ProjectsIndexRoute
   '/sources/': typeof SourcesIndexRoute
 }
@@ -198,6 +198,7 @@ export interface FileRouteTypes {
     | '/explore'
     | '/findings'
     | '/following'
+    | '/guide'
     | '/imports'
     | '/investigations'
     | '/library'
@@ -208,7 +209,6 @@ export interface FileRouteTypes {
     | '/papers/$paperId'
     | '/projects/$project'
     | '/sources/$source'
-    | '/blog/'
     | '/projects/'
     | '/sources/'
   fileRoutesByTo: FileRoutesByTo
@@ -219,6 +219,7 @@ export interface FileRouteTypes {
     | '/explore'
     | '/findings'
     | '/following'
+    | '/guide'
     | '/imports'
     | '/investigations'
     | '/library'
@@ -229,7 +230,6 @@ export interface FileRouteTypes {
     | '/papers/$paperId'
     | '/projects/$project'
     | '/sources/$source'
-    | '/blog'
     | '/projects'
     | '/sources'
   id:
@@ -240,6 +240,7 @@ export interface FileRouteTypes {
     | '/explore'
     | '/findings'
     | '/following'
+    | '/guide'
     | '/imports'
     | '/investigations'
     | '/library'
@@ -250,7 +251,6 @@ export interface FileRouteTypes {
     | '/papers/$paperId'
     | '/projects/$project'
     | '/sources/$source'
-    | '/blog/'
     | '/projects/'
     | '/sources/'
   fileRoutesById: FileRoutesById
@@ -262,6 +262,7 @@ export interface RootRouteChildren {
   ExploreRoute: typeof ExploreRoute
   FindingsRoute: typeof FindingsRoute
   FollowingRoute: typeof FollowingRoute
+  GuideRoute: typeof GuideRoute
   ImportsRoute: typeof ImportsRoute
   InvestigationsRoute: typeof InvestigationsRoute
   LibraryRoute: typeof LibraryRoute
@@ -272,7 +273,6 @@ export interface RootRouteChildren {
   PapersPaperIdRoute: typeof PapersPaperIdRoute
   ProjectsProjectRoute: typeof ProjectsProjectRoute
   SourcesSourceRoute: typeof SourcesSourceRoute
-  BlogIndexRoute: typeof BlogIndexRoute
   ProjectsIndexRoute: typeof ProjectsIndexRoute
   SourcesIndexRoute: typeof SourcesIndexRoute
 }
@@ -321,6 +321,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof FollowingRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/guide': {
+      id: '/guide'
+      path: '/guide'
+      fullPath: '/guide'
+      preLoaderRoute: typeof GuideRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/imports': {
       id: '/imports'
       path: '/imports'
@@ -354,13 +361,6 @@ declare module '@tanstack/react-router' {
       path: '/requests'
       fullPath: '/requests'
       preLoaderRoute: typeof RequestsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/blog/': {
-      id: '/blog/'
-      path: '/blog'
-      fullPath: '/blog/'
-      preLoaderRoute: typeof BlogIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/blog/$slug': {
@@ -422,6 +422,7 @@ const rootRouteChildren: RootRouteChildren = {
   ExploreRoute: ExploreRoute,
   FindingsRoute: FindingsRoute,
   FollowingRoute: FollowingRoute,
+  GuideRoute: GuideRoute,
   ImportsRoute: ImportsRoute,
   InvestigationsRoute: InvestigationsRoute,
   LibraryRoute: LibraryRoute,
@@ -432,7 +433,6 @@ const rootRouteChildren: RootRouteChildren = {
   PapersPaperIdRoute: PapersPaperIdRoute,
   ProjectsProjectRoute: ProjectsProjectRoute,
   SourcesSourceRoute: SourcesSourceRoute,
-  BlogIndexRoute: BlogIndexRoute,
   ProjectsIndexRoute: ProjectsIndexRoute,
   SourcesIndexRoute: SourcesIndexRoute,
 }

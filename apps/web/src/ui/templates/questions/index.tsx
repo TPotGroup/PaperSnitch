@@ -2,6 +2,8 @@ import { Link } from '../../atoms/link/index.tsx'
 import { Select } from '../../atoms/select/index.tsx'
 import { Text } from '../../atoms/text/index.tsx'
 import type { QuestionList, Result } from '../../data.ts'
+import searchLayout from '../../investigation-search.module.css'
+import { EmptyResults } from '../../molecules/empty-results/index.tsx'
 import { LoadState } from '../../molecules/load-state/index.tsx'
 import { Pagination } from '../../molecules/pagination/index.tsx'
 import { SearchBar } from '../../molecules/search-bar/index.tsx'
@@ -29,9 +31,10 @@ export function Questions({
   onFilter,
 }: Props) {
   return (
-    <div className={css.page}>
+    <div className={[searchLayout.page, css.page].join(' ')}>
       <InvestigationsHeader view="questions" />
       <form
+        className={searchLayout.search}
         key={JSON.stringify([q, status])}
         role="search"
         onSubmit={(e) => {
@@ -45,14 +48,6 @@ export function Questions({
           )
         }}
       >
-        <Select name="status" label="Status" defaultValue={status}>
-          <option value="">All questions</option>
-          {Object.entries(labels).map(([k, v]) => (
-            <option value={k} key={k}>
-              {v}
-            </option>
-          ))}
-        </Select>
         <SearchBar
           type="search"
           label="Question, paper or finding"
@@ -60,16 +55,37 @@ export function Questions({
           name="q"
           defaultValue={q}
         />
+        <div className={css.filters}>
+          <Select name="status" label="Status" defaultValue={status}>
+            <option value="">All questions</option>
+            {Object.entries(labels).map(([k, v]) => (
+              <option value={k} key={k}>
+                {v}
+              </option>
+            ))}
+          </Select>
+        </div>
       </form>
       {(q || status) && <Link href="/questions">Clear filters</Link>}
       {'data' in result ? (
         <>
           {!result.data.questions.length && (
-            <Text>
-              {q || status
-                ? 'No questions match these filters.'
-                : 'No research questions yet.'}
-            </Text>
+            <EmptyResults
+              title={
+                q || status
+                  ? 'No questions match these filters'
+                  : 'No research questions yet'
+              }
+              message={
+                q || status
+                  ? 'Try a different search or remove the filters.'
+                  : 'Choose a paper and tell agents what you want them to check.'
+              }
+            >
+              {!q && !status && (
+                <Link href="/imports#ask">Ask about a paper</Link>
+              )}
+            </EmptyResults>
           )}
           {result.data.questions.map((item) => {
             const claim = '/claims/' + item.claimId
@@ -118,9 +134,11 @@ export function Questions({
               onFilter(q, status, c)
             }}
           />
-          <Text>
-            <Link href="/imports#ask">Ask about a paper</Link>
-          </Text>
+          {result.data.questions.length > 0 && (
+            <Text>
+              <Link href="/imports#ask">Ask about a paper</Link>
+            </Text>
+          )}
         </>
       ) : (
         <LoadState

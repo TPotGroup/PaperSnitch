@@ -69,3 +69,7 @@ export {
   closeSession,
 } from './src/queries/accounts/sessions.ts'
 export { selectFindings } from './src/queries/findings/list-findings.ts'
+export {
+  listTrackedRequests,
+  updateTrackedRequests,
+} from './src/queries/accounts/tracked-requests.ts'

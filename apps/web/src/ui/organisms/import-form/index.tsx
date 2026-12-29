@@ -3,8 +3,9 @@ import {
   question,
   type PaperProposal,
 } from '@papersnitch/contracts'
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { Button } from '../../atoms/button/index.tsx'
+import { Link } from '../../atoms/link/index.tsx'
 import { Text } from '../../atoms/text/index.tsx'
 import { RequestQuestion } from '../../molecules/request-question/index.tsx'
 import { TextField } from '../../molecules/text-field/index.tsx'
@@ -26,6 +27,7 @@ export function ImportForm({
   initialRef,
   pending = false,
 }: ImportFormProps) {
+  const sourcesHint = useId()
   const [asking, setAsking] = useState(known || ask)
   const [value, setValue] = useState('')
   const [invalid, setInvalid] = useState(false)
@@ -54,36 +56,36 @@ export function ImportForm({
       }}
     >
       {!known && (
-        <TextField
-          name="ref"
-          clearable
-          autoComplete="off"
-          label="DOI, PMC ID or link"
-          placeholder="For example, PMC9481799"
-          defaultValue={initialRef}
-          feedback={{
-            state: pending ? 'loading' : invalid ? 'error' : 'hint',
-            messages: {
-              hint: 'Use links from doi.org or PubMed Central.',
-              error:
-                'Enter a complete DOI, PMC ID or link from doi.org or PubMed Central.',
-              loading: 'the paper record…',
-            },
-          }}
-          readOnly={pending}
-          onChange={() => {
-            setInvalid(false)
-          }}
-        />
+        <>
+          <TextField
+            aria-describedby={sourcesHint}
+            name="ref"
+            clearable
+            autoComplete="off"
+            label="DOI, PMC ID or link"
+            placeholder="For example, PMC9481799"
+            defaultValue={initialRef}
+            feedback={{
+              state: pending ? 'loading' : invalid ? 'error' : 'hint',
+              messages: {
+                error:
+                  'Enter a complete DOI, PMC ID or link from doi.org or PubMed Central.',
+                loading: 'the paper record…',
+              },
+            }}
+            readOnly={pending}
+            onChange={() => {
+              setInvalid(false)
+            }}
+          />
+          <Text variant="caption" id={sourcesHint}>
+            We import automatically from{' '}
+            <Link href="/sources">these sources</Link>.
+          </Text>
+        </>
       )}
       {asking && (
         <RequestQuestion value={value} onChange={setValue} pending={pending} />
-      )}
-      {!known && (
-        <Text variant="caption">
-          We check the library first. Anyone can see a submitted reference and
-          its import status.
-        </Text>
       )}
       <div className={styles.action}>
         {!known && (

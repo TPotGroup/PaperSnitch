@@ -28,10 +28,12 @@ export default meta
 type Story = StoryObj<typeof meta>
 export const Shelf: Story = {
   play: async ({ canvas }) => {
-    for (const name of ['Find in paper', 'Discussion', 'Research links'])
-      await expect(
-        getComputedStyle(canvas.getByRole('button', { name })).clipPath,
-      ).toContain('shape(')
+    const discussion = canvas.getByRole('button', { name: 'Discussion' })
+    const links = canvas.getByRole('button', { name: 'Research links' })
+    await expect(discussion).toHaveAttribute('aria-pressed', 'true')
+    await expect(links).toHaveAttribute('aria-pressed', 'false')
+    await expect(discussion).toHaveStyle({ borderBottomWidth: '3px' })
+    await expect(links).toHaveStyle({ borderBottomWidth: '3px' })
   },
 }
 export const RepeatedOnOnePage: Story = {

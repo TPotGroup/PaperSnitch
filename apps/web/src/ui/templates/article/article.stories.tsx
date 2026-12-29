@@ -40,7 +40,21 @@ export const Guide: Story = {
     await expect(
       canvas.getByRole('heading', { name: 'Ask an agent to help' }),
     ).toBeVisible()
+    await expect(
+      canvas.getByRole('heading', {
+        name: 'How specialist projects find image reuse',
+      }),
+    ).toBeVisible()
+    await expect(
+      canvas.getByRole('link', { name: 'Audit Science methodology' }),
+    ).toHaveAttribute('href', 'https://audit.science/methodology')
+    await expect(
+      canvas.getByRole('link', { name: 'Strange Models image comparison' }),
+    ).toHaveAttribute('href', 'https://strangemodels.com/cancer/')
     await expect(canvas.queryByText(/uncovered this case/)).toBeNull()
+    await expect(
+      canvas.queryByRole('link', { name: 'All articles' }),
+    ).not.toBeInTheDocument()
   },
 }
 export const Night: Story = { globals: { theme: 'FolioDark' } }

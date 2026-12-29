@@ -5,7 +5,6 @@
 }
 .hero,
 .case,
-.lead,
 .split {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -81,19 +80,10 @@
   margin: 0;
 }
 .case,
-.split,
-.cases {
+.split {
   margin-top: var(--space-10);
   padding-top: var(--space-10);
   border-top: 1px solid var(--line);
-}
-.cases {
-  display: grid;
-  gap: var(--space-6);
-}
-.lead a {
-  justify-self: start;
-  font-weight: 600;
 }
 .summary p {
   max-width: 58ch;
@@ -118,13 +108,11 @@
 @media (max-width: 52rem) {
   .hero,
   .case,
-  .lead,
   .split {
     grid-template-columns: minmax(0, 1fr);
   }
   .case,
-  .split,
-  .cases {
+  .split {
     margin-top: var(--space-8);
     padding-top: var(--space-8);
   }

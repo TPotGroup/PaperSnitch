@@ -86,14 +86,3 @@
     display: none;
   }
 }
-
-.tabs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-1);
-  border-bottom: 1px solid var(--line);
-}
-.tabs button[aria-current='true'] {
-  border-bottom: 2px solid var(--accent);
-  border-radius: 0;
-}

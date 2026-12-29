@@ -7,7 +7,7 @@ import { useNavigate } from '@tanstack/react-router'
 import { useCallback, useState } from 'react'
 import { sendRequest } from './api/requests/create-request.ts'
 import { fetchRequests } from './api/requests/list-requests.ts'
-import { followRequest } from './tracking.ts'
+import { useTracking } from './tracking.ts'
 import type { Paper } from './ui/data.ts'
 import type { OpenRequestsProps } from './ui/organisms/open-requests/index.tsx'
 import type { PaperRequestsProps } from './ui/organisms/paper-requests/index.tsx'
@@ -42,12 +42,13 @@ export function useRequestList(paperId?: string): OpenRequestsProps {
 }
 
 export function useAsk() {
+  const { followRequest } = useTracking()
   const navigate = useNavigate()
   const cache = useQueryClient()
   return useMutation({
     mutationFn: sendRequest,
     onSuccess: async (data) => {
-      followRequest(data.requestId)
+      await followRequest(data.requestId)
       void cache.invalidateQueries({ queryKey: ['requestList'] })
       cache.setQueryData(['request', data.requestId], data)
       await navigate({ to: '/requests', search: { request: data.requestId } })

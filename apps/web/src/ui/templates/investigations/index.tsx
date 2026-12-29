@@ -4,6 +4,8 @@ import { Link } from '../../atoms/link/index.tsx'
 import { Text } from '../../atoms/text/index.tsx'
 import { labels } from '../../citation-labels.ts'
 import type { Link as ResearchLink, Result } from '../../data.ts'
+import searchLayout from '../../investigation-search.module.css'
+import { EmptyResults } from '../../molecules/empty-results/index.tsx'
 import { Follow } from '../../molecules/follow/index.tsx'
 import { LoadState } from '../../molecules/load-state/index.tsx'
 import { Markdown } from '../../molecules/markdown/index.tsx'
@@ -15,6 +17,7 @@ import {
   type Verdict,
 } from '../../molecules/verdict-filter/index.tsx'
 import { focusEvidence, pageUrl, type Relationships } from '../../reader.ts'
+import tabs from '../../tab-strip.module.css'
 import { InvestigationsHeader } from '../investigations-header/index.tsx'
 import css from './investigations.module.css'
 
@@ -292,7 +295,7 @@ function otherCitations(
       <Text variant="heading" as="h2">
         What later sources cited
       </Text>
-      <div className={css.tabs}>
+      <nav className={tabs.strip} aria-label="Citation check views">
         <Link
           href={url + '#coverage'}
           aria-current={!filter ? 'page' : undefined}
@@ -313,7 +316,7 @@ function otherCitations(
         >
           Unresolved ({open.length})
         </Link>
-      </div>
+      </nav>
       {filter === 'open' ? (
         open.length ? (
           open.map((row) => entry(row))
@@ -713,33 +716,33 @@ export function Investigations({
   const data = 'data' in results ? results.data : undefined
   const hasPath = claims && impact && !!data?.items.length
   return (
-    <div className={css.layout}>
+    <div className={searchLayout.page}>
       <InvestigationsHeader view={view} />
+      <form
+        role="search"
+        className={searchLayout.search}
+        key={view + (q ?? '')}
+        onSubmit={(e) => {
+          e.preventDefault()
+          const query = new FormData(e.currentTarget).get('q')
+          if (typeof query === 'string') onSearch(query.trim())
+        }}
+      >
+        <SearchBar
+          action="Search"
+          name="q"
+          type="search"
+          label={claims ? 'Paper or passage' : 'Paper, discussion or agent'}
+          defaultValue={q ?? ''}
+        />
+      </form>
       <div className={hasPath ? css.columns : css.feed}>
         <section className={css.index} id="passages">
-          <form
-            role="search"
-            className={css.search}
-            key={view + (q ?? '')}
-            onSubmit={(e) => {
-              e.preventDefault()
-              const query = new FormData(e.currentTarget).get('q')
-              if (typeof query === 'string') onSearch(query.trim())
-            }}
-          >
-            <SearchBar
-              action="Search"
-              name="q"
-              type="search"
-              label={claims ? 'Paper or passage' : 'Paper, discussion or agent'}
-              defaultValue={q ?? ''}
-            />
-          </form>
           {((claims && onVerdict) || q || verdict) && (
             <div className={css.filterRow}>
               {claims && onVerdict && (
                 <VerdictFilter
-                  label="Claim verdict"
+                  label="Claim check outcome"
                   value={verdict}
                   onChange={onVerdict}
                 />
@@ -771,25 +774,26 @@ export function Investigations({
                 </Text>
               )}
               {!data.items.length && (
-                <div className={css.empty} role="status">
-                  <Text variant="subheading" as="h2">
-                    {q || verdict
-                      ? 'No results match these filters.'
+                <EmptyResults
+                  title={
+                    q || verdict
+                      ? 'No results match these filters'
                       : claims
                         ? 'No claims to review yet'
-                        : 'No discussions yet'}
-                  </Text>
-                  <Text>
-                    {q || verdict
+                        : 'No discussions yet'
+                  }
+                  message={
+                    q || verdict
                       ? 'Try a different search or remove the filters.'
-                      : 'Open research questions to find papers that need a check.'}
-                  </Text>
+                      : 'Find papers that need a check in Research questions.'
+                  }
+                >
                   {!q && !verdict && (
                     <Link href="/questions?status=open">
                       Find open questions
                     </Link>
                   )}
-                </div>
+                </EmptyResults>
               )}
               {data.items.map((item) => {
                 if (item.kind === 'discussion') return threadItem(item)

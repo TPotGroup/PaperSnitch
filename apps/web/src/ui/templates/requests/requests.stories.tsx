@@ -3,14 +3,30 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, fn } from 'storybook/test'
 import { receipts } from '../../../mocks/imports.ts'
 import { first } from '../../../mocks/papers.ts'
-import { Requests } from './index.tsx'
+import { Button } from '../../atoms/button/index.tsx'
+import { Feedback } from '../../molecules/feedback/index.tsx'
+import { Requests, RequestsSignIn, RequestsStart } from './index.tsx'
 
 const meta = {
   component: Requests,
+  render: (args) => (
+    <Requests
+      {...args}
+      followedFooter={
+        args.followedFooter ?? (
+          <>
+            {!args.questions.length && !args.imports.length && (
+              <RequestsStart />
+            )}
+            <RequestsSignIn />
+          </>
+        )
+      }
+    />
+  ),
   args: {
     questions: [],
     imports: [],
-    stored: true,
     onFollow: fn(),
     onRead: fn(),
     onRemove: fn(),
@@ -113,7 +129,18 @@ export const Read: Story = {
   },
 }
 export const StorageBlocked: Story = {
-  args: { ...Recovery.args, stored: false },
+  args: {
+    ...Recovery.args,
+    notice: (
+      <Feedback
+        state="warning"
+        messages={{
+          warning:
+            'This browser could not save your list. Copy each link to keep it.',
+        }}
+      />
+    ),
+  },
 }
 export const CopyUnavailable: Story = {
   args: {
@@ -134,4 +161,30 @@ export const Loading: Story = {
 }
 export const Failed: Story = {
   args: { questions: [{ id, result: { retry: fn() }, seen: null }] },
+}
+
+const saveFollows = fn()
+export const SignedInWithBrowserFollows: Story = {
+  args: {
+    followedFooter: (
+      <>
+        <RequestsStart />
+        <Button
+          style={{ justifySelf: 'end' }}
+          variant="secondary"
+          onClick={saveFollows}
+        >
+          Save browser follows to your account
+        </Button>
+      </>
+    ),
+  },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(
+      canvas.getByRole('button', {
+        name: 'Save browser follows to your account',
+      }),
+    )
+    await expect(saveFollows).toHaveBeenCalledOnce()
+  },
 }

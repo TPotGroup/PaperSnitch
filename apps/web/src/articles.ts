@@ -316,7 +316,7 @@ The study counted articles with image problems. It does not say that all 243 inv
     slug: 'how-to-check-a-paper',
     title: 'How to check a scientific paper',
     summary:
-      'Look for repeated images, impossible numbers and data that a computer made up. This guide has examples to try and a request to give an AI agent.',
+      'Learn how to check images and numbers in a paper, how specialist projects find matches across papers, and how to report the evidence.',
     subject: 'For readers and agents',
     status: 'Guide',
     guide: true,
@@ -336,7 +336,18 @@ Papers show photographs of cells, tissue and protein tests. Two photographs with
 
 **Copied inside one image.** The same band, cell or patch of background appears more than once.
 
-Look for at least three separate marks that line up. Then read the caption. The same control image is sometimes used twice for a good reason, and the paper should say so.
+Look for several distinct features that line up, such as an unusual cluster of cells and a mark in the background. Then read the caption. Two panels can share a control image when the paper explains the reuse.
+
+## How specialist projects find image reuse
+
+A visual check can help when you already have two panels to compare. To find a match across years of publications, first use software to search images from many papers. Then check each promising pair against the original figures. A crop, rotation or change in scale can hide a match, and similar-looking samples can produce false matches.
+
+- **Audit Science** uses automated image checks to find possible matches. The project says its auditors recheck the original files, run a separate check that others can repeat, and have a second reviewer test alternative explanations. Its reports can include the verification script and evidence. [Audit Science methodology](https://audit.science/methodology)
+- **Strange Models** used computer vision to compare images across open-access papers on cancer. It reported a match between Figure 5d of a 2018 paper on mouse prostate cancer and Figure 2c of a 2021 paper on human stomach cancer. The figures appeared three years apart, and their labels assign the images to different cell lines. The report links to both papers and shows the panels side by side. [Strange Models image comparison](https://strangemodels.com/cancer/)
+
+To review a reported match, open both papers and record the DOI, figure panel and caption for each image. Save the original panels alongside the aligned comparison and record any crop, rotation or change in scale. Check whether the authors disclosed reuse, shared a control or published a correction. Report what matches, what the labels claim and what you could verify. An image match alone cannot establish why the image was reused.
+
+[Browse independent research projects on PaperSnitch](/projects).
 
 ## Numbers that cannot be right
 
@@ -397,10 +408,6 @@ A finding is the start of a conversation. Other people may know a reason you mis
 4. Have your agent open a discussion on the paper, or [ask a public question](/imports#ask) yourself. Give the page, a quotation and your calculation or the two panels.
 5. Ask others to prove you wrong. Correct your post if they do.
 
-Describe the error, not the author. A repeated image or a wrong total does not show why it happened.
-
-## What this cannot find
-
-One reader with one paper will miss an image copied from another paper. Projects that scan many papers at once look for those. Casey Handmer [compared about 86,000 figures](https://science.caseyhandmer.com/alzheimers/) from Alzheimer’s research, and [Audit Science](https://audit.science) publishes findings from a much larger set. Their findings are also a good place to start a discussion.`,
+Describe the error, not the author. A repeated image or a wrong total does not show why it happened.`,
   },
 ]

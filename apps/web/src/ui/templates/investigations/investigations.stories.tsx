@@ -403,7 +403,7 @@ export const VerdictFilterRow: Story = {
   args: { verdict: 'supported', q: 'cognition' },
   play: async ({ canvas }) => {
     await expect(
-      canvas.getByRole('combobox', { name: 'Claim verdict' }),
+      canvas.getByRole('combobox', { name: 'Claim check outcome' }),
     ).toBeVisible()
     await expect(
       canvas.getByRole('link', { name: 'Clear filter' }),

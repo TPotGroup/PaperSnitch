@@ -76,10 +76,10 @@ export const Investigations: Story = {
     ).toHaveAttribute('aria-current', 'page')
   },
 }
-export const Article: Story = {
-  args: { path: '/blog/hydroxyethyl-starch' },
+export const Guide: Story = {
+  args: { path: '/guide' },
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole('link', { name: 'Blog' })).toHaveAttribute(
+    await expect(canvas.getByRole('link', { name: 'Guide' })).toHaveAttribute(
       'aria-current',
       'page',
     )

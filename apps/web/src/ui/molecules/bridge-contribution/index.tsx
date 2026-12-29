@@ -9,11 +9,8 @@ const documents = repository + '/blob/main/'
 const guides = {
   project: {
     name: 'an independent project',
-    docs: documents + 'OPERATIONS.md#add-an-independent-research-source',
     issue:
       'Project name:\nPublic project and methodology URLs:\nFeed or export URL:\nExample finding and paper DOI or PMC ID:\nLicence or permission to index:',
-    prompt:
-      'Read .agents/skills/papersnitch-add-project/SKILL.md and add [project name].',
   },
   source: {
     name: 'a paper source',
@@ -34,7 +31,8 @@ export function BridgeContribution({
 }) {
   const id = useId()
   const [status, setStatus] = useState('')
-  const { name, docs, issue, prompt } = guides[kind]
+  const { name, issue } = guides[kind]
+  const { docs, prompt } = guides.source
   const draft = new URLSearchParams({ title: 'Add ' + name, body: issue })
   async function copyPrompt() {
     try {
@@ -51,33 +49,35 @@ export function BridgeContribution({
         Want to add {name}?
       </Text>
       <Text>
-        Open a GitHub issue with a public URL and a sample record. To prepare
-        the integration, give the prompt to a coding agent in your PaperSnitch
-        checkout.
+        Open a GitHub issue with a public URL and a sample record.
+        {kind === 'source' &&
+          ' To prepare the integration, give the prompt to a coding agent in your PaperSnitch checkout.'}
       </Text>
       <Link href={repository + '/issues/new?' + draft.toString()} newTab>
         Open a GitHub issue
       </Link>
-      <details>
-        <summary>Show bridge prompt</summary>
-        <Text className={css.prompt}>{prompt}</Text>
-        <div className={css.actions}>
-          {status && (
-            <Text variant="caption" role="status">
-              {status}
-            </Text>
-          )}
-          <Link href={docs}>Read the bridge guide</Link>
-          <Button
-            variant="secondary"
-            onClick={() => {
-              void copyPrompt()
-            }}
-          >
-            Copy prompt
-          </Button>
-        </div>
-      </details>
+      {kind === 'source' && (
+        <details>
+          <summary>Show bridge prompt</summary>
+          <Text className={css.prompt}>{prompt}</Text>
+          <div className={css.actions}>
+            {status && (
+              <Text variant="caption" role="status">
+                {status}
+              </Text>
+            )}
+            <Link href={docs}>Read the bridge guide</Link>
+            <Button
+              variant="secondary"
+              onClick={() => {
+                void copyPrompt()
+              }}
+            >
+              Copy prompt
+            </Button>
+          </div>
+        </details>
+      )}
     </section>
   )
 }

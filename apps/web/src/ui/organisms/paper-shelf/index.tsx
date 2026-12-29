@@ -7,6 +7,7 @@ import { AuthorList } from '../../molecules/author-list/index.tsx'
 import { SearchBar } from '../../molecules/search-bar/index.tsx'
 import { TagChip } from '../../molecules/tag-chip/index.tsx'
 import type { ReaderLocation } from '../../reader.ts'
+import tabs from '../../tab-strip.module.css'
 import css from './paper-shelf.module.css'
 
 type Props = {
@@ -185,16 +186,20 @@ export function PaperShelf({
         )}
       </form>
       {onDiscussion && onLinks && (
-        <div className={css.actions}>
+        <div
+          role="group"
+          className={[css.actions, tabs.strip].join(' ')}
+          aria-label="Paper views"
+        >
           <Button
             aria-pressed={!linksActive}
-            variant={linksActive ? 'secondary' : 'primary'}
+            variant="quiet"
             onClick={onDiscussion}
           >
             Discussion
           </Button>
           <Button
-            variant={linksActive ? 'primary' : 'secondary'}
+            variant="quiet"
             aria-pressed={linksActive}
             onClick={onLinks}
             aria-label="Research links"

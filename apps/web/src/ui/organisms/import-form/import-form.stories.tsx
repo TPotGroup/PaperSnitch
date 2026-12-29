@@ -31,7 +31,9 @@ export const Correction: Story = { args: { initialRef: 'PMC1234567' } }
 export const FromLibrary: Story = {
   args: { initialRef: '10.1234/recall.1998' },
   play: async ({ canvas, userEvent, args }) => {
-    await expect(canvas.getByText(/We check the library first/)).toBeVisible()
+    await expect(
+      canvas.getByRole('link', { name: 'these sources' }),
+    ).toHaveAttribute('href', '/sources')
     await expect(args.onSubmit).not.toHaveBeenCalled()
     await userEvent.click(canvas.getByRole('button', { name: 'Import paper' }))
     await expect(args.onSubmit).toHaveBeenCalledWith({ ref: args.initialRef })

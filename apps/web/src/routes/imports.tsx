@@ -7,7 +7,7 @@ import { fetchPaperDetails } from '../api/papers/get-paper.ts'
 import { fetchPapers } from '../api/papers/list-papers.ts'
 import { useAsk } from '../request-queries.ts'
 import { result } from '../result.ts'
-import { followImport, unfollow, useTracking } from '../tracking.ts'
+import { useTracking } from '../tracking.ts'
 import type { Submission } from '../ui/organisms/import-form/index.tsx'
 import { Imports } from '../ui/templates/imports/index.tsx'
 
@@ -47,7 +47,7 @@ function ImportsPage() {
   const { job, ref } = Route.useSearch()
   const navigate = Route.useNavigate()
   const ask = useAsk()
-  const { items, stored } = useTracking()
+  const { items, stored, followImport, unfollow } = useTracking()
   const following = items.some((item) => item.id === job)
   const showQuestion = useLocation({
     select: (location) => location.hash === 'ask',
@@ -92,7 +92,7 @@ function ImportsPage() {
         return
       }
       cache.setQueryData(['receipt', data.jobId], data)
-      followImport(data.jobId)
+      await followImport(data.jobId)
       try {
         sessionStorage.setItem(lastImport, data.jobId)
       } catch {
@@ -110,8 +110,8 @@ function ImportsPage() {
         following,
         onToggle: () => {
           if (job) {
-            if (following) unfollow(job)
-            else followImport(job)
+            if (following) void unfollow(job)
+            else void followImport(job)
           }
         },
       }}

@@ -4,24 +4,21 @@ import { BridgeContribution } from './index.tsx'
 
 const meta = {
   component: BridgeContribution,
-  args: { kind: 'project', copy: fn(async () => {}) },
+  args: { kind: 'project', copy: fn(() => Promise.resolve()) },
 } satisfies Meta<typeof BridgeContribution>
 export default meta
 type Story = StoryObj<typeof meta>
 
 export const IndependentProject: Story = {
-  play: async ({ canvas, userEvent, args }) => {
+  play: async ({ canvas }) => {
     const issue = canvas.getByRole('link', { name: /Open a GitHub issue/ })
     await expect(issue).toHaveAttribute(
       'href',
       expect.stringContaining('/issues/new?'),
     )
-    await userEvent.click(canvas.getByText('Show bridge prompt'))
-    await userEvent.click(canvas.getByRole('button', { name: 'Copy prompt' }))
-    await expect(args.copy).toHaveBeenCalledWith(
-      'Read .agents/skills/papersnitch-add-project/SKILL.md and add [project name].',
-    )
-    await expect(canvas.getByRole('status')).toHaveTextContent('Prompt copied.')
+    await expect(
+      canvas.queryByText('Show bridge prompt'),
+    ).not.toBeInTheDocument()
   },
 }
 

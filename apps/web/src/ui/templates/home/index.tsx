@@ -6,14 +6,12 @@ import { ClaimSpread } from '../../molecules/claim-spread/index.tsx'
 import { ImageMatch } from '../../molecules/image-match/index.tsx'
 import { RiskComparison } from '../../molecules/risk-comparison/index.tsx'
 import { ShareGrid } from '../../molecules/share-grid/index.tsx'
-import { ArticleList } from '../../organisms/article-list/index.tsx'
 import css from './home.module.css'
 
 export function Home({ articles }: { articles: Article[] }) {
   const cancer = articles.find((article) => article.matches)
   const featured = articles.find((article) => article.comparison)
   const brain = articles.find((article) => article.slug.startsWith('brain'))
-  const shown = [cancer, featured, brain]
   const [dishes, cells, blots] = cancer?.matches ?? []
   return (
     <div className={css.home}>
@@ -34,18 +32,17 @@ export function Home({ articles }: { articles: Article[] }) {
           </div>
         </div>
         {cancer && dishes && (
-          <ImageMatch {...dishes} more={'/blog/' + cancer.slug} />
+          <ImageMatch {...dishes} more="#liver-cancer-images" />
         )}
       </div>
       {cancer && cells && (
-        <section className={css.case}>
+        <section className={css.case} id="liver-cancer-images">
           <ImageMatch {...cells} />
           <div className={css.findings}>
             <Text variant="heading">{cancer.title}</Text>
             <Text>{cancer.summary}</Text>
 
             <div className={css.actions}>
-              <Link href={'/blog/' + cancer.slug}>See the image pairs</Link>
               <Link newTab href="https://doi.org/10.1038/s41467-026-76482-8">
                 Read the retraction
               </Link>
@@ -88,7 +85,6 @@ export function Home({ articles }: { articles: Article[] }) {
               </div>
             </dl>
             <div className={css.actions}>
-              <Link href={'/blog/' + featured.slug}>Read the full case</Link>
               <Link newTab href="https://doi.org/10.1001/jama.2013.430">
                 Read the 2013 review
               </Link>
@@ -120,7 +116,9 @@ export function Home({ articles }: { articles: Article[] }) {
               </div>
             </dl>
             <div className={css.actions}>
-              <Link href={'/blog/' + brain.slug}>Read about the review</Link>
+              <Link newTab href="https://doi.org/10.1371/journal.pbio.3003438">
+                Read the review
+              </Link>
             </div>
           </div>
         </section>
@@ -155,21 +153,6 @@ export function Home({ articles }: { articles: Article[] }) {
             </Link>
           </div>
         </div>
-      </section>
-      <section className={css.cases}>
-        <div className={css.lead}>
-          <Text variant="heading">Medical research under scrutiny now</Text>
-          <div className={css.summary}>
-            <Text>
-              Researchers, journalists and institutions uncovered these cases.
-              Every article links to the retraction, finding or study behind it.
-            </Text>
-            <Link href="/blog">Read all articles</Link>
-          </div>
-        </div>
-        <ArticleList
-          articles={articles.filter((article) => !shown.includes(article))}
-        />
       </section>
       <section className={css.split}>
         <div className={css.summary}>

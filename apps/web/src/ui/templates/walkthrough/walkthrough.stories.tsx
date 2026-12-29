@@ -13,12 +13,14 @@ import type { Shortlist } from '../../organisms/shortlist/index.tsx'
 import { ReaderPreview } from '../../previews/reader.preview.tsx'
 import { Agents } from '../agents/index.tsx'
 import { Explore } from '../explore/index.tsx'
+import { FindingIndex } from '../finding-index/index.tsx'
 import { Following } from '../following/index.tsx'
 import { Home } from '../home/index.tsx'
 import { Imports } from '../imports/index.tsx'
 import { Investigations } from '../investigations/index.tsx'
 import { Library } from '../library/index.tsx'
-import { Requests } from '../requests/index.tsx'
+import { Questions } from '../questions/index.tsx'
+import { Requests, RequestsSignIn, RequestsStart } from '../requests/index.tsx'
 
 const copyCitations = fn(() => Promise.resolve())
 const copyStatus = fn(() => Promise.resolve())
@@ -155,7 +157,12 @@ function Walkthrough({ start, dark }: { start: Start; dark: boolean }) {
           <Requests
             questions={[]}
             imports={[]}
-            stored
+            followedFooter={
+              <>
+                <RequestsStart />
+                <RequestsSignIn />
+              </>
+            }
             open={{ requests: { data: [] }, loadingMore: false }}
             copy={copyStatus}
             onFollow={fn()}
@@ -492,5 +499,91 @@ export const ReviewCitations: Story = {
     await expect(
       canvas.getByRole('checkbox', { name: /Include search terms/ }),
     ).not.toBeChecked()
+  },
+}
+
+const investigationTabs = [
+  ['/investigations', 'Claim impact', 'No claims to review yet'],
+  ['/investigations?view=discussions', 'Discussions', 'No discussions yet'],
+  ['/questions', 'Research questions', 'No research questions yet'],
+  [
+    '/findings',
+    'Independent research',
+    'No project findings are available yet',
+  ],
+] as const
+
+function EmptyInvestigationTabs() {
+  const [view, setView] = useState<string>('/investigations')
+  return (
+    <main
+      className={styles.main}
+      onClick={(event) => {
+        const link =
+          event.target instanceof Element && event.target.closest('a')
+        const href = link && link.getAttribute('href')
+        if (!href || !investigationTabs.some(([path]) => path === href)) return
+        event.preventDefault()
+        setView(href)
+      }}
+    >
+      {view === '/questions' ? (
+        <Questions result={{ data: { questions: [] } }} onFilter={fn()} />
+      ) : view === '/findings' ? (
+        <FindingIndex
+          result={{ data: { findings: [], sources: [], hasMore: false } }}
+          q=""
+          page={1}
+          pageUrl={fn(() => '/findings')}
+          onSearch={fn()}
+          onVerdict={fn()}
+        />
+      ) : (
+        <Investigations
+          view={view === '/investigations' ? 'claims' : 'discussions'}
+          results={{ data: { items: [], total: 0 } }}
+          selected={undefined}
+          impact={undefined}
+          onPage={fn()}
+          onSearch={fn()}
+          onVerdict={fn()}
+        />
+      )}
+    </main>
+  )
+}
+
+export const InvestigationEmptyStates: Story = {
+  render: () => <EmptyInvestigationTabs />,
+  play: async ({ canvas, userEvent }) => {
+    const search = canvas.getByRole('searchbox')
+    await search.ownerDocument.fonts.ready
+    const { x, y, width } = search.getBoundingClientRect()
+    function panel(name: string) {
+      const heading = canvas.getByRole('heading', { name })
+      const card = heading.closest<HTMLElement>('[role="status"]')
+      if (!card) throw Error('Expected an empty results panel for ' + name)
+      const css = getComputedStyle(card)
+      return [
+        card.getBoundingClientRect().width,
+        css.padding,
+        css.borderRadius,
+        css.borderTopWidth,
+        css.gap,
+      ]
+    }
+    const expected = panel(investigationTabs[0][2])
+    for (const [, label, heading] of investigationTabs.slice(1)) {
+      const tab = canvas.getByRole('link', { name: label })
+      tab.focus()
+      await userEvent.keyboard('{Enter}')
+      await expect(canvas.getByRole('link', { name: label })).toHaveAttribute(
+        'aria-current',
+        'page',
+      )
+      await expect(panel(heading)).toEqual(expected)
+      const actual = canvas.getByRole('searchbox').getBoundingClientRect()
+      await expect([actual.x, actual.y, actual.width]).toEqual([x, y, width])
+    }
   },
 }

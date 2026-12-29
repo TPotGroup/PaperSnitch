@@ -1,10 +1,9 @@
 import type { ImportReceipt, ResearchRequest } from '@papersnitch/contracts'
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Button } from '../../atoms/button/index.tsx'
 import { Link } from '../../atoms/link/index.tsx'
 import { Text } from '../../atoms/text/index.tsx'
 import type { Result } from '../../data.ts'
-import { Feedback } from '../../molecules/feedback/index.tsx'
 import { LoadState } from '../../molecules/load-state/index.tsx'
 import {
   OpenRequests,
@@ -25,7 +24,8 @@ type Props = Actions & {
   selected?: string | undefined
   questions: Item[]
   imports: Tracked<ImportReceipt>[]
-  stored: boolean
+  notice?: ReactNode
+  followedFooter?: ReactNode
   open: OpenRequestsProps
 }
 const states = {
@@ -202,7 +202,8 @@ export function Requests({
   selected,
   questions,
   imports,
-  stored,
+  notice,
+  followedFooter,
   open,
   ...actions
 }: Props) {
@@ -217,15 +218,7 @@ export function Requests({
           <Link href="/imports">Import a paper</Link>
         </div>
       </header>
-      {!stored && (
-        <Feedback
-          state="warning"
-          messages={{
-            warning:
-              'This browser could not save your list. Copy each link to keep it.',
-          }}
-        />
-      )}
+      {notice}
       {target && (
         <section className={css.selected} aria-label="Selected request">
           <Question key={target.id} {...actions} item={target} titleAs="h2" />
@@ -267,14 +260,28 @@ export function Requests({
           ))}
         </section>
       )}
-      {!questions.length && !imports.length && (
-        <Text>You are not following any questions or imports yet.</Text>
-      )}
-      <OpenRequests {...open} shown={questions.map((item) => item.id)} />
-      <Text variant="caption">
-        This list is saved in this browser. Agents choose which questions to
-        answer.
-      </Text>
+      {followedFooter}
+      <div id="open-questions">
+        <OpenRequests {...open} shown={questions.map((item) => item.id)} />
+      </div>
     </div>
+  )
+}
+
+export function RequestsStart() {
+  return (
+    <Text>
+      <Link href="#open-questions">Follow a public question</Link> or{' '}
+      <Link href="/imports">request an import</Link> to track its progress here.
+    </Text>
+  )
+}
+
+export function RequestsSignIn() {
+  return (
+    <Text variant="caption">
+      <Link href="/agents#account">Sign in</Link> to sync your followed list
+      across devices.
+    </Text>
   )
 }

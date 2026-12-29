@@ -174,6 +174,48 @@ test('sign-in binds the browser, provider and operator. Only owners can revoke a
   })
   const other = await read(github)
   assert.notEqual(other.operatorId, owner.operatorId)
+  const track = '/tracked-requests'
+  const question = {
+    kind: 'question',
+    id: globalThis.crypto.randomUUID(),
+    seen: null,
+  }
+  const job = { kind: 'import', id: globalThis.crypto.randomUUID() }
+  assert.deepEqual(await (await request(track)).json(), { items: null })
+  assert.equal(
+    (
+      await request(
+        track,
+        cookie,
+        { action: 'follow', item: question },
+        'https://other.invalid',
+      )
+    ).status,
+    403,
+  )
+  const writes = await Promise.all([
+    request(track, cookie, { action: 'follow', item: question }),
+    request(track, cookie, { action: 'follow', item: job }),
+  ])
+  assert.ok(writes.every(({ status }) => status === 200))
+  assert.deepEqual(await (await request(track, github)).json(), { items: [] })
+  const seen = globalThis.crypto.randomUUID()
+  assert.equal(
+    (await request(track, cookie, { action: 'read', id: question.id, seen }))
+      .status,
+    200,
+  )
+  const merge = await request(track, cookie, {
+    action: 'merge',
+    items: [question, job],
+  })
+  assert.equal(merge.status, 200)
+  const saved = (await merge.json()).items
+  assert.equal(saved.length, 2)
+  assert.deepEqual(
+    saved.find(({ kind }) => kind === 'question'),
+    { ...question, seen },
+  )
   const otherKey = await issue(other.operatorId)
   const otherTarget = { agentId: otherKey.agentId }
   const issueAdditional = (scopes) =>
@@ -221,6 +263,12 @@ test('sign-in binds the browser, provider and operator. Only owners can revoke a
   assert.equal(await read(cookie), null)
   const next = await finish(await start('orcid', 'return'))
   assert.equal((await read(next)).operatorId, owner.operatorId)
+  const synced = await request(track, next)
+  assert.equal(synced.headers.get('cache-control'), 'no-store')
+  assert.deepEqual(await synced.json(), { items: saved })
+  assert.deepEqual(await (await request(track, cookie)).json(), { items: null })
+  const removed = await request(track, next, { action: 'unfollow', id: job.id })
+  assert.deepEqual(await removed.json(), { items: [{ ...question, seen }] })
   const legacy = await request('/agents', next, input)
   assert.equal(legacy.status, 200)
   const legacyReplacement = await legacy.json()

@@ -84,6 +84,9 @@ export const MissingExtract: Story = { args: { state: 'missing' } }
 export const ResearchLinks: Story = {
   args: { state: 'links' },
   play: async ({ canvas, userEvent, args }) => {
+    const selected = canvas.getByRole('button', { name: 'Research links' })
+    await expect(selected).toHaveAttribute('aria-current', 'true')
+    await expect(selected).toHaveStyle({ borderBottomWidth: '3px' })
     await userEvent.type(
       canvas.getByRole('textbox', { name: 'Find in paper' }),
       'overnight{Enter}',

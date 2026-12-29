@@ -15,6 +15,7 @@ import {
   type PaperRequestsProps,
 } from '../../organisms/paper-requests/index.tsx'
 import { PaperShelf } from '../../organisms/paper-shelf/index.tsx'
+import tabs from '../../tab-strip.module.css'
 import css from './paper.module.css'
 import { Research, type ResearchProps } from './research.tsx'
 
@@ -223,7 +224,7 @@ export function PaperView({
         className={css.research}
         aria-label="Research"
       >
-        <nav className={css.tabs} aria-label="Paper research views">
+        <nav className={tabs.strip} aria-label="Paper research views">
           <Button
             variant="quiet"
             aria-current={

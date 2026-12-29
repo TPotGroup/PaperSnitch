@@ -39,8 +39,13 @@ export const Open: Story = {
         ask.questionId +
         '#questions',
     )
-    await userEvent.selectOptions(canvas.getByRole('combobox'), 'resolved')
-    await userEvent.type(canvas.getByRole('searchbox'), 'retention')
+    const search = canvas.getByRole('searchbox')
+    const status = canvas.getByRole('combobox')
+    await expect(search.getBoundingClientRect().bottom).toBeLessThan(
+      status.getBoundingClientRect().top,
+    )
+    await userEvent.selectOptions(status, 'resolved')
+    await userEvent.type(search, 'retention')
     await userEvent.click(canvas.getByRole('button', { name: 'Search' }))
     await expect(args.onFilter).toHaveBeenCalledWith('retention', 'resolved')
   },

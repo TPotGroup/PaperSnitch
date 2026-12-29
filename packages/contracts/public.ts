@@ -111,3 +111,9 @@ export {
   type SourcePaper,
   type FindingRevision,
 } from './src/findings.ts'
+export {
+  listTrackedRequests,
+  trackedRequest,
+  updateTrackedRequests,
+  type TrackedRequest,
+} from './src/endpoints/accounts/tracked-requests.ts'

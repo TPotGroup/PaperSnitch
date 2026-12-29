@@ -31,6 +31,14 @@ Choose the relevant checks for the task.
 
 For a hard-to-read error, combine the error reference with ui-design readability if available. Report the observed state, blocked action and smallest useful change. Separate unverified scenarios. Use testing-judgment before adding tests.
 
+## Compare sibling views
+
+When a task moves between tabs or sibling pages, review them together on the same build, viewport, theme and text size. Start with the reference view the user named. Render each sibling with the same kind of data. Compare populated results, no data, no filter matches, loading and failure where those states exist. Inspect the state itself as well as the controls above it.
+
+Switch views with the real links or controls. Compare the search field position and width, then the result container, heading level, padding, border, and placement of the next action. Record any intended difference and why the task needs it. Use a shared component for matching states when one exists. A check of search alignment alone does not cover the result state.
+
+For a repeated inconsistency, make the comparison repeatable. Run the same check against the original build to confirm that it detects the reported mismatch. Rerun it after the fix, including the closest related state and a narrow width. Record which comparison failed and which passed so another reviewer can reproduce the result.
+
 ## Layout shift
 
 Check every field and state change for unexpected movement. Compare the positions and sizes of the field, its message, the next control and nearby content before, during and after the change. Include shifts immediately after input, even if a performance score ignores them.

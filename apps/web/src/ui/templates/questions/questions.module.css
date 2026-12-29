@@ -1,22 +1,17 @@
-.page,
 .page article {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--space-4);
   overflow-wrap: anywhere;
 }
-.page {
-  max-width: 76rem;
-}
 .page > :not(header) {
   max-width: 52rem;
   width: 100%;
 }
-.page form {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
+.filters {
+  display: flex;
   gap: var(--space-3);
-  align-items: end;
+  flex-wrap: wrap;
 }
 .page article {
   gap: var(--space-2);
@@ -28,9 +23,4 @@
   gap: var(--space-2) var(--space-4);
   flex-wrap: wrap;
   font: 600 var(--label-size)/1.45 var(--sans);
-}
-@media (max-width: 40rem) {
-  .page form {
-    grid-template-columns: minmax(0, 1fr);
-  }
 }

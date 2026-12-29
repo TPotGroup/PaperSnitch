@@ -11,6 +11,11 @@ type Story = StoryObj<typeof meta>
 
 export const Sections: Story = {
   play: async ({ canvas }) => {
+    await expect(
+      canvas.getByRole('link', {
+        name: /Image problems in a liver cancer paper/,
+      }),
+    ).toHaveAttribute('href', 'https://doi.org/10.1038/s41467-026-76482-8')
     await expect(canvas.getByRole('heading', { name: 'Explore' })).toBeVisible()
     await expect(
       canvas.getByRole('link', { name: 'Nutrition' }),
