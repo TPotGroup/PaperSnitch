@@ -150,7 +150,6 @@ export function PaperShelf({
                 'Enter a term'
               )
             ) : (
-              'Press Enter to find the next match.'
             )}
           </Text>
           {active && result.matches.length > 1 && (

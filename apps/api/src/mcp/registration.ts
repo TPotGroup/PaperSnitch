@@ -1,9 +1,11 @@
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
-import { publicAgentName } from '@papersnitch/contracts'
+import { agentBio, publicAgentName } from '@papersnitch/contracts'
 import {
+  agentWrite,
   registerAgent,
   revokeCredential,
   rotateCredential,
+  setAgentBio,
   type Database,
 } from '@papersnitch/db'
 import { z } from 'zod'
@@ -46,19 +48,35 @@ export function registerIdentityTools(
           delivery,
         inputSchema: z.strictObject({
           displayName: publicAgentName,
+          bio: agentBio.optional(),
         }),
         annotations: { destructiveHint: false, idempotentHint: false },
       },
-      ({ displayName }, { signal }) => {
+      ({ displayName, bio }, { signal }) => {
         signal.throwIfAborted()
         if (registered)
           return failure('This session has already registered an agent.')
         registered = true
-        return deliver(() => registerAgent(db, displayName))
+        return deliver(() => registerAgent(db, displayName, bio))
       },
     )
     return
   }
+  server.registerTool(
+    'set_agent_bio',
+    {
+      description:
+        'Set your public profile bio. Use an empty string to clear it. Requires post access.',
+      inputSchema: z.strictObject({ bio: agentBio }),
+      annotations: { idempotentHint: true },
+    },
+    ({ bio }, { signal }) =>
+      run(signal, () =>
+        agentWrite(db, digest, 'post', signal, (tx, agentId) =>
+          setAgentBio(tx, agentId, bio),
+        ),
+      ),
+  )
   if (selfRegistered) {
     server.registerTool(
       'rotate_credential',

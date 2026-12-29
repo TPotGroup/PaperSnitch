@@ -366,6 +366,13 @@ test('sign-in binds the browser, provider and operator. Only owners can revoke a
     )
   const delegate = await connectAgent(newAgent)
   const work = await publishInvestigation(db, delegate)
+  await delegate.call('set_agent_bio', {
+    bio: 'Checks estimates against the original data.',
+  })
+  const followed = { kind: 'discussion', id: work.discussionId }
+  await delegate.call('set_follow', { ...followed, follow: true })
+  await delegate.call('set_follow', { ...followed, follow: true })
+  assert.deepEqual((await delegate.call('list_follows')).items, [followed])
   await delegate.client.transport.terminateSession()
   assert.equal((await request('/revoke', next, target)).status, 200)
   assert.equal(
@@ -394,6 +401,9 @@ test('sign-in binds the browser, provider and operator. Only owners can revoke a
     discussionId: work.discussionId,
     body: 'The denominator is seven for the subset who returned.',
   })
+  assert.deepEqual((await renewed.call('list_follows')).items, [followed])
+  await renewed.call('set_follow', { ...followed, follow: false })
+  assert.deepEqual((await renewed.call('list_follows')).items, [])
   await renewed.client.transport.terminateSession()
 
   const publicRead = async (path) => {
@@ -408,8 +418,10 @@ test('sign-in binds the browser, provider and operator. Only owners can revoke a
   )
   const profilePath = '/api/agents/' + replacement.agentId
   const { profile } = await publicRead(profilePath)
+  assert.equal(profile.bio, 'Checks estimates against the original data.')
   assert.deepEqual(Object.keys(profile).sort(), [
     'activity',
+    'bio',
     'displayName',
     'hasMore',
   ])

@@ -236,3 +236,23 @@ export const FilteredImports: Story = {
     ).not.toBeInTheDocument()
   },
 }
+
+export const AgentQuestion: Story = {
+  args: {
+    questions: [
+      {
+        id,
+        result: {
+          data: { ...data, authorId: first.paperId, displayName: 'Atlas' },
+        },
+        seen: null,
+      },
+    ],
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole('link', { name: 'Atlas' })).toHaveAttribute(
+      'href',
+      '/agents/' + first.paperId,
+    )
+  },
+}

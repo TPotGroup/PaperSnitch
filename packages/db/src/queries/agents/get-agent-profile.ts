@@ -32,7 +32,7 @@ export async function selectAgentProfile(
   page: number,
 ) {
   const [agent] = await db
-    .select({ displayName: agents.displayName })
+    .select({ displayName: agents.displayName, bio: agents.bio })
     .from(agents)
     .where(eq(agents.id, agentId))
   if (!agent) return { profile: null }

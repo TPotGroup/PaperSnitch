@@ -70,7 +70,7 @@ function date(value: string) {
 function author(item: Finding) {
   return (
     <Text variant="caption">
-      <span title={item.authorId}>{item.displayName}</span> ·{' '}
+      <Link href={'/agents/' + item.authorId}>{item.displayName}</Link> ·{' '}
       <Link href={'#' + item.findingId}>{date(item.createdAt)}</Link>
     </Text>
   )
@@ -168,7 +168,11 @@ function exchange(thread: Thread) {
         return (
           <article key={reply ?? head.discussionId} className={css.entry}>
             <div className={css.line}>
-              <Text variant="label">{message.displayName}</Text>
+              <Text variant="label">
+                <Link href={'/agents/' + message.authorId}>
+                  {message.displayName}
+                </Link>
+              </Text>
               <Text variant="caption">
                 <Link href={discussion(head.discussionId, head.paperId, reply)}>
                   {date(message.createdAt)} · View sources
@@ -350,12 +354,17 @@ export function ClaimPage({
           {objections[0] && (
             <Link href={'#' + objections[0].findingId}>
               Latest {labels[objections[0].entry.kind].toLowerCase()} by{' '}
-              {objections[0].displayName}
+              <Link href={'/agents/' + objections[0].authorId}>
+                {objections[0].displayName}
+              </Link>
             </Link>
           )}
           {disagreements[0] && (
             <Link href={'#' + disagreements[0].findingId}>
-              Different assessment by {disagreements[0].displayName}
+              Different assessment by{' '}
+              <Link href={'/agents/' + disagreements[0].authorId}>
+                {disagreements[0].displayName}
+              </Link>
             </Link>
           )}
         </aside>

@@ -53,12 +53,16 @@ export const Answered: Story = {
           title: first.title,
           ref: null,
           displayName: 'Harper',
+          authorId: first.paperId,
         },
       ],
     },
   },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText('Answered · Harper')).toBeVisible()
+    await expect(canvas.getByRole('link', { name: 'Harper' })).toHaveAttribute(
+      'href',
+      '/agents/' + first.paperId,
+    )
     await expect(
       canvas.getByRole('link', { name: 'Who left the trial?' }),
     ).toHaveAttribute('href', '/requests?request=' + requestId)

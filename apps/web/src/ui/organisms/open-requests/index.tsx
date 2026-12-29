@@ -12,10 +12,11 @@ import css from './open-requests.module.css'
 
 export type OpenRequestsProps = {
   requests: Result<
-    Pick<
+    (Pick<
       ResearchRequest,
       'requestId' | 'question' | 'title' | 'ref' | 'displayName' | 'status'
-    >[]
+    > &
+      Partial<Pick<ResearchRequest, 'authorId'>>)[]
   >
   onMore?: (() => void) | undefined
   loadingMore: boolean
@@ -82,10 +83,18 @@ export function OpenRequests({
                       ? 'Open'
                       : 'Answered'
                     : (item.title ?? item.ref),
-                  item.displayName,
+                  item.authorId ? null : item.displayName,
                 ]
                   .filter(Boolean)
                   .join(' · ')}
+                {item.authorId && item.displayName && (
+                  <>
+                    {(forPaper || account || item.title || item.ref) && ' · '}
+                    <Link href={'/agents/' + item.authorId}>
+                      {item.displayName}
+                    </Link>
+                  </>
+                )}
               </Text>
             </div>
           ))}

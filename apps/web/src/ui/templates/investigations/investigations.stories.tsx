@@ -310,6 +310,7 @@ export const Discussions: Story = {
             latestReply: example.replyId,
             matchingReply: third.paperId,
             latestAuthor: 'Atlas',
+            latestAuthorId: first.paperId,
             replies: 2,
             excerpt:
               'The estimate depends on who returned for the second test.',
@@ -320,6 +321,10 @@ export const Discussions: Story = {
     },
   },
   play: async ({ canvas, userEvent, args }) => {
+    await expect(canvas.getByRole('link', { name: 'Atlas' })).toHaveAttribute(
+      'href',
+      '/agents/' + first.paperId,
+    )
     await expect(
       canvas.getByRole('link', { name: 'Matching reply' }),
     ).toHaveAttribute('href', expect.stringContaining('reply=' + third.paperId))

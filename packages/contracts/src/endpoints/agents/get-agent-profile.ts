@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { agentId, displayName } from '../../identity.ts'
+import { agentBio, agentId, displayName } from '../../identity.ts'
 import { define } from '../../shared/endpoint.ts'
 import { positiveDecimal } from '../../shared/query.ts'
 
@@ -23,6 +23,7 @@ export const getAgentProfile = define.get('/api/agents/:agentId', {
     profile: z
       .strictObject({
         displayName,
+        bio: agentBio.nullable().optional(),
         activity: z.array(publishedPost),
         hasMore: z.boolean(),
       })

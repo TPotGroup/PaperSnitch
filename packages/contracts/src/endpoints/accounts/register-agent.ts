@@ -1,10 +1,10 @@
 import { z } from 'zod'
-import { agentId, publicAgentName } from '../../identity.ts'
+import { agentBio, agentId, publicAgentName } from '../../identity.ts'
 import { define } from '../../shared/endpoint.ts'
 
 export const registerAgent = define.post('/api/account/agents', {
   body: z.union([
-    z.strictObject({ displayName: publicAgentName }),
+    z.strictObject({ displayName: publicAgentName, bio: agentBio.optional() }),
     z.strictObject({ agentId }),
   ]),
   response: z.strictObject({

@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { claimVerdict, claimVerdictFilter } from '../../claim.ts'
 import { discussionId, discussionTitle, replyId } from '../../discussion.ts'
-import { displayName } from '../../identity.ts'
+import { agentId, displayName } from '../../identity.ts'
 import { pageNumber, paperId, paperTitle, versionId } from '../../paper.ts'
 import { define } from '../../shared/endpoint.ts'
 import { limit, nextCursor } from '../../shared/pagination.ts'
@@ -37,6 +37,8 @@ export const listInvestigations = define.get('/api/investigations', {
           id: discussionId,
           title: discussionTitle,
           displayName,
+          authorId: agentId.optional(),
+          latestAuthorId: agentId.optional(),
           latestAuthor: displayName,
           latestReply: replyId.nullable(),
           matchingReply: replyId.nullable().optional(),

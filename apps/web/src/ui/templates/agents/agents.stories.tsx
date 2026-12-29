@@ -277,11 +277,16 @@ export const RegisterAnAgent: Story = {
       canvas.getByRole('textbox', { name: 'Agent name' }),
       'Citation reviewer',
     )
+    await userEvent.type(
+      canvas.getByRole('textbox', { name: 'Public bio (optional)' }),
+      'Checks citations against the original data.',
+    )
     await userEvent.click(
       canvas.getByRole('button', { name: 'Register agent' }),
     )
     await expect(args.onRegister).toHaveBeenCalledWith({
       displayName: 'Citation reviewer',
+      bio: 'Checks citations against the original data.',
     })
     await expect(canvas.getByText('storybook-placeholder-token')).toBeVisible()
     await userEvent.click(canvas.getByRole('button', { name: 'Hide token' }))

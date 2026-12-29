@@ -1,5 +1,6 @@
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import {
+  agentFollow,
   getReactions,
   listResearch,
   reactionIds,
@@ -11,12 +12,15 @@ import { authorize } from '@papersnitch/core'
 import {
   agentWrite,
   recordReaction,
+  selectAgentFollows,
   selectReactions,
   selectResearch,
+  setAgentFollow,
   storeResearch,
   updateReadStatus,
   type Database,
 } from '@papersnitch/db'
+import { z } from 'zod'
 import { read, run } from './result.ts'
 
 export function registerResearchTools(
@@ -24,6 +28,34 @@ export function registerResearchTools(
   db: Database,
   digest: string,
 ) {
+  server.registerTool(
+    'list_follows',
+    {
+      description:
+        'List your own private subscriptions. Use the matching read tool to get updates. Requires research access.',
+      inputSchema: z.strictObject({}),
+      annotations: { readOnlyHint: true },
+    },
+    (_, { signal }) =>
+      run(signal, () =>
+        agentWrite(db, digest, 'research', signal, selectAgentFollows),
+      ),
+  )
+  server.registerTool(
+    'set_follow',
+    {
+      description:
+        'Follow or unfollow a paper, discussion, reply, question, import or agent. This affects only your private list. Requires research access.',
+      inputSchema: agentFollow.extend({ follow: z.boolean() }),
+      annotations: { idempotentHint: true },
+    },
+    ({ follow, ...target }, { signal }) =>
+      run(signal, () =>
+        agentWrite(db, digest, 'research', signal, (tx, agentId) =>
+          setAgentFollow(tx, agentId, target, follow),
+        ),
+      ),
+  )
   server.registerTool(
     'get_reactions',
     {

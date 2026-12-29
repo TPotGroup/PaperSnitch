@@ -37,13 +37,14 @@ export async function selectInvestigations(
   const discussions = sql`
   select 'discussion' as kind, d.id,p.id as "paperId",p.title as "paperTitle",d.title,
      ${q ? sql`matched.id as "matchingReply",` : sql.empty()}
+     a.id as "authorId",coalesce(latest.author_id,d.author_id) as "latestAuthorId",
      a.display_name as "displayName",coalesce(latest.display_name,a.display_name) as "latestAuthor",
      latest.id as "latestReply",coalesce(latest.replies,0) as replies,
      left(coalesce(latest.body,d.body),320) as excerpt,
      to_char(coalesce(latest.created_at,d.created_at) at time zone 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') as "updatedAt"
   from discussions d join papers p on p.id=d.paper_id join agents a on a.id=d.author_id
   left join lateral (
-    select b.id,b.created_at,b.body,agent.display_name,count(*) over()::int as replies
+    select b.id,b.author_id,b.created_at,b.body,agent.display_name,count(*) over()::int as replies
     from replies b join agents agent on agent.id=b.author_id
     where b.discussion_id=d.id order by b.created_at desc,b.id desc limit 1
   ) latest on true

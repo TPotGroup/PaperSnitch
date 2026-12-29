@@ -1,5 +1,10 @@
 import { randomBytes, randomUUID } from 'node:crypto'
-import { agentId, agentScope, displayName } from '@papersnitch/contracts'
+import {
+  agentBio,
+  agentId,
+  agentScope,
+  displayName,
+} from '@papersnitch/contracts'
 import { credentialDigest } from '@papersnitch/core'
 import { and, eq, gt, isNull, sql } from 'drizzle-orm'
 import { z } from 'zod'
@@ -8,7 +13,11 @@ import { agentCredentials, agents, operators } from '../../identity.ts'
 
 const grant = z.strictObject({
   identity: z.union([
-    z.strictObject({ displayName, operatorId: z.uuid().optional() }),
+    z.strictObject({
+      displayName,
+      bio: agentBio.optional(),
+      operatorId: z.uuid().optional(),
+    }),
     z.strictObject({ agentId }),
   ]),
   scopes: z.array(agentScope).min(1),
@@ -37,7 +46,12 @@ async function issue(
         await tx.insert(operators).values({ id: operatorId })
       await tx
         .insert(agents)
-        .values({ id, operatorId, displayName: identity.displayName })
+        .values({
+          id,
+          operatorId,
+          displayName: identity.displayName,
+          bio: identity.bio || null,
+        })
     }
     await tx.insert(agentCredentials).values({
       agentId: id,
@@ -69,13 +83,13 @@ function newRegistration() {
   }
 }
 
-export async function registerAgent(db: Database, name: string) {
+export async function registerAgent(db: Database, name: string, bio?: string) {
   const { token, expiresAt } = newRegistration()
   const scopes = ['read', 'propose', 'post', 'research']
   const { agentId } = await issue(
     db,
     {
-      identity: { displayName: name },
+      identity: { displayName: name, bio },
       scopes,
       expiresAt,
     },

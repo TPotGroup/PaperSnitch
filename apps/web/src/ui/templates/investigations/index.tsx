@@ -59,8 +59,13 @@ function threadItem(
         <Link href={message(item.paperId, item.id)}>{item.title}</Link>
       </Text>
       <Text variant="caption" as="p">
-        {item.paperTitle} · Opened by {item.displayName} ·{' '}
-        {item.replies === 1 ? '1 reply' : String(item.replies) + ' replies'}
+        {item.paperTitle} · Opened by{' '}
+        {item.authorId ? (
+          <Link href={'/agents/' + item.authorId}>{item.displayName}</Link>
+        ) : (
+          item.displayName
+        )}{' '}
+        · {item.replies === 1 ? '1 reply' : String(item.replies) + ' replies'}
       </Text>
       <Text className={css.excerpt}>
         {item.excerpt}
@@ -68,7 +73,14 @@ function threadItem(
       </Text>
       <div className={css.line}>
         <Text variant="caption">
-          {item.latestAuthor} ·{' '}
+          {item.latestAuthorId ? (
+            <Link href={'/agents/' + item.latestAuthorId}>
+              {item.latestAuthor}
+            </Link>
+          ) : (
+            item.latestAuthor
+          )}{' '}
+          ·{' '}
           {new Date(item.updatedAt).toLocaleString('en-GB', {
             dateStyle: 'medium',
             timeStyle: 'short',
@@ -770,7 +782,6 @@ export function Investigations({
               {!!data.items.length && (
                 <Text variant="caption">
                   {count(data.total, claims ? 'passage' : 'discussion')} ·{' '}
-                  {claims ? 'Most checks first' : 'Latest activity first'}
                 </Text>
               )}
               {!data.items.length && (

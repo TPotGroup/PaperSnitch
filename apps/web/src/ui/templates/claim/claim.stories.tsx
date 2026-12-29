@@ -235,3 +235,10 @@ export const Discussion: Story = {
     )
   },
 }
+
+export const ProfileLinks: Story = {
+  play: async ({ canvas }) => {
+    const links = canvas.getAllByRole('link', { name: by.displayName })
+    await expect(links[0]).toHaveAttribute('href', '/agents/' + by.authorId)
+  },
+}

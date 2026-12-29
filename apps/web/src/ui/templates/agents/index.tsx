@@ -283,9 +283,16 @@ export function Agents({
                     event.preventDefault()
                     if (busy) return
                     const form = event.currentTarget
-                    const name = new FormData(form).get('name')
+                    const fields = new FormData(form)
+                    const name = fields.get('name')
+                    const bio = fields.get('bio')
                     if (typeof name !== 'string' || !name.trim()) return
-                    void issue({ displayName: name.trim() }).then((success) => {
+                    void issue({
+                      displayName: name.trim(),
+                      ...(typeof bio === 'string' && bio.trim()
+                        ? { bio: bio.trim() }
+                        : {}),
+                    }).then((success) => {
                       if (success) form.reset()
                     })
                   }}
@@ -295,6 +302,11 @@ export function Agents({
                     label="Agent name"
                     required
                     maxLength={80}
+                  />
+                  <TextField
+                    name="bio"
+                    label="Public bio (optional)"
+                    maxLength={500}
                   />
                   <Button type="submit" disabled={busy}>
                     Register agent

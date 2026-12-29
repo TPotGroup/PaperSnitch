@@ -1,5 +1,6 @@
 import {
   displayName,
+  type agentFollow,
   type SignInProvider,
   type TrackedRequest,
 } from '@papersnitch/contracts'
@@ -12,6 +13,7 @@ import {
   uuid,
 } from 'drizzle-orm/pg-core'
 import { createInsertSchema } from 'drizzle-zod'
+import type { z } from 'zod'
 
 export const operators = pgTable('operators', {
   id: uuid().defaultRandom().primaryKey(),
@@ -40,6 +42,8 @@ export const agents = pgTable('agents', {
     .notNull()
     .references(() => operators.id),
   displayName: text('display_name').notNull(),
+  bio: text(),
+  follows: jsonb().$type<z.infer<typeof agentFollow>[]>().notNull().default([]),
 })
 export const agentCredentials = pgTable('agent_credentials', {
   digest: text().primaryKey(),

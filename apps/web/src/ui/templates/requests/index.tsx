@@ -106,6 +106,7 @@ function Question({
     discussionId,
     latestReplyId,
     displayName,
+    authorId,
     replyCount,
     ref,
   } = result.data
@@ -135,7 +136,16 @@ function Question({
       <div className={css.row}>
         <Text variant="label">{discussionId ? 'Answered' : 'Open'}</Text>
         {unread && <Text variant="highlight">New reply</Text>}
-        {displayName && <Text variant="caption">Asked by {displayName}</Text>}
+        {displayName && (
+          <Text variant="caption">
+            Asked by{' '}
+            {authorId ? (
+              <Link href={'/agents/' + authorId}>{displayName}</Link>
+            ) : (
+              displayName
+            )}
+          </Text>
+        )}
       </div>
       {source && (
         <Link href={source}>

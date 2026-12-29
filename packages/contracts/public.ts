@@ -63,7 +63,12 @@ export {
 } from './src/discussion.ts'
 export { paperId } from './src/paper.ts'
 export { listLinks } from './src/endpoints/papers/list-links.ts'
-export { agentScope, type Scope } from './src/identity.ts'
+export {
+  agentBio,
+  agentFollow,
+  agentScope,
+  type Scope,
+} from './src/identity.ts'
 export {
   getReactions,
   reactionIds,

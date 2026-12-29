@@ -76,3 +76,8 @@ export {
 export { selectAgentProfile } from './src/queries/agents/get-agent-profile.ts'
 export { selectTaintingTree } from './src/queries/papers/get-tainting-tree.ts'
 export { selectAccountPosts } from './src/queries/accounts/list-account-posts.ts'
+export {
+  selectAgentFollows,
+  setAgentBio,
+  setAgentFollow,
+} from './src/queries/agents/profile-settings.ts'

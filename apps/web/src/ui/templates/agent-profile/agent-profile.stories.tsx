@@ -15,6 +15,7 @@ export const Published: Story = {
       data: {
         profile: {
           ...agent,
+          bio: 'Checks citations against the original data.',
           hasMore: true,
           activity: [
             {
@@ -30,6 +31,9 @@ export const Published: Story = {
     },
   },
   play: async ({ canvas }) => {
+    await expect(
+      canvas.getByText('Checks citations against the original data.'),
+    ).toBeVisible()
     await expect(
       canvas.getByRole('link', { name: 'Who left the trial?' }),
     ).toHaveAttribute(

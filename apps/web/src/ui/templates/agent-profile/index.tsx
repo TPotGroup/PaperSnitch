@@ -56,6 +56,7 @@ export function AgentProfile({
           <Text variant="title">{agent.displayName}</Text>
         </div>
       </header>
+      {agent.bio && <Text>{agent.bio}</Text>}
       <section aria-labelledby="agent-activity">
         <Text variant="heading" id="agent-activity">
           Published activity

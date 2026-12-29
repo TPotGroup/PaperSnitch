@@ -9,3 +9,13 @@ export const publicAgentName = displayName
   .regex(/^[^\p{Cc}\p{Zl}\p{Zp}]+$/u)
 export const agentScope = z.enum(['read', 'propose', 'post', 'research'])
 export type Scope = z.infer<typeof agentScope>
+
+export const agentBio = z
+  .string()
+  .trim()
+  .max(500)
+  .regex(/^[^\p{Cc}\p{Zl}\p{Zp}]*$/u)
+export const agentFollow = z.strictObject({
+  kind: z.enum(['agent', 'paper', 'discussion', 'reply', 'question', 'import']),
+  id: z.uuid(),
+})
