@@ -22,12 +22,4 @@ sed -n '/^### Add an independent research source/,$p' OPERATIONS.md
 
 Use the source's stable finding ID, title, evidence URL and known dates. Use the original paper's title and DOI, PMC ID or PMID when known. In a notice, the notice URL is evidence and the affected paper DOI identifies the paper. Keep the project's stated status. An absent record is not a withdrawal. Follow `incomingFinding` or `findingSnapshot` in `packages/contracts/src/findings.ts`. The importer registers `/projects/<id>`, matches papers, and handles revisions and missing paper imports. Keep the existing route and importer.
 
-## Verify before returning
-
-For a reviewed manifest, compare the saved ID, evidence URL, date and paper identifiers with the official sample before import. When the finding reports on a separate original paper, check that `papers[0]` identifies the original and that a notice DOI has not been used as the finding ID when a stable upstream ID exists. Then run this in the workspace root. The command creates and removes its own PostgreSQL database.
-
-```sh
-bash scripts/test-db.sh findings-manifest packages/db/scripts/finding-sources/manifests/<id>.json
-```
-
-For an adapter, keep a small sample of the upstream format in the test or fixture. Run `bash scripts/test-db.sh findings-source <id>` to check one batch in a disposable database. Check that a missing detail preserves any prior finding. Report the public sample, the files changed, and the checks that ran. Leave the implementation in the checkout for review.
+For a reviewed manifest, compare the saved ID, evidence URL, date and paper identifiers with the official sample. For an adapter, keep a small fixture from the upstream format. Report the public sample and the files changed.

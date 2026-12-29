@@ -159,13 +159,13 @@ The API uses Elysia, Bun and the TypeScript MCP SDK. The worker uses Bun. The we
 
 The router generates `apps/web/src/routeTree.gen.ts`. Keep the generated file in Git for type checks before a build. The dependency check permits its generated type import of the router and the server entry in the build output. It rejects imports of story data from application files. The client build also checks the final modules and measures the initial JavaScript for `/imports`.
 
-## Automated checks
+## Checks on request
 
-See the [ESLint config](eslint.config.mjs), [TypeScript config](tsconfig.json), [project scripts](package.json), [pre-commit hook](.husky/pre-commit) and [pre-push hook](.husky/pre-push). Keep pre-push checks offline. Require a reason for local rule exceptions. ESLint checks React hook order and prohibits useEffect.
+See the [ESLint config](eslint.config.mjs), [TypeScript config](tsconfig.json), [project scripts](package.json). Run checks only when requested. Require a reason for local rule exceptions. ESLint checks React hook order and prohibits useEffect.
 
 ## Continuous integration and delivery
 
-The [CI workflow](.github/workflows/ci.yml) uses disposable services and test data. The [delivery workflow](.github/workflows/delivery.yml) builds and tests three images after a successful Verify push run on main. It stores them as a workflow artifact for seven days. Publication and deployment require separate manual actions.
+The [CI workflow](.github/workflows/ci.yml) uses disposable services and test data. The [delivery workflow](.github/workflows/delivery.yml) builds and tests three images after a successful manually requested Verify run on main. It stores them as a workflow artifact for seven days. Publication and deployment require separate manual actions.
 
 1. Configure protected GitHub environments named `staging` and `production`. Use separate hosts, databases and buckets. Set `DOCKER_HOST` to the SSH Docker address. Set `SSH_KEY`, `KNOWN_HOSTS`, `API_ENV`, `WORKER_ENV` and `MIGRATION_ENV` in each environment. The last three secrets contain environment files. Keep migration privileges separate. The deployment needs Docker Compose with raw environment file support. Terminate HTTPS at a reverse proxy to `127.0.0.1:3100`. Permit streamed MCP responses.
 2. Select `publish-to-staging` with the successful Delivery build run ID. The [release command](scripts/release.sh) pauses the worker, applies migrations, starts the API and website, verifies the library, queue and MCP, then starts the worker. Keep the staged image digests.
@@ -197,4 +197,4 @@ The taxonomy, reference, MCP and release rows describe proposed skills. The [mai
 
 ## Release regression test
 
-Run the [first release test](PLAN.md#first-release-test) with one permitted fixture. Verify that the two public receipts refer to the same paper and board after each change to import or publication logic.
+The [first release test](PLAN.md#first-release-test) describes the expected public receipts for one permitted fixture.

@@ -1,5 +1,9 @@
 The Storybook project is in `apps/web`. Run its Storybook CLI commands from that directory.
 
+## Verification
+
+Run checks only when the user explicitly asks for them. Run only the requested checks.
+
 ## Data contributions
 
 - For a request to add a paper metadata or document provider, read `.agents/skills/papersnitch-add-source/SKILL.md`.

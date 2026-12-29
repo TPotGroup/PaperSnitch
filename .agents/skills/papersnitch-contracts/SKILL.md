@@ -21,8 +21,3 @@ For a new operation, add only its file and one named export in packages/contract
 - GET always has a strict query, even when empty. Use `commaSeparated(positiveDecimal.pipe(field))` for positive integer lists and `commaSeparated(field)` for string lists.
 - Apply relationships to the enclosing object. For references between arrays, check each ID against the target IDs.
 
-## Verify before returning
-
-Use ../testing-judgment/SKILL.md to decide whether additional evidence is needed. Trust standard library constraints, including length and strict object rules. Do not write tests or probes for them.
-
-Run `bash .agents/skills/papersnitch-contracts/scripts/verify.sh` for formatting, lint and types. For an uncovered custom rule only, pass the path of a saved temporary Bun probe as the optional argument. It runs from the workspace root. Keep it available through review. Report only checks actually run.

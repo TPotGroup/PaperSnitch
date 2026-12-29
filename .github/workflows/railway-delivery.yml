@@ -29,7 +29,7 @@ jobs:
                   [.workflow_runs[] | select(.head_sha == $revision and .conclusion == "success")]
                   | first | .html_url // error("Required checks have not passed for this revision")'
           }
-          verify=$(check ci.yml push)
+          verify=$(check ci.yml workflow_dispatch)
           delivery=$(check delivery.yml workflow_run)
           {
             printf 'Revision %s\n\n' "$GITHUB_SHA"

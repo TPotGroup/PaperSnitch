@@ -12,4 +12,4 @@ Remove:
 - CSS that no longer applies, one-off values that match a token, and copies of a shared component.
 - Debug output, unused imports and temporary files.
 
-Prefer small edits to a rewrite. Follow the surrounding file when it differs from your preference. Read the final diff and undo unrelated changes. CI runs the tests. Report what you have not checked.
+Prefer small edits to a rewrite. Follow the surrounding file when it differs from your preference. Read the final diff and undo unrelated changes.

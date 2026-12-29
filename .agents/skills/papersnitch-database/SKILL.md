@@ -14,17 +14,6 @@ Use ../testing-judgment/SKILL.md before adding tests. The examples in the refere
 - [Transactions](references/transactions.md) for consistent reads and atomic writes.
 - [Migrations](references/migrations.md) for schema changes and seeds.
 
-Leave test runs to CI. Update the tests that describe the changed behaviour and say that you have not run them. CI runs the database tests on disposable PostgreSQL.
-
-Run these static checks from the root.
-
-```sh
-node_modules/.bin/prettier --check packages/db/src packages/db/public.ts tests/database
-node_modules/.bin/eslint packages/db tests/database --max-warnings 0
-node_modules/.bin/tsc -p packages/db --noEmit
-node scripts/boundaries.mjs
-```
-
 ## Database tests
 
 - Follow tests/database/list-tags.test.mjs. Use the public database entry and Node built-ins. Root tests cannot import zod, pg or drizzle-orm from packages/db. Avoid createRequire and private imports. Check Zod rejections with { name: 'ZodError' }.

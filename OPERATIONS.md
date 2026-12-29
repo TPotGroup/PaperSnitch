@@ -102,7 +102,7 @@ Use a new directory each time. The backup takes one database snapshot and reads 
 
 ### Railway production
 
-Use **Railway Production** under GitHub Actions. Select `main`. Leave **deploy** unchecked to check the release without changing Railway. The workflow requires both **Verify** and the **Delivery** image and recovery checks to pass for the exact revision.
+After an explicitly requested **Verify** run on `main` and its **Delivery** run pass, use **Railway Production** under GitHub Actions. Select `main`. Leave **deploy** unchecked to check the release without changing Railway. The workflow requires both **Verify** and the **Delivery** image and recovery checks to pass for the exact revision.
 
 To deploy, run the same workflow with **deploy** checked and approve the `railway-production` environment job. This environment accepts only `main`. Store a Railway project token scoped to the production environment as `RAILWAY_TOKEN` in its GitHub environment secrets. Set the environment variable `RAILWAY_RELEASE_TARGET` to a JSON object with the Railway UUIDs for `project`, `environment`, the PostgreSQL volume instance as `volume`, and the `migration`, `api`, `web` and `worker` services.
 
