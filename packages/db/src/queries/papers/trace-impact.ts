@@ -96,6 +96,16 @@ async function citationReviews(
   return currentReviews(rows.map((row) => row.review))
 }
 
+export const dependencyRelations = [
+  'uses',
+  'depends on',
+  'relies on',
+  'repeats',
+  'relies',
+  'calculation',
+  'conclusion',
+]
+
 function classify(link: Analysis): Trace['status'] {
   const relation = link.relation.toLowerCase()
   if (
@@ -116,15 +126,7 @@ function classify(link: Analysis): Trace['status'] {
   )
     return 'contrary'
   if (
-    [
-      'uses',
-      'depends on',
-      'relies on',
-      'repeats',
-      'relies',
-      'calculation',
-      'conclusion',
-    ].includes(relation) &&
+    dependencyRelations.includes(relation) &&
     link.sources.from.status === 'match' &&
     link.sources.to.status === 'match'
   )

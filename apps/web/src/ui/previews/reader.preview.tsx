@@ -32,10 +32,12 @@ export function ReaderPreview({
   state,
   onNavigate,
   start,
+  tainting,
 }: {
   state: keyof typeof starts
   onNavigate?: Navigate
   start?: string | undefined
+  tainting?: Parameters<typeof PaperView>[0]['tainting']
 }) {
   const [location, go] = useState<ReaderLocation>(
     start ? { paperId: start } : starts[state],
@@ -75,6 +77,7 @@ export function ReaderPreview({
     <PaperView
       location={location}
       paper={paper}
+      tainting={tainting}
       tags={tags.filter((t) => paper.tagIds.includes(t.id))}
       titles={Object.fromEntries(papers.map((p) => [p.paperId, p.title]))}
       previewUrl={paper === first ? previewUrl : undefined}

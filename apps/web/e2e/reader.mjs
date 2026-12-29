@@ -13,6 +13,15 @@ export async function openEvidence(
   const text = reader.getByRole('button', { name: 'Show text' })
   const canvas = reader.getByRole('img', { name: 'Results' })
   const thread = page.getByRole('region', { name: title })
+  const tree = page.getByRole('region', { name: 'Tainting tree' })
+  await page.getByRole('link', { name: 'Tainting tree' }).tap()
+  await expect(tree).toBeInViewport()
+  await expect(
+    tree.getByRole('heading', { name: 'Source papers' }),
+  ).toBeVisible()
+  await expect(
+    tree.getByRole('heading', { name: 'Later papers' }),
+  ).toBeVisible()
   await expect(version).toHaveValue(latest)
   await expect(number).toHaveValue('1')
   await expect(canvas).toBeVisible()
@@ -211,7 +220,7 @@ export async function openEvidence(
   const open = reference.getByRole('button', { name: 'Open reference' })
   await open.click()
   await expect(
-    page.getByRole('heading', { name: '10.1234/early' }),
+    page.getByRole('heading', { name: '10.1234/early', level: 1 }),
   ).toBeVisible()
   await page.getByRole('button', { name: 'Cited by' }).click()
   const path = page.getByRole('navigation', { name: 'Paper path' })
@@ -236,9 +245,10 @@ export async function openEvidence(
     .getByRole('button', { name: 'Return to A study of memory' })
     .click()
   await expect(
-    page.getByRole('heading', { name: 'A study of memory' }),
+    page.getByRole('heading', { name: 'A study of memory', level: 1 }),
   ).toBeVisible()
-  await page.getByRole('link', { name: 'Agents', exact: true }).tap()
+  await page.getByRole('link', { name: 'Account', exact: true }).tap()
+  await page.getByRole('link', { name: 'Connect an agent' }).tap()
   await expect(page).toHaveURL(/\/agents$/)
   await expect(page.getByRole('main')).toContainText('/mcp')
   await review(page, 'agents')

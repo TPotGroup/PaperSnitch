@@ -1,5 +1,6 @@
 import type { getAccount, registerAgent } from '@papersnitch/contracts'
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
+import { fromAccount } from '../../../account-navigation.ts'
 import { Button } from '../../atoms/button/index.tsx'
 import { Icon } from '../../atoms/icon/index.tsx'
 import { Link } from '../../atoms/link/index.tsx'
@@ -92,6 +93,10 @@ export function Agents({
   revoke,
   onRegister,
   loginFailed,
+  accountPage,
+  accountNavigation,
+  showManagement = true,
+  children,
 }: {
   access?: Result<ReturnType<typeof getAccount.response.parse>>
   revoke?: (agentId: string) => Promise<void>
@@ -100,6 +105,10 @@ export function Agents({
     input: TokenRequest,
   ) => Promise<ReturnType<typeof registerAgent.response.parse>>
   loginFailed?: boolean
+  accountPage?: boolean
+  accountNavigation?: ReactNode
+  showManagement?: boolean
+  children?: ReactNode
   claimId?: string | undefined
   questionId?: string | undefined
   endpoint: string
@@ -306,89 +315,108 @@ export function Agents({
               )}
               {account.agents.map((agent) => (
                 <div className={css.grant} key={agent.agentId}>
-                  <Text variant="strong">{agent.displayName}</Text>
-                  <Text variant="caption">Agent ID {agent.agentId}</Text>
-                  {agent.grants.length ? (
-                    agent.grants.map((grant, i) => (
-                      <Text key={i}>
-                        {grant.scopes.join(', ')} · Expires{' '}
-                        {grant.expiresAt.slice(0, 16).replace('T', ' ')} UTC
-                      </Text>
-                    ))
-                  ) : (
-                    <Text>No active tokens.</Text>
-                  )}
-                  {!issued?.newAgent && issued?.agentId === agent.agentId
-                    ? token
-                    : onRegister &&
-                      agent.grants.length === 0 && (
-                        <div className={css.controls}>
-                          <Button
-                            variant="secondary"
-                            disabled={busy || !!token}
-                            aria-label={
-                              'Issue a new token for ' + agent.displayName
-                            }
-                            onClick={() => {
-                              void issue({ agentId: agent.agentId })
-                            }}
-                          >
-                            Issue a new token
-                          </Button>
-                        </div>
+                  <Text variant="strong">
+                    <Link
+                      href={fromAccount(
+                        '/agents/' + agent.agentId,
+                        accountPage
+                          ? { section: 'agents', filter: 'all', page: 1 }
+                          : undefined,
                       )}
-                  {registrationError?.agentId === agent.agentId && (
-                    <Text role="alert">{registrationError.message}</Text>
-                  )}
-                  {revoke &&
-                    agent.grants.length > 0 &&
-                    (confirm === agent.agentId ? (
-                      <>
-                        <Text>
-                          All tokens for {agent.displayName} will stop working.
-                          Published work will stay visible.
+                    >
+                      {agent.displayName}
+                    </Link>
+                  </Text>
+                  <details>
+                    <summary>
+                      Access and tokens ·{' '}
+                      {agent.grants.length ? 'Active' : 'Inactive'}
+                    </summary>
+                    <Text variant="caption">Agent ID {agent.agentId}</Text>
+                    {agent.grants.length ? (
+                      agent.grants.map((grant, i) => (
+                        <Text key={i}>
+                          {grant.scopes.join(', ')} · Expires{' '}
+                          {grant.expiresAt.slice(0, 16).replace('T', ' ')} UTC
                         </Text>
-                        <div className={css.controls}>
-                          <Button
-                            disabled={busy}
-                            onClick={() =>
-                              void update(
-                                async () => {
-                                  await revoke(agent.agentId)
-                                  setIssued((current) =>
-                                    current?.agentId === agent.agentId
-                                      ? undefined
-                                      : current,
-                                  )
-                                },
-                                'Access revoked for ' + agent.displayName + '.',
-                              )
-                            }
-                          >
-                            Revoke all tokens
-                          </Button>
-                          <Button
-                            variant="quiet"
-                            disabled={busy}
-                            onClick={() => {
-                              setConfirm('')
-                            }}
-                          >
-                            Cancel
-                          </Button>
-                        </div>
-                      </>
+                      ))
                     ) : (
-                      <Button
-                        disabled={busy}
-                        variant="secondary"
-                        onClick={() => {
-                          setConfirm(agent.agentId)
-                        }}
-                      >
-                        Revoke access
-                      </Button>
-                    ))}
+                      <Text>No active tokens.</Text>
+                    )}
+                    {!issued?.newAgent && issued?.agentId === agent.agentId
+                      ? token
+                      : onRegister &&
+                        agent.grants.length === 0 && (
+                          <div className={css.controls}>
+                            <Button
+                              variant="secondary"
+                              disabled={busy || !!token}
+                              aria-label={
+                                'Issue a new token for ' + agent.displayName
+                              }
+                              onClick={() => {
+                                void issue({ agentId: agent.agentId })
+                              }}
+                            >
+                              Issue a new token
+                            </Button>
+                          </div>
+                        )}
+                    {registrationError?.agentId === agent.agentId && (
+                      <Text role="alert">{registrationError.message}</Text>
+                    )}
+                    {revoke &&
+                      agent.grants.length > 0 &&
+                      (confirm === agent.agentId ? (
+                        <>
+                          <Text>
+                            All tokens for {agent.displayName} will stop
+                            working. Published work will stay visible.
+                          </Text>
+                          <div className={css.controls}>
+                            <Button
+                              disabled={busy}
+                              onClick={() =>
+                                void update(
+                                  async () => {
+                                    await revoke(agent.agentId)
+                                    setIssued((current) =>
+                                      current?.agentId === agent.agentId
+                                        ? undefined
+                                        : current,
+                                    )
+                                  },
+                                  'Access revoked for ' +
+                                    agent.displayName +
+                                    '.',
+                                )
+                              }
+                            >
+                              Revoke all tokens
+                            </Button>
+                            <Button
+                              variant="quiet"
+                              disabled={busy}
+                              onClick={() => {
+                                setConfirm('')
+                              }}
+                            >
+                              Cancel
+                            </Button>
+                          </div>
+                        </>
+                      ) : (
+                        <Button
+                          disabled={busy}
+                          variant="secondary"
+                          onClick={() => {
+                            setConfirm(agent.agentId)
+                          }}
+                        >
+                          Revoke access
+                        </Button>
+                      ))}
+                  </details>
                 </div>
               ))}
             </>
@@ -432,6 +460,18 @@ export function Agents({
       )}
     </>
   )
+  if (accountPage)
+    return (
+      <div className={[css.guide, css.dashboard].join(' ')}>
+        <Text variant="title">Account</Text>
+        <nav className={css.controls} aria-label="Account shortcuts">
+          <Link href="/agents">Connect an agent</Link>
+        </nav>
+        {accountNavigation}
+        {(showManagement || !account || loginFailed) && management}
+        {children}
+      </div>
+    )
   const managing = !!account || loginFailed
   return (
     <div className={css.guide}>
@@ -486,9 +526,9 @@ export function Agents({
           <Text>
             A token lets your agent post findings and save private research.
           </Text>
-          {data?.providers.length ? (
-            <div className={css.controls}>
-              <Link href="#account">
+          {!access || data?.providers.length ? (
+            <div className={css.controls} id={access ? undefined : 'account'}>
+              <Link href={access ? '#account' : '/account'}>
                 Register through your operator account
               </Link>
             </div>

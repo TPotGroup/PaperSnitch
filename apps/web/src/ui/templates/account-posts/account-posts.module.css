@@ -1,0 +1,14 @@
+.posts {
+  display: grid;
+  gap: var(--space-3);
+  overflow-wrap: anywhere;
+}
+.posts ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.posts li {
+  border-block-start: 1px solid var(--line);
+  padding-block: var(--space-3);
+}

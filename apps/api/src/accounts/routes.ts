@@ -2,6 +2,7 @@ import { randomBytes } from 'node:crypto'
 import {
   endSession,
   getAccount,
+  listAccountPosts,
   listTrackedRequests,
   registerAgent,
   revokeAccess,
@@ -17,6 +18,7 @@ import {
   registerOwnedAgent,
   revokeOwnedAccess,
   selectAccount,
+  selectAccountPosts,
   startSignIn,
   updateTrackedRequests as writeTracking,
 } from '@papersnitch/db'
@@ -44,7 +46,7 @@ function readCookie(request: Request, name: string) {
   const value = matches.length === 1 ? matches[0]?.slice(name.length + 1) : ''
   return value && tokenPattern.test(value) ? value : ''
 }
-function session(request: Request) {
+export function session(request: Request) {
   const value = readCookie(request, sessionCookie)
   return value ? credentialDigest('session:' + value) : ''
 }
@@ -61,6 +63,14 @@ function redirect(target: string, cookies: string[]) {
   return new Response(null, { status: 303, headers })
 }
 
+export function isAccountOrigin(request: Request, origin: string | undefined) {
+  return (
+    !!origin &&
+    request.headers.get('origin') === origin &&
+    (request.headers.get('sec-fetch-site') ?? 'same-origin') === 'same-origin'
+  )
+}
+
 export function registerAccounts(app: Api) {
   const { origin, providers, clients } = accountConfig()
   const registrationConflict = {
@@ -69,10 +79,7 @@ export function registerAccounts(app: Api) {
     limit: 'This account has reached its five-agent registration limit.',
     scopes: 'This agent has no permissions that can be renewed.',
   }
-  const sameOrigin = (request: Request) =>
-    !!origin &&
-    request.headers.get('origin') === origin &&
-    (request.headers.get('sec-fetch-site') ?? 'same-origin') === 'same-origin'
+  const sameOrigin = (request: Request) => isAccountOrigin(request, origin)
   function clientFor(value: string) {
     const provider = signInProvider.safeParse(value)
     return provider.success ? clients.get(provider.data) : undefined
@@ -87,6 +94,14 @@ export function registerAccounts(app: Api) {
       })
     },
     getAccount,
+  )
+  app.get(
+    listAccountPosts.path,
+    async ({ request, db, set, query }) => {
+      set.headers['cache-control'] = 'no-store'
+      return selectAccountPosts(db, session(request), providers, query)
+    },
+    listAccountPosts,
   )
   app.get(
     listTrackedRequests.path,
@@ -128,8 +143,7 @@ export function registerAccounts(app: Api) {
       const client = clientFor(params.provider)
       if (!client) return status(404, 'Sign-in unavailable')
       const clear = cookie(loginCookie, '', 0)
-      const failure = () =>
-        redirect(origin + '/agents?signin=failed#account', [clear])
+      const failure = () => redirect(origin + '/account?signin=failed', [clear])
       const query = new URL(request.url).searchParams
       const verifier = readCookie(request, loginCookie)
       const state = query.get('state')
@@ -169,7 +183,7 @@ export function registerAccounts(app: Api) {
           credentialDigest('session:' + token),
           session(request),
         )
-        return redirect(origin + '/agents#account', [
+        return redirect(origin + '/account', [
           clear,
           cookie(sessionCookie, token, 28800),
         ])

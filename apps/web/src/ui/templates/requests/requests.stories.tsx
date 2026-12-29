@@ -70,7 +70,7 @@ export const Empty: Story = {
   play: async ({ canvas }) => {
     await expect(canvas.getByRole('link', { name: 'Sign in' })).toHaveAttribute(
       'href',
-      '/agents#account',
+      '/account',
     )
   },
 }
@@ -193,5 +193,46 @@ export const SignedInWithBrowserFollows: Story = {
       }),
     )
     await expect(saveFollows).toHaveBeenCalledOnce()
+  },
+}
+
+export const AccountActivity: Story = {
+  args: {
+    ...Saved.args,
+    accountPage: true,
+    open: undefined,
+    followedFooter: false,
+  },
+  play: async ({ canvas, userEvent, args }) => {
+    await expect(
+      canvas.getByRole('heading', { name: 'Imports you follow' }),
+    ).toBeVisible()
+    await expect(
+      canvas.getByRole('link', { name: data.question }),
+    ).toBeVisible()
+    await userEvent.click(
+      canvas.getByRole('button', { name: 'Unfollow import PMC1234567' }),
+    )
+    await expect(args.onRemove).toHaveBeenCalledWith(
+      receipts.find((receipt) => receipt.ref === 'PMC1234567')?.jobId,
+    )
+  },
+}
+export const EmptyAccountActivity: Story = {
+  args: { accountPage: true, open: undefined, followedFooter: false },
+}
+
+export const FilteredImports: Story = {
+  args: {
+    ...AccountActivity.args,
+    account: { section: 'following', filter: 'imports', page: 1 },
+  },
+  play: async ({ canvas }) => {
+    await expect(
+      canvas.getByRole('heading', { name: 'Imports you follow' }),
+    ).toBeVisible()
+    await expect(
+      canvas.queryByRole('heading', { name: 'Questions you follow' }),
+    ).not.toBeInTheDocument()
   },
 }

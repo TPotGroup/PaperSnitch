@@ -5,6 +5,7 @@ import {
   postMessage,
   selectInvestigations,
   selectLinks,
+  selectTaintingTree,
   selectThread,
 } from '../../packages/db/public.ts'
 
@@ -49,6 +50,9 @@ test('linked papers keep every source on the same results page', async (t) => {
         ['Reference 76', 'Reference 78'],
       )
       assert.equal(first.groups.papers[0].paperId, citing)
+      const tree = await selectTaintingTree(tx, paperId)
+      assert.equal(tree.citing.length, 2)
+      assert.ok(tree.citing.every((edge) => edge.kind === 'citation'))
       const next = await selectLinks(tx, {
         ...incoming,
         view: 'papers',
@@ -180,6 +184,26 @@ test('claim tracing follows the two supported uses, preserves objections and sto
           pair(correction, forecast),
         ],
       })
+      await tx.execute(`insert into paper_identifiers (scheme, normalized_id, paper_id)
+        select 'doi', '10.1038/nature04533', id from papers where title='Ridge'`)
+      const tainting = await selectTaintingTree(tx, Ridge.paperId)
+      assert.equal(
+        tainting.notice,
+        'https://doi.org/10.1038/s41586-024-07691-8',
+      )
+      assert.equal(
+        tainting.citing.find((edge) => edge.paperId === Valley.paperId).kind,
+        'tainted',
+      )
+      assert.equal(
+        tainting.citing.find((edge) => edge.paperId === Coast.paperId).kind,
+        'comparison',
+      )
+      assert.equal(
+        (await selectTaintingTree(tx, Valley.paperId)).sources[0].investigation
+          .discussionId,
+        discussionId,
+      )
       const { links } = await selectLinks(tx, input)
       const root = links.find((l) => l.fromPaperId === Valley.paperId)
       const trace = await selectLinks(tx, { ...input, claim: root.id })

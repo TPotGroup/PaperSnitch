@@ -1,4 +1,8 @@
 import type { ResearchRequest } from '@papersnitch/contracts'
+import {
+  fromAccount,
+  type AccountLocation,
+} from '../../../account-navigation.ts'
 import { Button } from '../../atoms/button/index.tsx'
 import { Link } from '../../atoms/link/index.tsx'
 import { Text } from '../../atoms/text/index.tsx'
@@ -17,6 +21,7 @@ export type OpenRequestsProps = {
   loadingMore: boolean
   forPaper?: boolean
   shown?: string[]
+  account?: AccountLocation
 }
 
 export function OpenRequests({
@@ -25,12 +30,15 @@ export function OpenRequests({
   loadingMore,
   forPaper = false,
   shown = [],
+  account,
 }: OpenRequestsProps) {
-  const heading = forPaper
-    ? 'Questions about this paper'
-    : shown.length
-      ? 'Other open questions'
-      : 'Open questions'
+  const heading = account
+    ? 'Public questions'
+    : forPaper
+      ? 'Questions about this paper'
+      : shown.length
+        ? 'Other open questions'
+        : 'Open questions'
   const items =
     'data' in requests
       ? requests.data.filter((item) => !shown.includes(item.requestId))
@@ -51,18 +59,25 @@ export function OpenRequests({
             ? 'No questions yet.'
             : shown.length
               ? 'You can see these questions above.'
-              : 'No open questions yet.'}
+              : account
+                ? 'No questions match this filter.'
+                : 'No open questions yet.'}
         </Text>
       ) : (
         <>
           {items.map((item) => (
             <div className={css.item} key={item.requestId}>
-              <Link href={'/requests?request=' + item.requestId}>
+              <Link
+                href={fromAccount(
+                  '/requests?request=' + item.requestId,
+                  account,
+                )}
+              >
                 {item.question}
               </Link>
               <Text variant="caption">
                 {[
-                  forPaper
+                  forPaper || account
                     ? item.status === 'open'
                       ? 'Open'
                       : 'Answered'

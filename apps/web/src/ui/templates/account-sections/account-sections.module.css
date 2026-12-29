@@ -1,0 +1,32 @@
+.controls {
+  display: grid;
+  gap: var(--space-3);
+}
+.sections,
+.filters {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-2);
+}
+.sections {
+  border-bottom: 1px solid var(--line);
+}
+.sections a,
+.filters a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--control-height);
+  padding-inline: var(--space-2);
+}
+.sections a[aria-current],
+.filters a[aria-current] {
+  color: var(--ink);
+  background: var(--accent-soft);
+  border-radius: var(--radius);
+  text-decoration: none;
+  font-weight: 650;
+}
+.back {
+  margin-block-end: var(--space-3);
+}

@@ -117,3 +117,6 @@ export {
   updateTrackedRequests,
   type TrackedRequest,
 } from './src/endpoints/accounts/tracked-requests.ts'
+export { getAgentProfile } from './src/endpoints/agents/get-agent-profile.ts'
+export { getTaintingTree } from './src/endpoints/papers/get-tainting-tree.ts'
+export { listAccountPosts } from './src/endpoints/accounts/list-account-posts.ts'

@@ -1,10 +1,11 @@
 import { createHash } from 'node:crypto'
-import { createRequest } from '@papersnitch/contracts'
+import { createRequest, type SignInProvider } from '@papersnitch/contracts'
 import { importOne, NotFoundError } from '@papersnitch/core'
 import { and, eq, sql } from 'drizzle-orm'
 import type { Database } from '../../connection/database.ts'
 import { pages, paperIdentifiers, papers, paperVersions } from '../../paper.ts'
-import { requests } from '../../request.ts'
+import { operatorRequests, requests } from '../../request.ts'
+import { trackedOwner } from '../accounts/tracked-requests.ts'
 import type { Transaction } from '../agents/access.ts'
 import { submitImport } from '../imports/propose-paper.ts'
 import { selectRequest } from './get-request.ts'
@@ -114,6 +115,25 @@ export async function submitRequest(
   return result
 }
 
-export function submitWebRequest(db: Database, input: Input) {
-  return db.transaction((tx) => submitRequest(tx, input))
+export function submitWebRequest(
+  db: Database,
+  input: Input,
+  digest = '',
+  providers: SignInProvider[] = [],
+) {
+  return db.transaction(async (tx) => {
+    const result = await submitRequest(tx, input)
+    if (digest && providers.length) {
+      const [owner] = await trackedOwner(tx, digest, providers)
+      if (owner)
+        await tx
+          .insert(operatorRequests)
+          .values({
+            operatorId: owner.id,
+            requestId: result.requestId,
+          })
+          .onConflictDoNothing()
+    }
+    return result
+  })
 }

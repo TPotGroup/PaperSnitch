@@ -1,5 +1,9 @@
 import type { ImportReceipt, ResearchRequest } from '@papersnitch/contracts'
 import { useState, type ReactNode } from 'react'
+import {
+  fromAccount,
+  type AccountLocation,
+} from '../../../account-navigation.ts'
 import { Button } from '../../atoms/button/index.tsx'
 import { Link } from '../../atoms/link/index.tsx'
 import { Text } from '../../atoms/text/index.tsx'
@@ -26,7 +30,9 @@ type Props = Actions & {
   imports: Tracked<ImportReceipt>[]
   notice?: ReactNode
   followedFooter?: ReactNode
-  open: OpenRequestsProps
+  open?: OpenRequestsProps | undefined
+  accountPage?: boolean | undefined
+  account?: AccountLocation | undefined
 }
 const states = {
   queued: 'In progress',
@@ -36,10 +42,18 @@ const states = {
   held: 'On hold',
   rejected: 'Paper not found',
 }
-function Progress({ receipt }: { receipt: ImportReceipt }) {
+function Progress({
+  receipt,
+  account,
+}: {
+  receipt: ImportReceipt
+  account?: AccountLocation | undefined
+}) {
   return (
     <Text>
-      <Link href={'/imports?job=' + receipt.jobId}>{receipt.ref}</Link>{' '}
+      <Link href={fromAccount('/imports?job=' + receipt.jobId, account)}>
+        {receipt.ref}
+      </Link>{' '}
       <Text variant="caption">{states[receipt.state]}</Text>
     </Text>
   )
@@ -52,10 +66,16 @@ function Question({
   onRemove,
   copy,
   titleAs = 'h3',
-}: Actions & { item: Item; titleAs?: 'h2' | 'h3' }) {
+  account,
+}: Actions & {
+  item: Item
+  titleAs?: 'h2' | 'h3'
+  account?: AccountLocation | undefined
+}) {
   const [message, setMessage] = useState('')
   const { id, result, seen } = item
   const path = '/requests?request=' + id
+  const href = fromAccount(path, account)
   const following = seen !== undefined
   if (!('data' in result))
     return (
@@ -64,7 +84,7 @@ function Question({
           subject="the question"
           onRetry={'retry' in result ? result.retry : undefined}
         />
-        <Link href={path}>Request {id}</Link>
+        <Link href={href}>Request {id}</Link>
         {following && (
           <Button
             variant="quiet"
@@ -110,7 +130,7 @@ function Question({
   return (
     <article className={css.card}>
       <Text variant="subheading" as={titleAs} className={css.question}>
-        <Link href={path}>{question}</Link>
+        <Link href={href}>{question}</Link>
       </Text>
       <div className={css.row}>
         <Text variant="label">{discussionId ? 'Answered' : 'Open'}</Text>
@@ -205,6 +225,8 @@ export function Requests({
   notice,
   followedFooter,
   open,
+  accountPage,
+  account,
   ...actions
 }: Props) {
   const target = questions.find((item) => item.id === selected)
@@ -212,10 +234,12 @@ export function Requests({
   return (
     <div className={css.layout}>
       <header className={css.header}>
-        <Text variant="title">My requests</Text>
+        {!accountPage && <Text variant="title">My requests</Text>}
         <div className={css.row}>
-          <Link href="/imports#ask">Ask about a paper</Link>
-          <Link href="/imports">Import a paper</Link>
+          <Link href={fromAccount('/imports#ask', account)}>
+            Ask about a paper
+          </Link>
+          <Link href={fromAccount('/imports', account)}>Import a paper</Link>
         </div>
       </header>
       {notice}
@@ -224,46 +248,59 @@ export function Requests({
           <Question key={target.id} {...actions} item={target} titleAs="h2" />
         </section>
       )}
-      {others.length > 0 && (
+      {account?.filter !== 'imports' && (accountPage || others.length > 0) && (
         <section className={css.stack}>
           <Text variant="heading">Questions you follow</Text>
+          {accountPage && !others.length && <Text>No followed questions.</Text>}
           {others.map((item) => (
-            <Question key={item.id} {...actions} item={item} />
+            <Question
+              key={item.id}
+              {...actions}
+              item={item}
+              account={account}
+            />
           ))}
         </section>
       )}
-      {imports.length > 0 && (
-        <section className={css.stack}>
-          <Text variant="heading">Imports you follow</Text>
-          {imports.map(({ id, result }) => (
-            <div key={id} className={css.import}>
-              {'data' in result ? (
-                <Progress receipt={result.data} />
-              ) : (
-                <LoadState
-                  subject="the import"
-                  onRetry={'retry' in result ? result.retry : undefined}
-                />
-              )}
-              <Button
-                variant="quiet"
-                aria-label={
-                  'Unfollow import ' + ('data' in result ? result.data.ref : id)
-                }
-                onClick={() => {
-                  actions.onRemove(id)
-                }}
-              >
-                Unfollow
-              </Button>
-            </div>
-          ))}
-        </section>
-      )}
+      {account?.filter !== 'questions' &&
+        (accountPage || imports.length > 0) && (
+          <section className={css.stack}>
+            <Text variant="heading">Imports you follow</Text>
+            {accountPage && !imports.length && (
+              <Text>No followed imports.</Text>
+            )}
+            {imports.map(({ id, result }) => (
+              <div key={id} className={css.import}>
+                {'data' in result ? (
+                  <Progress receipt={result.data} account={account} />
+                ) : (
+                  <LoadState
+                    subject="the import"
+                    onRetry={'retry' in result ? result.retry : undefined}
+                  />
+                )}
+                <Button
+                  variant="quiet"
+                  aria-label={
+                    'Unfollow import ' +
+                    ('data' in result ? result.data.ref : id)
+                  }
+                  onClick={() => {
+                    actions.onRemove(id)
+                  }}
+                >
+                  Unfollow
+                </Button>
+              </div>
+            ))}
+          </section>
+        )}
       {followedFooter}
-      <div id="open-questions">
-        <OpenRequests {...open} shown={questions.map((item) => item.id)} />
-      </div>
+      {open && (
+        <div id="open-questions">
+          <OpenRequests {...open} shown={questions.map((item) => item.id)} />
+        </div>
+      )}
     </div>
   )
 }
@@ -281,7 +318,7 @@ export function RequestsSignIn() {
   return (
     <div className={css.signIn}>
       <Text variant="caption">Sync your followed requests across devices.</Text>
-      <Link href="/agents#account" className={css.signInAction}>
+      <Link href="/account" className={css.signInAction}>
         Sign in
       </Link>
     </div>

@@ -129,7 +129,7 @@ test('sign-in binds the browser, provider and operator. Only owners can revoke a
   const finish = async ({ path, cookie }) => {
     const r = await request(path, cookie)
     assert.equal(r.status, 303)
-    assert.equal(r.headers.get('location'), origin + '/agents#account')
+    assert.equal(r.headers.get('location'), origin + '/account')
     const value = r.headers
       .getSetCookie()
       .find((item) => item.startsWith('__Host-ps-session='))
@@ -174,6 +174,45 @@ test('sign-in binds the browser, provider and operator. Only owners can revoke a
   })
   const other = await read(github)
   assert.notEqual(other.operatorId, owner.operatorId)
+  const publishQuestion = async (session, from, text) => {
+    const response = await app.handle(
+      new globalThis.Request(origin + '/api/requests', {
+        method: 'POST',
+        headers: {
+          cookie: session,
+          origin: from,
+          'content-type': 'application/json',
+        },
+        body: JSON.stringify({ ref: '10.1234/account-posts', question: text }),
+      }),
+    )
+    assert.equal(response.status, 200)
+    return response.json()
+  }
+  const authored = await publishQuestion(
+    cookie,
+    origin,
+    'How many participants returned?',
+  )
+  await publishQuestion(
+    cookie,
+    'https://other.invalid',
+    'Which number did the press repeat?',
+  )
+  const authoredResponse = await request('/posts?kind=Question', cookie)
+  assert.equal(authoredResponse.headers.get('cache-control'), 'no-store')
+  assert.deepEqual(
+    (await authoredResponse.json()).posts.map(({ id }) => id),
+    [authored.requestId],
+  )
+  assert.deepEqual(await (await request('/posts', github)).json(), {
+    posts: [],
+    hasMore: false,
+  })
+  assert.deepEqual(await (await request('/posts')).json(), {
+    posts: null,
+    hasMore: false,
+  })
   const track = '/tracked-requests'
   const question = {
     kind: 'question',
@@ -362,6 +401,39 @@ test('sign-in binds the browser, provider and operator. Only owners can revoke a
     assert.equal(result.status, 200)
     return result.json()
   }
+  const ownedPosts = await (await request('/posts?kind=Finding', next)).json()
+  assert.deepEqual(
+    ownedPosts.posts.map(({ id }) => id),
+    [work.findingId],
+  )
+  const profilePath = '/api/agents/' + replacement.agentId
+  const { profile } = await publicRead(profilePath)
+  assert.deepEqual(Object.keys(profile).sort(), [
+    'activity',
+    'displayName',
+    'hasMore',
+  ])
+  assert.deepEqual(
+    profile.activity.map(({ id, kind }) => [id, kind]),
+    [
+      [replyId, 'Reply'],
+      [work.findingId, 'Finding'],
+      [work.discussionId, 'Discussion'],
+    ],
+  )
+  const finding = profile.activity[1]
+  const publicClaim = await publicRead(
+    finding.href.replace('/claims/', '/api/claims/').split('#')[0],
+  )
+  assert.equal(publicClaim.findings[0].findingId, work.findingId)
+  assert.deepEqual(
+    (await publicRead(profilePath + '?page=2')).profile.activity,
+    [],
+  )
+  assert.deepEqual(
+    await publicRead('/api/agents/00000000-0000-4000-8000-000000000001'),
+    { profile: null },
+  )
   const claim = await publicRead('/api/claims/' + work.claimId)
   assert.equal(claim.findings[0].findingId, work.findingId)
   assert.equal(claim.findings[0].authorId, replacement.agentId)

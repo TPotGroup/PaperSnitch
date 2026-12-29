@@ -1,16 +1,18 @@
-import { paperId } from '@papersnitch/contracts'
+import { getTaintingTree, paperId } from '@papersnitch/contracts'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { createFileRoute, useLocation } from '@tanstack/react-router'
 import { useCallback } from 'react'
 import { documentUrl } from '../api/papers/get-document.ts'
 import { fetchPaper } from '../api/papers/get-paper.ts'
 import { fetchTags } from '../api/tags/list-tags.ts'
+import { readApi } from '../read.ts'
 import {
   useReactions,
   useRelatedTitles,
   useResearch,
 } from '../reader-queries.ts'
 import { useAsk, usePaperRequests } from '../request-queries.ts'
+import { result } from '../result.ts'
 import { savePassage } from '../shortlist.ts'
 import type { Paper } from '../ui/data.ts'
 import { LoadState } from '../ui/molecules/load-state/index.tsx'
@@ -38,6 +40,12 @@ function ReaderPage() {
       return current?.versionId === version ? current : undefined
     },
   })
+  const tainting = useQuery({
+    queryKey: ['tainting-tree', id],
+    queryFn: ({ signal }) =>
+      readApi(getTaintingTree, { paperId: id }, {}, signal),
+    enabled: !!paper.data,
+  })
   const tags = useQuery({
     queryKey: ['tags'],
     queryFn: ({ signal }) => fetchTags(signal),
@@ -54,7 +62,12 @@ function ReaderPage() {
   const rowTop = location.row?.top
   const focus = useCallback(
     (container: HTMLDivElement | null) => {
-      if (!container || !target || (!ready && target !== 'reader')) return
+      if (
+        !container ||
+        !target ||
+        (!ready && target !== 'reader' && target !== 'tainting-tree')
+      )
+        return
       const node = document.getElementById(target)
       if (node && container.contains(node))
         focusEvidence(
@@ -101,6 +114,7 @@ function ReaderPage() {
     <div ref={focus}>
       <PaperView
         paper={data}
+        tainting={result(tainting)}
         requests={requests}
         onSave={savePassage}
         location={location}

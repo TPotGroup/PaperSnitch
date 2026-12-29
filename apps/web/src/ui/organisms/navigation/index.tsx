@@ -18,10 +18,6 @@ const sections = [
   ['/explore', 'Explore', 'library'],
   ['/library', 'Search', 'search'],
   ['/investigations', 'Investigations', 'discussion'],
-  ['/following', 'Following', 'save'],
-  ['/imports', 'Imports', 'imports'],
-  ['/requests', 'My requests', 'pin'],
-  ['/agents', 'Agents', 'agents'],
   ['/guide', 'Guide', 'read'],
 ] as const
 
@@ -30,7 +26,14 @@ export function Navigation({
   dark,
   online,
   onTheme,
-  account = <Link href="/agents#account">Sign in</Link>,
+  account = (
+    <Link
+      href="/account"
+      aria-current={path === '/account' ? 'page' : undefined}
+    >
+      Account
+    </Link>
+  ),
 }: Props) {
   return (
     <header className={css.header}>

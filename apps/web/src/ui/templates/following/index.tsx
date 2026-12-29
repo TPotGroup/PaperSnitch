@@ -1,3 +1,7 @@
+import {
+  fromAccount,
+  type AccountLocation,
+} from '../../../account-navigation.ts'
 import type { Update } from '../../../follow-updates.ts'
 import { targetKey, targetUrl, type Subscription } from '../../../following.ts'
 import { Button } from '../../atoms/button/index.tsx'
@@ -11,6 +15,7 @@ type Row = { item: Subscription; result: Result<Update[]> }
 type Props = {
   items: Row[]
   stored: boolean
+  account?: AccountLocation
   refreshing: boolean
   onRead: (item: Subscription, seen: string[]) => void
   onRemove: (item: Subscription) => void
@@ -32,6 +37,7 @@ function unread({ item, result }: Row) {
 
 export function Following({
   items,
+  account,
   stored,
   refreshing,
   onRead,
@@ -42,7 +48,11 @@ export function Following({
   return (
     <div className={css.page}>
       <header>
-        <Text variant="title">Following</Text>
+        {account ? (
+          <Text variant="heading">Papers and research you follow</Text>
+        ) : (
+          <Text variant="title">Following</Text>
+        )}
         {items.length > 0 && (
           <div className={css.actions}>
             <Text variant="label" role="status">
@@ -67,7 +77,11 @@ export function Following({
       {!items.length ? (
         stored && (
           <div className={css.empty}>
-            <Text variant="heading">You are not following anything yet</Text>
+            <Text variant="heading">
+              {account
+                ? 'No items match this filter'
+                : 'You are not following anything yet'}
+            </Text>
             <Text>
               Follow a paper or a topic from the{' '}
               <Link href="/library">library</Link>, or a claim from{' '}
@@ -90,7 +104,7 @@ export function Following({
                   <article key={targetKey(target)} className={css.entry}>
                     <Text variant="subheading" as="h2">
                       <Link
-                        href={targetUrl(target)}
+                        href={fromAccount(targetUrl(target), account)}
                         newTab={kind === 'citation'}
                       >
                         {target.title}
@@ -108,7 +122,9 @@ export function Following({
                       result.data.map((update) => (
                         <div key={update.stamp} className={css.update}>
                           <div className={css.actions}>
-                            <Link href={update.href}>{update.label}</Link>
+                            <Link href={fromAccount(update.href, account)}>
+                              {update.label}
+                            </Link>
                             {update.date && (
                               <Text variant="caption">
                                 {new Date(update.date).toLocaleString('en-GB', {
@@ -142,7 +158,12 @@ export function Following({
                         </Button>
                       )}
                       {(kind === 'citation' || kind === 'branch') && (
-                        <Link href={'/claims/' + target.claimId}>
+                        <Link
+                          href={fromAccount(
+                            '/claims/' + target.claimId,
+                            account,
+                          )}
+                        >
                           Original claim
                         </Link>
                       )}

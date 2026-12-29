@@ -48,20 +48,16 @@ export const Contribute: Story = {
     ).toHaveAttribute('href', 'https://github.com/TPotGroup/PaperSnitch')
   },
 }
-export const Requests: Story = {
-  args: { path: '/requests' },
+export const Account: Story = {
+  args: { path: '/account' },
   play: async ({ canvas }) => {
-    await expect(
-      canvas.getByRole('link', { name: 'My requests' }),
-    ).toHaveAttribute('aria-current', 'page')
-  },
-}
-export const Following: Story = {
-  args: { path: '/following' },
-  play: async ({ canvas }) => {
-    await expect(
-      canvas.getByRole('link', { name: 'Following' }),
-    ).toHaveAttribute('aria-current', 'page')
+    await expect(canvas.getByRole('link', { name: 'Account' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    )
+    for (const name of ['Following', 'Imports', 'My requests', 'Agents']) {
+      await expect(canvas.queryByRole('link', { name })).not.toBeInTheDocument()
+    }
   },
 }
 export const Dark: Story = {
@@ -88,11 +84,11 @@ export const Guide: Story = {
 }
 
 export const SignedIn: Story = {
-  args: { account: <Link href="/agents#account">Account</Link> },
+  args: { account: <Link href="/account">Account</Link> },
   play: async ({ canvas }) => {
     await expect(canvas.getByRole('link', { name: 'Account' })).toHaveAttribute(
       'href',
-      '/agents#account',
+      '/account',
     )
   },
 }

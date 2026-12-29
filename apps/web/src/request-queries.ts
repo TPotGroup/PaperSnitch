@@ -13,13 +13,16 @@ import type { OpenRequestsProps } from './ui/organisms/open-requests/index.tsx'
 import type { PaperRequestsProps } from './ui/organisms/paper-requests/index.tsx'
 import type { ReaderLocation } from './ui/reader.ts'
 
-export function useRequestList(paperId?: string): OpenRequestsProps {
+export function useRequestList(
+  paperId?: string,
+  status?: 'open' | 'answered' | 'all',
+): OpenRequestsProps {
   const query = useInfiniteQuery({
-    queryKey: ['requestList', paperId],
+    queryKey: ['requestList', paperId, status],
     refetchInterval: 30000,
     initialPageParam: undefined as string | undefined,
     queryFn: ({ signal, pageParam }) =>
-      fetchRequests(paperId, pageParam, signal),
+      fetchRequests(paperId, pageParam, signal, status),
     getNextPageParam: (last) => last.nextCursor,
   })
   return {

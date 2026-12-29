@@ -1,10 +1,11 @@
+import type { getTaintingTree } from '@papersnitch/contracts'
 import { useCallback, useState, type ComponentProps } from 'react'
 import { Button } from '../../atoms/button/index.tsx'
 import { Icon } from '../../atoms/icon/index.tsx'
 import { Link } from '../../atoms/link/index.tsx'
 import { Select } from '../../atoms/select/index.tsx'
 import { Text } from '../../atoms/text/index.tsx'
-import type { Paper, Tag } from '../../data.ts'
+import type { Paper, Result, Tag } from '../../data.ts'
 import { AbstractBox } from '../../molecules/abstract-box/index.tsx'
 import { Feedback } from '../../molecules/feedback/index.tsx'
 import { Follow } from '../../molecules/follow/index.tsx'
@@ -15,6 +16,7 @@ import {
   type PaperRequestsProps,
 } from '../../organisms/paper-requests/index.tsx'
 import { PaperShelf } from '../../organisms/paper-shelf/index.tsx'
+import { TaintingTree } from '../../organisms/tainting-tree/index.tsx'
 import tabs from '../../tab-strip.module.css'
 import css from './paper.module.css'
 import { Research, type ResearchProps } from './research.tsx'
@@ -22,6 +24,8 @@ import { Research, type ResearchProps } from './research.tsx'
 type Props = ResearchProps & {
   requests?: PaperRequestsProps | undefined
   onSave?: ComponentProps<typeof MiniPdf>['onSave']
+  tainting?:
+    Result<ReturnType<typeof getTaintingTree.response.parse>> | undefined
   paper: Paper
   tags: Tag[]
   previewUrl?: string | undefined
@@ -30,6 +34,7 @@ type Props = ResearchProps & {
 export function PaperView({
   location,
   paper,
+  tainting,
   tags,
   previewUrl,
   requests,
@@ -108,6 +113,7 @@ export function PaperView({
           <Link href="#reader" className={css.jump}>
             Read paper
           </Link>
+          {tainting && <Link href="#tainting-tree">Tainting tree</Link>}
           <Follow target={{ kind: 'paper', paperId, title: paper.title }} />
           <Reactions items={reactions} id={paperId} />
         </div>
@@ -273,6 +279,15 @@ export function PaperView({
           </div>
         )}
       </section>
+      {tainting && (
+        <div className={css.tainting}>
+          <TaintingTree
+            title={paper.title}
+            paperId={paperId}
+            result={tainting}
+          />
+        </div>
+      )}
     </div>
   )
 }

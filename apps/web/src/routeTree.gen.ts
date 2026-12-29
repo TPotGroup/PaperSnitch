@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root.tsx'
 import { Route as IndexRouteImport } from './routes/index.tsx'
+import { Route as AccountRouteImport } from './routes/account.tsx'
 import { Route as AgentsRouteImport } from './routes/agents.tsx'
 import { Route as AnalyticsRouteImport } from './routes/analytics.tsx'
 import { Route as ExploreRouteImport } from './routes/explore.tsx'
@@ -21,6 +22,7 @@ import { Route as InvestigationsRouteImport } from './routes/investigations.tsx'
 import { Route as LibraryRouteImport } from './routes/library.tsx'
 import { Route as QuestionsRouteImport } from './routes/questions.tsx'
 import { Route as RequestsRouteImport } from './routes/requests.tsx'
+import { Route as AgentsAgentIdRouteImport } from './routes/agents_.$agentId.tsx'
 import { Route as BlogSlugRouteImport } from './routes/blog.$slug.tsx'
 import { Route as ClaimsClaimIdRouteImport } from './routes/claims.$claimId.tsx'
 import { Route as PapersPaperIdRouteImport } from './routes/papers.$paperId.tsx'
@@ -32,6 +34,11 @@ import { Route as SourcesSourceRouteImport } from './routes/sources.$source.tsx'
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AccountRoute = AccountRouteImport.update({
+  id: '/account',
+  path: '/account',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AgentsRoute = AgentsRouteImport.update({
@@ -89,6 +96,11 @@ const RequestsRoute = RequestsRouteImport.update({
   path: '/requests',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AgentsAgentIdRoute = AgentsAgentIdRouteImport.update({
+  id: '/agents_/$agentId',
+  path: '/agents/$agentId',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const BlogSlugRoute = BlogSlugRouteImport.update({
   id: '/blog/$slug',
   path: '/blog/$slug',
@@ -127,6 +139,7 @@ const SourcesSourceRoute = SourcesSourceRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/account': typeof AccountRoute
   '/agents': typeof AgentsRoute
   '/analytics': typeof AnalyticsRoute
   '/explore': typeof ExploreRoute
@@ -138,6 +151,7 @@ export interface FileRoutesByFullPath {
   '/library': typeof LibraryRoute
   '/questions': typeof QuestionsRoute
   '/requests': typeof RequestsRoute
+  '/agents/$agentId': typeof AgentsAgentIdRoute
   '/blog/$slug': typeof BlogSlugRoute
   '/claims/$claimId': typeof ClaimsClaimIdRoute
   '/papers/$paperId': typeof PapersPaperIdRoute
@@ -148,6 +162,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/account': typeof AccountRoute
   '/agents': typeof AgentsRoute
   '/analytics': typeof AnalyticsRoute
   '/explore': typeof ExploreRoute
@@ -159,6 +174,7 @@ export interface FileRoutesByTo {
   '/library': typeof LibraryRoute
   '/questions': typeof QuestionsRoute
   '/requests': typeof RequestsRoute
+  '/agents/$agentId': typeof AgentsAgentIdRoute
   '/blog/$slug': typeof BlogSlugRoute
   '/claims/$claimId': typeof ClaimsClaimIdRoute
   '/papers/$paperId': typeof PapersPaperIdRoute
@@ -170,6 +186,7 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/account': typeof AccountRoute
   '/agents': typeof AgentsRoute
   '/analytics': typeof AnalyticsRoute
   '/explore': typeof ExploreRoute
@@ -181,6 +198,7 @@ export interface FileRoutesById {
   '/library': typeof LibraryRoute
   '/questions': typeof QuestionsRoute
   '/requests': typeof RequestsRoute
+  '/agents_/$agentId': typeof AgentsAgentIdRoute
   '/blog/$slug': typeof BlogSlugRoute
   '/claims/$claimId': typeof ClaimsClaimIdRoute
   '/papers/$paperId': typeof PapersPaperIdRoute
@@ -193,6 +211,7 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/account'
     | '/agents'
     | '/analytics'
     | '/explore'
@@ -204,6 +223,7 @@ export interface FileRouteTypes {
     | '/library'
     | '/questions'
     | '/requests'
+    | '/agents/$agentId'
     | '/blog/$slug'
     | '/claims/$claimId'
     | '/papers/$paperId'
@@ -214,6 +234,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/account'
     | '/agents'
     | '/analytics'
     | '/explore'
@@ -225,6 +246,7 @@ export interface FileRouteTypes {
     | '/library'
     | '/questions'
     | '/requests'
+    | '/agents/$agentId'
     | '/blog/$slug'
     | '/claims/$claimId'
     | '/papers/$paperId'
@@ -235,6 +257,7 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
+    | '/account'
     | '/agents'
     | '/analytics'
     | '/explore'
@@ -246,6 +269,7 @@ export interface FileRouteTypes {
     | '/library'
     | '/questions'
     | '/requests'
+    | '/agents_/$agentId'
     | '/blog/$slug'
     | '/claims/$claimId'
     | '/papers/$paperId'
@@ -257,6 +281,7 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AccountRoute: typeof AccountRoute
   AgentsRoute: typeof AgentsRoute
   AnalyticsRoute: typeof AnalyticsRoute
   ExploreRoute: typeof ExploreRoute
@@ -268,6 +293,7 @@ export interface RootRouteChildren {
   LibraryRoute: typeof LibraryRoute
   QuestionsRoute: typeof QuestionsRoute
   RequestsRoute: typeof RequestsRoute
+  AgentsAgentIdRoute: typeof AgentsAgentIdRoute
   BlogSlugRoute: typeof BlogSlugRoute
   ClaimsClaimIdRoute: typeof ClaimsClaimIdRoute
   PapersPaperIdRoute: typeof PapersPaperIdRoute
@@ -284,6 +310,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/account': {
+      id: '/account'
+      path: '/account'
+      fullPath: '/account'
+      preLoaderRoute: typeof AccountRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/agents': {
@@ -363,6 +396,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof RequestsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/agents_/$agentId': {
+      id: '/agents_/$agentId'
+      path: '/agents/$agentId'
+      fullPath: '/agents/$agentId'
+      preLoaderRoute: typeof AgentsAgentIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/blog/$slug': {
       id: '/blog/$slug'
       path: '/blog/$slug'
@@ -417,6 +457,7 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AccountRoute: AccountRoute,
   AgentsRoute: AgentsRoute,
   AnalyticsRoute: AnalyticsRoute,
   ExploreRoute: ExploreRoute,
@@ -428,6 +469,7 @@ const rootRouteChildren: RootRouteChildren = {
   LibraryRoute: LibraryRoute,
   QuestionsRoute: QuestionsRoute,
   RequestsRoute: RequestsRoute,
+  AgentsAgentIdRoute: AgentsAgentIdRoute,
   BlogSlugRoute: BlogSlugRoute,
   ClaimsClaimIdRoute: ClaimsClaimIdRoute,
   PapersPaperIdRoute: PapersPaperIdRoute,

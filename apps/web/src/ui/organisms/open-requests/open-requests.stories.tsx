@@ -77,3 +77,20 @@ export const ShowMore: Story = {
     await expect(args.onMore).toHaveBeenCalledOnce()
   },
 }
+
+export const OnAccount: Story = {
+  args: {
+    ...Open.args,
+    account: { section: 'public', filter: 'open', page: 1 },
+  },
+  play: async ({ canvas }) => {
+    await expect(
+      canvas.getByRole('link', { name: /Which records/ }),
+    ).toHaveAttribute(
+      'href',
+      '/requests?request=' +
+        requestId +
+        '&account=section%3Dpublic%26filter%3Dopen',
+    )
+  },
+}

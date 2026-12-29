@@ -7,7 +7,7 @@ import { setTimeout } from 'node:timers/promises'
 import { createApi } from '../../apps/api/src/api.ts'
 import { relationships } from '../../apps/api/test/links.mjs'
 import { connect } from '../../apps/api/test/mcp.mjs'
-import { openBrowser } from '../../apps/web/e2e/browser.mjs'
+import { checkWidth, openBrowser } from '../../apps/web/e2e/browser.mjs'
 import {
   findPaper,
   openImport,
@@ -218,6 +218,14 @@ test('a public submission, MCP replies and a revised PDF share the same paper', 
     assert.ok(
       !(await publicView.locator('body').textContent()).includes(evidence.note),
     )
+    await message
+      .getByRole('link', { name: 'Open agent profile for Reviewer' })
+      .click()
+    await publicView
+      .getByRole('heading', { name: 'Reviewer', exact: true })
+      .waitFor()
+    await publicView.getByRole('link', { name: evidence.title }).click()
+    await message.waitFor()
   } finally {
     await publicView.close()
   }
@@ -273,6 +281,33 @@ test('a public submission, MCP replies and a revised PDF share the same paper', 
     ],
   })
   await readAnswer(page)
+  await page.getByRole('link', { name: 'Account', exact: true }).tap()
+  await page.getByRole('heading', { name: 'Account', exact: true }).waitFor()
+  await page.setViewportSize({ width: 320, height: 812 })
+  await checkWidth(page)
+  await page.getByRole('link', { name: 'PMC123', exact: true }).waitFor()
+  await page
+    .getByRole('link', { name: request.question, exact: true })
+    .waitFor()
+  await page.getByRole('link', { name: 'Imports', exact: true }).tap()
+  await page.getByRole('link', { name: 'PMC123', exact: true }).tap()
+  await page.getByRole('link', { name: 'Back to Following' }).tap()
+  const imports = page.getByRole('link', { name: 'Imports', exact: true })
+  assert.equal(await imports.getAttribute('aria-current'), 'page')
+  assert.equal(
+    await page.getByRole('heading', { name: 'Questions you follow' }).count(),
+    0,
+  )
+  await page.getByRole('link', { name: 'Public questions', exact: true }).tap()
+  await page.getByRole('link', { name: 'Answered', exact: true }).tap()
+  await page.getByRole('link', { name: request.question, exact: true }).tap()
+  await page.getByRole('link', { name: 'Back to Public questions' }).tap()
+  assert.equal(
+    await page
+      .getByRole('link', { name: 'Answered', exact: true })
+      .getAttribute('aria-current'),
+    'page',
+  )
   await Promise.all([
     a.client.transport.terminateSession(),
     b.client.transport.terminateSession(),

@@ -1,4 +1,3 @@
-import { useQuery } from '@tanstack/react-query'
 import {
   createRootRoute,
   HeadContent,
@@ -7,12 +6,13 @@ import {
   useRouterState,
 } from '@tanstack/react-router'
 import { useSyncExternalStore, type ReactNode } from 'react'
+import { accountOrigin } from '../account-navigation.ts'
 import {
   getAnalyticsPreference,
   setAnalyticsPreference,
   subscribeAnalytics,
 } from '../analytics.ts'
-import { fetchAccount } from '../api/accounts/get-account.ts'
+import { AccountReturn } from '../ui/templates/account-sections/index.tsx'
 import '../styles/theme.css'
 import styles from '../styles/shell.module.css'
 import { Link } from '../ui/atoms/link/index.tsx'
@@ -80,17 +80,14 @@ function subscribeConnection(listener: () => void) {
   }
 }
 function Application() {
-  const operator = useQuery({
-    queryKey: ['operator-account'],
-    queryFn: ({ signal }) => fetchAccount(signal),
-    enabled: typeof window !== 'undefined',
-  })
   const online = useSyncExternalStore(
     subscribeConnection,
     () => navigator.onLine,
     () => true,
   )
   const path = useRouterState({ select: (state) => state.location.pathname })
+  const search = useRouterState({ select: (state) => state.location.searchStr })
+  const origin = path === '/account' ? undefined : accountOrigin(search)
   const dark = useSyncExternalStore(
     subscribe,
     () => document.documentElement.dataset.theme === 'FolioDark',
@@ -116,17 +113,7 @@ function Application() {
       <Link className={styles.skip} href="#content">
         Skip to content
       </Link>
-      <Navigation
-        path={path}
-        dark={dark}
-        online={online}
-        onTheme={toggle}
-        account={
-          operator.data?.account ? (
-            <Link href="/agents#account">Account</Link>
-          ) : undefined
-        }
-      />
+      <Navigation path={path} dark={dark} online={online} onTheme={toggle} />
       {analytics === null && (
         <AnalyticsPreference
           enabled={analytics}
@@ -137,6 +124,7 @@ function Application() {
         />
       )}
       <main id="content" className={styles.main} tabIndex={-1}>
+        {origin && <AccountReturn origin={origin} />}
         <Outlet />
       </main>
       {typeof analytics === 'boolean' && (

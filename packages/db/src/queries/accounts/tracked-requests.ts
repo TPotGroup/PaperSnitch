@@ -7,7 +7,7 @@ import type { Database } from '../../connection/database.ts'
 import { operators, operatorSessions as sessions } from '../../identity.ts'
 import { activeSession } from './sessions.ts'
 
-function owner(
+export function trackedOwner(
   db: Pick<Database, 'select'>,
   digest: string,
   providers: SignInProvider[],
@@ -25,7 +25,7 @@ export async function listTrackedRequests(
   providers: SignInProvider[],
 ) {
   if (!digest || !providers.length) return null
-  const [row] = await owner(db, digest, providers)
+  const [row] = await trackedOwner(db, digest, providers)
   return row?.items ?? null
 }
 
@@ -37,7 +37,7 @@ export async function updateTrackedRequests(
 ) {
   if (!digest || !providers.length) return null
   return db.transaction(async (tx) => {
-    const [row] = await owner(tx, digest, providers).for('update', {
+    const [row] = await trackedOwner(tx, digest, providers).for('update', {
       of: operators,
     })
     if (!row) return null

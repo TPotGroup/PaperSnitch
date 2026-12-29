@@ -117,3 +117,6 @@
 .register > button {
   justify-self: end;
 }
+
+.dashboard { max-width: 55rem; }
+.grant details > :not(summary) { margin-block-start: var(--space-2); }

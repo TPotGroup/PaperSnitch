@@ -79,6 +79,10 @@
     overscroll-behavior: auto;
     padding-inline: var(--space-2);
   }
+  .tainting {
+    grid-column: 1 / -1;
+    grid-row: 4;
+  }
   .research {
     grid-column: 1;
   }

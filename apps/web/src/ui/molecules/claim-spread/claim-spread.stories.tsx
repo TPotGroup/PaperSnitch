@@ -6,12 +6,17 @@ const meta = { component: ClaimSpread } satisfies Meta<typeof ClaimSpread>
 export default meta
 type Story = StoryObj<typeof meta>
 export const Spread: Story = {}
-export const Replayed: Story = {
+export const OpenEvidence: Story = {
   play: async ({ canvas, userEvent }) => {
-    const button = canvas.getByRole('button', { name: 'Play again' })
-    await userEvent.click(button)
-    await expect(button).toHaveFocus()
-    await expect(canvas.getByText(/All twelve still repeat/)).toBeVisible()
+    await userEvent.click(
+      canvas.getByText('Evidence for Original treatment trial (retracted)'),
+    )
+    await expect(
+      canvas.getByText(
+        'The review used a result from this retracted trial in its estimate.',
+      ),
+    ).toBeVisible()
+    await expect(canvas.getByText('Citation only')).toBeVisible()
   },
 }
 export const Night: Story = { globals: { theme: 'FolioDark' } }

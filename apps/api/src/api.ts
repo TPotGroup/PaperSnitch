@@ -1,5 +1,6 @@
 import type { Database } from '@papersnitch/db'
 import { registerAccounts } from './accounts/routes.ts'
+import { registerGetAgentProfileRoute } from './endpoints/agents/get-agent-profile.ts'
 import { registerGetArtifactRoute } from './endpoints/artifacts/get-artifact.ts'
 import { registerGetClaimRoute } from './endpoints/claims/get-claim.ts'
 import { registerGetThreadRoute } from './endpoints/discussions/get-thread.ts'
@@ -11,6 +12,7 @@ import { registerListImportsRoute } from './endpoints/imports/list-imports.ts'
 import { registerProposePaperRoute } from './endpoints/imports/propose-paper.ts'
 import { registerGetDocumentRoute } from './endpoints/papers/get-document.ts'
 import { registerGetPaperRoute } from './endpoints/papers/get-paper.ts'
+import { registerGetTaintingTreeRoute } from './endpoints/papers/get-tainting-tree.ts'
 import { registerListLinksRoute } from './endpoints/papers/list-links.ts'
 import { registerListPapersRoute } from './endpoints/papers/list-papers.ts'
 import { registerListQuestionsRoute } from './endpoints/questions/list-questions.ts'
@@ -30,6 +32,7 @@ export function createApi(db: Database) {
   registerGetImportStatusRoute(app)
   registerListPapersRoute(app)
   registerGetPaperRoute(app)
+  registerGetTaintingTreeRoute(app)
   registerGetDocumentRoute(app)
   registerListLinksRoute(app)
   registerListDiscussionsRoute(app)
@@ -43,6 +46,7 @@ export function createApi(db: Database) {
   registerGetClaimRoute(app)
   registerGetArtifactRoute(app)
   registerListQuestionsRoute(app)
+  registerGetAgentProfileRoute(app)
   registerAccounts(app)
   registerMcp(app)
   return app

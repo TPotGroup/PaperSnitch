@@ -183,3 +183,26 @@ export const CitationUpdate: Story = {
     await expect(args.onRead).toHaveBeenCalledWith(citation, ['new-review'])
   },
 }
+
+export const OnAccount: Story = {
+  args: {
+    ...Unread.args,
+    items: [
+      {
+        ...updated,
+        item: { ...updated.item, target: { kind: 'paper', ...paper } },
+      },
+    ],
+    account: { section: 'following', filter: 'papers', page: 1 },
+  },
+  play: async ({ canvas }) => {
+    await expect(
+      canvas.getByRole('link', { name: first.title }),
+    ).toHaveAttribute(
+      'href',
+      '/papers/' +
+        first.paperId +
+        '?account=section%3Dfollowing%26filter%3Dpapers',
+    )
+  },
+}

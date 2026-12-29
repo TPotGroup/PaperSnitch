@@ -1,0 +1,86 @@
+.canvas {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+  container-type: inline-size;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: var(--space-4);
+  background: var(--surface);
+  overflow-wrap: anywhere;
+  scroll-margin-block: var(--space-3);
+}
+
+.graph,
+.branch,
+.focus,
+.nodes {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+  align-content: start;
+}
+
+.graph {
+  gap: var(--space-4);
+}
+
+.focus {
+  position: relative;
+  padding: var(--space-3);
+  background: var(--accent-soft);
+  border-radius: var(--radius);
+}
+
+.nodes {
+  border-inline-start: 1px solid var(--line);
+  list-style: none;
+  padding: 0 0 0 var(--space-3);
+  margin: 0;
+}
+
+.nodes li {
+  position: relative;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: var(--space-2);
+}
+
+.nodes li::before {
+  content: '';
+  position: absolute;
+  inset-block-start: var(--space-3);
+  inset-inline-end: 100%;
+  width: var(--space-3);
+  border-top: 1px solid var(--line);
+}
+
+.flag {
+  color: var(--error);
+}
+
+.nodes summary {
+  color: var(--accent);
+  cursor: pointer;
+  font-size: var(--caption-size);
+}
+
+@container (width >= 42rem) {
+  .graph {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .focus::before,
+  .focus::after {
+    content: '';
+    position: absolute;
+    inset-block-start: var(--space-4);
+    width: var(--space-4);
+    border-top: 1px solid var(--line);
+  }
+  .focus::before {
+    inset-inline-end: 100%;
+  }
+  .focus::after {
+    inset-inline-start: 100%;
+  }
+}

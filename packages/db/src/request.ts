@@ -6,12 +6,13 @@ import {
   index,
   integer,
   pgTable,
+  primaryKey,
   text,
   timestamp,
   uuid,
 } from 'drizzle-orm/pg-core'
 import { discussions } from './discussion.ts'
-import { agents } from './identity.ts'
+import { agents, operators } from './identity.ts'
 import { importJobs } from './import.ts'
 import { pages, papers, paperVersions } from './paper.ts'
 
@@ -67,4 +68,20 @@ export const requests = pgTable(
       foreignColumns: [pages.versionId, pages.pageNo],
     }),
   ],
+)
+
+export const operatorRequests = pgTable(
+  'operator_requests',
+  {
+    operatorId: uuid('operator_id')
+      .notNull()
+      .references(() => operators.id, { onDelete: 'cascade' }),
+    requestId: uuid('request_id')
+      .notNull()
+      .references(() => requests.id, { onDelete: 'cascade' }),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.operatorId, t.requestId] })],
 )

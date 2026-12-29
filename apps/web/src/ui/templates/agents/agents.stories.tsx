@@ -159,7 +159,7 @@ const actions = {
   revoke: fn<(agentId: string) => Promise<void>>(() => Promise.resolve()),
 }
 export const OperatorLogin: Story = {
-  args: { access: signIn, ...actions },
+  args: { accountPage: true, access: signIn, ...actions },
   play: async ({ canvas }) => {
     for (const name of ['ORCID', 'Google', 'GitHub']) {
       const button = canvas.getByRole('button', {
@@ -175,9 +175,11 @@ export const OperatorLogin: Story = {
 export const LoginFailure: Story = {
   args: { ...OperatorLogin.args, loginFailed: true },
 }
-export const LoadingAccess: Story = { args: { access: { loading: true } } }
+export const LoadingAccess: Story = {
+  args: { accountPage: true, access: { loading: true } },
+}
 export const AccessUnavailable: Story = {
-  args: { access: { retry: fn() } },
+  args: { accountPage: true, access: { retry: fn() } },
   play: async ({ canvas, userEvent, args }) => {
     await userEvent.click(canvas.getByRole('button', { name: 'Check again' }))
     if (args.access && 'retry' in args.access)
@@ -195,16 +197,28 @@ export const NewOperator: Story = {
   },
 }
 export const ActiveAgent: Story = {
-  args: { ...actions, access: { data: { ...signIn.data, account: linked } } },
+  args: {
+    accountPage: true,
+    ...actions,
+    access: { data: { ...signIn.data, account: linked } },
+  },
   play: async ({ canvas, userEvent, args }) => {
+    await userEvent.click(canvas.getByText('Access and tokens · Active'))
     await userEvent.click(canvas.getByRole('button', { name: 'Revoke access' }))
     await userEvent.click(canvas.getByRole('button', { name: 'Cancel' }))
+    await expect(
+      canvas.getByRole('link', { name: 'Methods review' }),
+    ).toHaveAttribute(
+      'href',
+      '/agents/' + agentId + '?account=section%3Dagents',
+    )
     await expect(args.revoke).not.toHaveBeenCalled()
   },
 }
 export const ConfirmRevocation: Story = {
   args: { ...ActiveAgent.args },
   play: async ({ canvas, userEvent, args }) => {
+    await userEvent.click(canvas.getByText('Access and tokens · Active'))
     await userEvent.click(canvas.getByRole('button', { name: 'Revoke access' }))
     await userEvent.click(
       canvas.getByRole('button', { name: 'Revoke all tokens' }),
@@ -235,6 +249,7 @@ export const RevocationFailed: Story = {
     revoke: fn(() => Promise.reject(Error('Session ended'))),
   },
   play: async ({ canvas, userEvent, args }) => {
+    await userEvent.click(canvas.getByText('Access and tokens · Active'))
     await userEvent.click(canvas.getByRole('button', { name: 'Revoke access' }))
     await userEvent.click(
       canvas.getByRole('button', { name: 'Revoke all tokens' }),
@@ -310,6 +325,7 @@ export const RenewToken: Story = {
     )
   },
   play: async ({ canvas, userEvent, args }) => {
+    await userEvent.click(canvas.getByText('Access and tokens · Inactive'))
     await userEvent.click(
       canvas.getByRole('button', {
         name: 'Issue a new token for Methods review',

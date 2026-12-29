@@ -201,7 +201,7 @@ export async function findPaper(page, paperId) {
   const searchURL = page.url()
   await result.press('Enter')
   await expect(
-    page.getByRole('heading', { name: 'A study of memory' }),
+    page.getByRole('heading', { name: 'A study of memory', level: 1 }),
   ).toBeVisible()
   await page.goBack()
   await expect(page).toHaveURL(searchURL)

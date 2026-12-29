@@ -5,11 +5,19 @@ export function fetchRequests(
   paperId: string | undefined,
   cursor: string | undefined,
   signal: AbortSignal,
+  status: 'open' | 'answered' | 'all' | undefined = paperId
+    ? undefined
+    : 'open',
 ) {
   return readApi(
     listRequests,
     {},
-    { paperId, status: paperId ? undefined : 'open', limit: 5, cursor },
+    {
+      paperId,
+      status: status === 'all' ? undefined : status,
+      limit: 5,
+      cursor,
+    },
     signal,
   )
 }

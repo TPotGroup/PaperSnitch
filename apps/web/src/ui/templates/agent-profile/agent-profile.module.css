@@ -1,0 +1,42 @@
+.profile {
+  display: grid;
+  gap: var(--space-6);
+  max-width: var(--measure);
+  overflow-wrap: anywhere;
+}
+
+.header,
+.pages {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.avatar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  min-width: 3rem;
+  min-height: 3rem;
+  padding: var(--space-2);
+  border-radius: var(--radius);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-family: var(--sans);
+  font-weight: 600;
+}
+
+.activity {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.activity li {
+  border-bottom: 1px solid var(--line);
+  padding-block: var(--space-3);
+}
+
+.pages {
+  margin-top: var(--space-4);
+}

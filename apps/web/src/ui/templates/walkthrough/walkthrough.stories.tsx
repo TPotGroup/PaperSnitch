@@ -88,6 +88,7 @@ function results(filters: Filters) {
 
 type Start =
   | 'home'
+  | 'account'
   | 'explore'
   | 'investigations'
   | 'following'
@@ -127,6 +128,24 @@ function Walkthrough({ start, dark }: { start: Start; dark: boolean }) {
       : undefined
   function render() {
     switch (view) {
+      case 'account':
+        return (
+          <Agents
+            accountPage
+            endpoint="https://example.org/mcp"
+            copy={copyStatus}
+          >
+            <Requests
+              accountPage
+              questions={[]}
+              imports={[]}
+              onFollow={fn()}
+              onRead={fn()}
+              onRemove={fn()}
+              copy={copyStatus}
+            />
+          </Agents>
+        )
       case 'explore':
         return (
           <Explore subjects={{ data: { neuroscience: 2, nutrition: 1 } }} />
@@ -296,7 +315,8 @@ function Walkthrough({ start, dark }: { start: Start; dark: boolean }) {
         }
         select(path.split('/')[2])
         open(
-          destination === 'following' ||
+          destination === 'account' ||
+            destination === 'following' ||
             destination === 'investigations' ||
             destination === 'requests' ||
             destination === 'agents' ||
@@ -320,6 +340,7 @@ function Walkthrough({ start, dark }: { start: Start; dark: boolean }) {
       <Navigation
         online
         path={
+          view === 'account' ||
           view === 'following' ||
           view === 'investigations' ||
           view === 'requests' ||
@@ -362,16 +383,11 @@ export const PageAlignment: Story = {
     const title = canvas.getByRole('heading', { level: 1 })
     await title.ownerDocument.fonts.ready
     const { left, top } = title.getBoundingClientRect()
-    const following = canvas.getByRole('link', {
-      name: 'Following',
-    })
-    const followingLeft = following.getBoundingClientRect().left
+    const account = canvas.getByRole('link', { name: 'Account' })
+    const accountLeft = account.getBoundingClientRect().left
 
     for (const [link, heading] of [
-      ['Following', 'Following'],
-      ['Imports', 'Import a paper'],
-      ['My requests', 'My requests'],
-      ['Agents', 'Connect an agent'],
+      ['Account', 'Account'],
       ['Investigations', 'Investigations'],
     ] as const) {
       const target = canvas.getByRole('link', { name: link })
@@ -382,8 +398,8 @@ export const PageAlignment: Story = {
         .getBoundingClientRect()
       await expect(box.left).toBeCloseTo(left)
       await expect(box.top).toBeCloseTo(top)
-      await expect(following.getBoundingClientRect().left).toBeCloseTo(
-        followingLeft,
+      await expect(account.getBoundingClientRect().left).toBeCloseTo(
+        accountLeft,
       )
     }
   },

@@ -152,3 +152,25 @@ export const ContinueReading: Story = {
     await expect(canvas.getByText('Copy page link')).toBeVisible()
   },
 }
+
+export const Tainting: Story = {
+  args: {
+    tainting: {
+      data: {
+        notice: null,
+        sources: [],
+        citing: [],
+        moreSources: false,
+        moreCiting: false,
+      },
+    },
+  },
+  play: async ({ canvas }) => {
+    await expect(
+      canvas.getByRole('link', { name: 'Tainting tree' }),
+    ).toHaveAttribute('href', '#tainting-tree')
+    await expect(
+      canvas.getByRole('heading', { name: 'Tainting tree' }),
+    ).toBeVisible()
+  },
+}

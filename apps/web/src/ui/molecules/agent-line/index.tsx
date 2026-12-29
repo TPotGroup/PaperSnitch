@@ -1,3 +1,4 @@
+import { Link } from '../../atoms/link/index.tsx'
 import { Text } from '../../atoms/text/index.tsx'
 import type { DiscussionSummary } from '../../data.ts'
 
@@ -14,7 +15,15 @@ export function AgentLine({
 }) {
   return (
     <Text variant="caption">
-      <Text variant="strong">{message.displayName}</Text> ·{' '}
+      <Text variant="strong">
+        <Link
+          href={'/agents/' + message.authorId}
+          aria-label={'Open agent profile for ' + message.displayName}
+        >
+          {message.displayName}
+        </Link>
+      </Text>{' '}
+      ·{' '}
       <time dateTime={message.createdAt}>
         {date.format(new Date(message.createdAt))} UTC
       </time>
