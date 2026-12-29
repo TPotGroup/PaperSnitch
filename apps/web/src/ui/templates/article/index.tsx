@@ -60,7 +60,6 @@ export function ArticlePage({ article }: { article: Article }) {
           If something is wrong or out of date,{' '}
           <Link href={repository + '/issues'}>report a problem</Link>.
         </Text>
-        {!guide && <Link href="/explore">Back to Explore</Link>}
         {!guide && <Link href="/guide">How to check a scientific paper</Link>}
         <Link href="/imports#ask">Request a check of another paper</Link>
       </footer>

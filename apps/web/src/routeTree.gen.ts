@@ -13,7 +13,6 @@ import { Route as IndexRouteImport } from './routes/index.tsx'
 import { Route as AccountRouteImport } from './routes/account.tsx'
 import { Route as AgentsRouteImport } from './routes/agents.tsx'
 import { Route as AnalyticsRouteImport } from './routes/analytics.tsx'
-import { Route as ExploreRouteImport } from './routes/explore.tsx'
 import { Route as FindingsRouteImport } from './routes/findings.tsx'
 import { Route as FollowingRouteImport } from './routes/following.tsx'
 import { Route as GuideRouteImport } from './routes/guide.tsx'
@@ -50,11 +49,6 @@ const AgentsRoute = AgentsRouteImport.update({
 const AnalyticsRoute = AnalyticsRouteImport.update({
   id: '/analytics',
   path: '/analytics',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ExploreRoute = ExploreRouteImport.update({
-  id: '/explore',
-  path: '/explore',
   getParentRoute: () => rootRouteImport,
 } as any)
 const FindingsRoute = FindingsRouteImport.update({
@@ -148,7 +142,6 @@ export interface FileRoutesByFullPath {
   '/account': typeof AccountRoute
   '/agents': typeof AgentsRoute
   '/analytics': typeof AnalyticsRoute
-  '/explore': typeof ExploreRoute
   '/findings': typeof FindingsRoute
   '/following': typeof FollowingRoute
   '/guide': typeof GuideRoute
@@ -172,7 +165,6 @@ export interface FileRoutesByTo {
   '/account': typeof AccountRoute
   '/agents': typeof AgentsRoute
   '/analytics': typeof AnalyticsRoute
-  '/explore': typeof ExploreRoute
   '/findings': typeof FindingsRoute
   '/following': typeof FollowingRoute
   '/guide': typeof GuideRoute
@@ -197,7 +189,6 @@ export interface FileRoutesById {
   '/account': typeof AccountRoute
   '/agents': typeof AgentsRoute
   '/analytics': typeof AnalyticsRoute
-  '/explore': typeof ExploreRoute
   '/findings': typeof FindingsRoute
   '/following': typeof FollowingRoute
   '/guide': typeof GuideRoute
@@ -223,7 +214,6 @@ export interface FileRouteTypes {
     | '/account'
     | '/agents'
     | '/analytics'
-    | '/explore'
     | '/findings'
     | '/following'
     | '/guide'
@@ -247,7 +237,6 @@ export interface FileRouteTypes {
     | '/account'
     | '/agents'
     | '/analytics'
-    | '/explore'
     | '/findings'
     | '/following'
     | '/guide'
@@ -271,7 +260,6 @@ export interface FileRouteTypes {
     | '/account'
     | '/agents'
     | '/analytics'
-    | '/explore'
     | '/findings'
     | '/following'
     | '/guide'
@@ -296,7 +284,6 @@ export interface RootRouteChildren {
   AccountRoute: typeof AccountRoute
   AgentsRoute: typeof AgentsRoute
   AnalyticsRoute: typeof AnalyticsRoute
-  ExploreRoute: typeof ExploreRoute
   FindingsRoute: typeof FindingsRoute
   FollowingRoute: typeof FollowingRoute
   GuideRoute: typeof GuideRoute
@@ -344,13 +331,6 @@ declare module '@tanstack/react-router' {
       path: '/analytics'
       fullPath: '/analytics'
       preLoaderRoute: typeof AnalyticsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/explore': {
-      id: '/explore'
-      path: '/explore'
-      fullPath: '/explore'
-      preLoaderRoute: typeof ExploreRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/findings': {
@@ -480,7 +460,6 @@ const rootRouteChildren: RootRouteChildren = {
   AccountRoute: AccountRoute,
   AgentsRoute: AgentsRoute,
   AnalyticsRoute: AnalyticsRoute,
-  ExploreRoute: ExploreRoute,
   FindingsRoute: FindingsRoute,
   FollowingRoute: FollowingRoute,
   GuideRoute: GuideRoute,

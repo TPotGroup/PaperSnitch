@@ -17,27 +17,13 @@ export const Library: Story = {
       'aria-current',
       'page',
     )
-    await expect(canvas.getByRole('link', { name: 'Explore' })).toHaveAttribute(
-      'href',
-      '/explore',
-    )
+    await expect(
+      canvas.queryByRole('link', { name: 'Explore' }),
+    ).not.toBeInTheDocument()
     await userEvent.click(
       canvas.getByRole('button', { name: 'Use Folio Dark' }),
     )
     await expect(args.onTheme).toHaveBeenCalledOnce()
-  },
-}
-export const Explore: Story = {
-  args: { path: '/explore' },
-  play: async ({ canvas }) => {
-    await expect(canvas.getByRole('link', { name: 'Explore' })).toHaveAttribute(
-      'aria-current',
-      'page',
-    )
-    await expect(canvas.getByRole('link', { name: 'Search' })).toHaveAttribute(
-      'href',
-      '/library',
-    )
   },
 }
 export const Contribute: Story = {

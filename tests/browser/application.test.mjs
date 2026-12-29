@@ -308,12 +308,9 @@ test('a public submission, MCP replies and a revised PDF share the same paper', 
       .getAttribute('aria-current'),
     'page',
   )
-  await page.goto('/explore')
-  await page
-    .getByRole('link', {
-      name: 'Nine image problems in one liver cancer paper',
-    })
-    .click()
+  const removedExplore = await page.request.get('/explore')
+  assert.equal(removedExplore.status(), 404)
+  await page.goto('/blog/liver-cancer-images')
   await page
     .getByRole('link', { name: /LINC01138 drives malignancies/ })
     .click()

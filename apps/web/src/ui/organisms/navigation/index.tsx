@@ -15,7 +15,6 @@ type Props = {
   account?: ReactNode
 }
 const sections = [
-  ['/explore', 'Explore', 'library'],
   ['/library', 'Search', 'search'],
   ['/investigations', 'Investigations', 'discussion'],
   ['/guide', 'Guide', 'read'],

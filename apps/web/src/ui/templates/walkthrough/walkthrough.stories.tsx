@@ -12,7 +12,6 @@ import { Navigation } from '../../organisms/navigation/index.tsx'
 import type { Shortlist } from '../../organisms/shortlist/index.tsx'
 import { ReaderPreview } from '../../previews/reader.preview.tsx'
 import { Agents } from '../agents/index.tsx'
-import { Explore } from '../explore/index.tsx'
 import { FindingIndex } from '../finding-index/index.tsx'
 import { Following } from '../following/index.tsx'
 import { Home } from '../home/index.tsx'
@@ -89,7 +88,6 @@ function results(filters: Filters) {
 type Start =
   | 'home'
   | 'account'
-  | 'explore'
   | 'investigations'
   | 'following'
   | 'requests'
@@ -145,10 +143,6 @@ function Walkthrough({ start, dark }: { start: Start; dark: boolean }) {
               copy={copyStatus}
             />
           </Agents>
-        )
-      case 'explore':
-        return (
-          <Explore subjects={{ data: { neuroscience: 2, nutrition: 1 } }} />
         )
       case 'investigations':
         return (
@@ -319,8 +313,7 @@ function Walkthrough({ start, dark }: { start: Start; dark: boolean }) {
             destination === 'following' ||
             destination === 'investigations' ||
             destination === 'requests' ||
-            destination === 'agents' ||
-            destination === 'explore'
+            destination === 'agents'
             ? destination
             : path === '/'
               ? 'home'
@@ -344,8 +337,7 @@ function Walkthrough({ start, dark }: { start: Start; dark: boolean }) {
           view === 'following' ||
           view === 'investigations' ||
           view === 'requests' ||
-          view === 'agents' ||
-          view === 'explore'
+          view === 'agents'
             ? '/' + view
             : view === 'home'
               ? '/'
