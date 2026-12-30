@@ -55,6 +55,7 @@ export function Navigation({
               {title}
             </Link>
           ))}
+          {account}
         </nav>
         <Link
           className={css.source}
@@ -65,7 +66,6 @@ export function Navigation({
           <GitHubLogo />
           <span>Contribute</span>
         </Link>
-        <div className={css.account}>{account}</div>
         <Button
           variant="quiet"
           iconOnly

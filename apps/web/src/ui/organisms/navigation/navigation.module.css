@@ -105,23 +105,6 @@
   }
 }
 
-.account > a,
-.account > a:visited {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: var(--control-height);
-  min-width: 5.2rem;
-  padding-inline: var(--space-2);
-  border-radius: var(--radius);
-  background: var(--accent);
-  color: var(--on-accent);
-  font: 600 var(--label-size)/1.4 var(--sans);
-  text-decoration: none;
-}
-.account > a:is(:hover, :focus-visible) {
-  background: var(--ink);
-}
 @container (width < 24rem) {
   .bar .source {
     min-width: 24px;

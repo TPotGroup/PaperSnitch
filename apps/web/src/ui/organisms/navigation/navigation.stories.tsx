@@ -72,9 +72,8 @@ export const Guide: Story = {
 export const SignedIn: Story = {
   args: { account: <Link href="/account">Account</Link> },
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole('link', { name: 'Account' })).toHaveAttribute(
-      'href',
-      '/account',
-    )
+    const account = canvas.getByRole('link', { name: 'Account' })
+    await expect(account).toHaveAttribute('href', '/account')
+    await expect(account.parentElement).toHaveAttribute('aria-label', 'Main')
   },
 }
